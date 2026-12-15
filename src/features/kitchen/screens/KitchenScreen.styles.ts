@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import type { AppTheme } from '@/theme/Colors';
 import { ms, s, vs } from '@/theme/Responsive';
-import { Radius, Shadows, Spacing } from '@/theme/Tokens';
+import { Radius, ScreenLayout, Shadows } from '@/theme/Tokens';
 
 export const createKitchenStyles = (theme: AppTheme) =>
   StyleSheet.create({
@@ -10,17 +10,23 @@ export const createKitchenStyles = (theme: AppTheme) =>
       backgroundColor: theme.background,
     },
     listContent: {
-      padding: Spacing.lg,
-      paddingBottom: vs(40),
+      paddingHorizontal: ScreenLayout.paddingHorizontal - ScreenLayout.gridItemPadding,
+      paddingTop: ScreenLayout.paddingTop,
+      paddingBottom: ScreenLayout.paddingBottom,
+      width: '100%',
+    },
+    cardWrapper: {
+      flex: 1,
+      padding: ScreenLayout.gridItemPadding,
     },
     orderCard: {
+      flex: 1,
       backgroundColor: theme.card,
       borderRadius: Radius.lg,
-      padding: ms(14),
-      marginBottom: vs(12),
+      padding: ScreenLayout.cardPadding,
       borderWidth: 1,
       borderColor: theme.border,
-      gap: vs(10),
+      gap: ScreenLayout.gap,
       ...Shadows.sm,
     },
     orderHeader: {

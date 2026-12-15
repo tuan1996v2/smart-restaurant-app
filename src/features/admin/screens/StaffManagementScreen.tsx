@@ -1,6 +1,7 @@
 import React, { memo, useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
+import * as ExpoClipboard from 'expo-clipboard';
 import { useTranslation } from 'react-i18next';
 import AppScreen from '@/components/ui/appScreen/AppScreen';
 import AppHeader from '@/components/ui/appHeader/AppHeader';
@@ -14,6 +15,7 @@ import EmptyState from '@/components/ui/emptyState/EmptyState';
 import { toast, useAlertStore } from '@/components/ui/alert/useAlertStore';
 import { GlobalLoading } from '@/store/useLoadingStore';
 import { useStyles } from '@/theme/useStyles';
+import { useResponsive } from '@/theme/Responsive';
 import { useThemeStore } from '@/store/useThemeStore';
 import { ThemeTokens } from '@/theme/Colors';
 import { normalizeApiError } from '@/api/apiClient';
@@ -28,6 +30,8 @@ const StaffManagementScreen: React.FC = () => {
   const styles = useStyles(createStaffManagementStyles);
   const mode = useThemeStore(state => state.mode);
   const theme = ThemeTokens[mode];
+  const { width } = useResponsive();
+  const numColumns = width >= 720 ? 2 : 1;
 
   const [users, setUsers] = useState<UserResponse[]>([]);
   const [roles, setRoles] = useState<RoleResponse[]>([]);
@@ -170,6 +174,36 @@ const StaffManagementScreen: React.FC = () => {
     }
   }, [editingUser, nextRole, t]);
 
+  const handleResetStaffCode = useCallback(
+    (user: UserResponse) => {
+      useAlertStore.getState().showAlert({
+        title: t('admin.reset_staff_code_title'),
+        content: t('admin.reset_staff_code_confirm', { name: user.fullName }),
+        buttons: [
+          { text: t('common.cancel'), style: 'cancel' },
+          {
+            text: t('admin.reset_staff_code_button'),
+            onPress: async () => {
+              GlobalLoading.show(t('admin.resetting_staff_code'));
+              try {
+                const updated = await adminApi.resetStaffCode(user.id);
+                setUsers(prev => prev.map(entry => (entry.id === updated.id ? updated : entry)));
+                toast.success(
+                  t('admin.reset_staff_code_success', { code: updated.staffCode ?? '' }),
+                );
+              } catch (error) {
+                toast.error(normalizeApiError(error).message);
+              } finally {
+                GlobalLoading.hide();
+              }
+            },
+          },
+        ],
+      });
+    },
+    [t],
+  );
+
   const handleOpenCreateSheet = useCallback(() => {
     setNewUsername('');
     setNewPassword('');
@@ -204,58 +238,86 @@ const StaffManagementScreen: React.FC = () => {
     }
   }, [fetchUsers, newFullName, newPassword, newPhone, newRole, newUsername, t]);
 
+  const handleCopyStaffCode = useCallback(
+    async (code: string) => {
+      await ExpoClipboard.setStringAsync(code);
+      toast.success(t('auth.staff_code_copied', { code }));
+    },
+    [t],
+  );
+
   const renderItem = useCallback(
     ({ item }: { item: UserResponse }) => (
-      <View style={styles.card}>
-        <View style={styles.rowBetween}>
-          <View style={styles.userInfo}>
-            <AppText variant="h3">{item.fullName}</AppText>
-            <AppText variant="caption" color="secondary">
-              @{item.username}
-              {item.phone ? ` • ${item.phone}` : ''}
-            </AppText>
+      <View style={styles.cardWrapper}>
+        <View style={styles.card}>
+          <View style={styles.rowBetween}>
+            <View style={styles.userInfo}>
+              <AppText variant="h3">{item.fullName}</AppText>
+              <AppText variant="caption" color="secondary">
+                @{item.username}
+                {item.phone ? ` • ${item.phone}` : ''}
+              </AppText>
+            </View>
+            <AppTag
+              label={item.active ? t('admin.active') : t('admin.inactive')}
+              tone={item.active ? 'success' : 'neutral'}
+              variant="soft"
+              size="sm"
+            />
           </View>
-          <AppTag
-            label={item.active ? t('admin.active') : t('admin.inactive')}
-            tone={item.active ? 'success' : 'neutral'}
-            variant="soft"
-            size="sm"
-          />
-        </View>
 
-        <View style={styles.rowBetween}>
-          <AppTag label={item.roleLabel} tone="primary" variant="outline" size="sm" />
-        </View>
+          <View style={styles.rowBetween}>
+            <AppTag label={item.roleLabel} tone="primary" variant="outline" size="sm" />
+            {item.staffCode ? (
+              <AppTag
+                label={t('admin.staff_code_badge', { code: item.staffCode })}
+                tone="success"
+                variant="soft"
+                size="sm"
+                onPress={() => handleCopyStaffCode(item.staffCode as string)}
+              />
+            ) : null}
+          </View>
 
-        <View style={styles.cardActions}>
-          <AppButton
-            title={t('admin.change_role')}
-            size="sm"
-            onPress={() => handleOpenEditRole(item)}
-          />
-          <AppButton
-            title={t('admin.edit_profile')}
-            size="sm"
-            color={theme.info}
-            onPress={() => handleOpenEditProfile(item)}
-          />
-          <AppButton
-            title={t('admin.delete_staff_button')}
-            size="sm"
-            color={theme.error}
-            onPress={() => handleDeleteUser(item)}
-          />
+          <View style={styles.cardActions}>
+            <AppButton
+              title={t('admin.change_role')}
+              size="sm"
+              onPress={() => handleOpenEditRole(item)}
+            />
+            <AppButton
+              title={t('admin.edit_profile')}
+              size="sm"
+              color={theme.info}
+              onPress={() => handleOpenEditProfile(item)}
+            />
+            <AppButton
+              title={t('admin.reset_staff_code_button')}
+              size="sm"
+              color={theme.warning}
+              onPress={() => handleResetStaffCode(item)}
+            />
+            <AppButton
+              title={t('admin.delete_staff_button')}
+              size="sm"
+              color={theme.error}
+              onPress={() => handleDeleteUser(item)}
+            />
+          </View>
         </View>
       </View>
     ),
     [
+      handleCopyStaffCode,
       handleDeleteUser,
       handleOpenEditProfile,
       handleOpenEditRole,
+      handleResetStaffCode,
       styles,
       t,
       theme.error,
       theme.info,
+      theme.warning,
     ],
   );
 
@@ -313,6 +375,8 @@ const StaffManagementScreen: React.FC = () => {
 
         <FlashList
           data={users}
+          numColumns={numColumns}
+          key={numColumns}
           keyExtractor={keyExtractor}
           renderItem={renderItem}
           drawDistance={600}

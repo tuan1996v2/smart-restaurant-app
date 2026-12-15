@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import type { AppTheme } from '@/theme/Colors';
-import { ms, s, vs } from '@/theme/Responsive';
-import { Radius, Shadows, Spacing } from '@/theme/Tokens';
+import { s, vs } from '@/theme/Responsive';
+import { Radius, ScreenLayout, Shadows } from '@/theme/Tokens';
 
 export const createStaffManagementStyles = (theme: AppTheme) =>
   StyleSheet.create({
@@ -10,27 +10,35 @@ export const createStaffManagementStyles = (theme: AppTheme) =>
       backgroundColor: theme.background,
     },
     filterSection: {
-      paddingHorizontal: Spacing.lg,
-      paddingTop: vs(10),
-      paddingBottom: vs(6),
-      gap: vs(10),
+      paddingHorizontal: ScreenLayout.paddingHorizontal,
+      paddingTop: ScreenLayout.paddingTop,
+      paddingBottom: vs(4),
+      gap: vs(6),
+      width: '100%',
     },
     chipRow: {
       flexDirection: 'row',
-      gap: s(8),
+      gap: s(6),
     },
     listContent: {
-      padding: Spacing.lg,
-      paddingBottom: vs(40),
+      paddingHorizontal: ScreenLayout.paddingHorizontal - ScreenLayout.gridItemPadding,
+      paddingTop: vs(2),
+      paddingBottom: ScreenLayout.paddingBottom,
+      width: '100%',
+    },
+    cardWrapper: {
+      flex: 1,
+      padding: ScreenLayout.gridItemPadding,
     },
     card: {
+      flex: 1,
       backgroundColor: theme.card,
       borderRadius: Radius.lg,
-      padding: ms(14),
-      marginBottom: vs(12),
+      padding: ScreenLayout.cardPadding,
       borderWidth: 1,
       borderColor: theme.border,
-      gap: vs(8),
+      gap: ScreenLayout.gap,
+      justifyContent: 'space-between',
       ...Shadows.sm,
     },
     rowBetween: {

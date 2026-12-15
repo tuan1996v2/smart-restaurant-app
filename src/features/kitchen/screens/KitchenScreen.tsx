@@ -11,8 +11,10 @@ import AppButton from '@/components/ui/appButton/AppButton';
 import EmptyState from '@/components/ui/emptyState/EmptyState';
 import { toast } from '@/components/ui/alert/useAlertStore';
 import { useStyles } from '@/theme/useStyles';
+import { useResponsive } from '@/theme/Responsive';
 import { useThemeStore } from '@/store/useThemeStore';
 import { ThemeTokens } from '@/theme/Colors';
+import { useAuthStore } from '@/store/useAuthStore';
 import { formatDate } from '@/utils/formatters';
 import { normalizeApiError } from '@/api/apiClient';
 import type { KitchenItemStatus, OrderItemResponse, OrderResponse } from '@/api/types';
@@ -54,6 +56,8 @@ interface OrderCardProps {
   isLoadingDetail: boolean;
   itemStatusMap: Record<number, KitchenItemStatus>;
   updatingItemId: number | null;
+  canKitchenCook: boolean;
+  canServeDish: boolean;
   onToggleExpand: (orderId: number) => void;
   onUpdateItemStatus: (orderId: number, item: OrderItemResponse, next: KitchenItemStatus) => void;
   styles: ReturnType<typeof createKitchenStyles>;
@@ -67,6 +71,8 @@ const KitchenOrderCard = memo<OrderCardProps>(
     isLoadingDetail,
     itemStatusMap,
     updatingItemId,
+    canKitchenCook,
+    canServeDish,
     onToggleExpand,
     onUpdateItemStatus,
     styles,
@@ -76,88 +82,94 @@ const KitchenOrderCard = memo<OrderCardProps>(
     const items = displayOrder.items ?? [];
 
     return (
-      <View style={styles.orderCard}>
-        <AppPress
-          disableAnimation
-          onPress={() => onToggleExpand(order.id)}
-          style={styles.orderHeader}>
-          <View style={styles.orderTitleWrap}>
-            <AppText variant="h3">{order.orderCode}</AppText>
-            <AppText variant="caption" color="secondary">
-              {displayOrder.tableName || t('kitchen.table_fallback', { id: order.tableId })}
-              {order.createdAt ? ` • ${formatDate(order.createdAt, 'DD/MM/YYYY HH:mm')}` : ''}
-            </AppText>
-          </View>
-          <AppTag
-            label={isExpanded ? t('kitchen.collapse') : t('kitchen.view_items')}
-            tone="primary"
-            variant="soft"
-            size="sm"
-          />
-        </AppPress>
-
-        {isExpanded ? (
-          <View style={styles.itemsContainer}>
-            {isLoadingDetail ? (
-              <ActivityIndicator />
-            ) : items.length === 0 ? (
-              <AppText variant="bodySm" color="secondary">
-                {t('kitchen.no_items')}
+      <View style={styles.cardWrapper}>
+        <View style={styles.orderCard}>
+          <AppPress
+            disableAnimation
+            onPress={() => onToggleExpand(order.id)}
+            style={styles.orderHeader}>
+            <View style={styles.orderTitleWrap}>
+              <AppText variant="h3">{order.orderCode}</AppText>
+              <AppText variant="caption" color="secondary">
+                {displayOrder.tableName || t('kitchen.table_fallback', { id: order.tableId })}
+                {order.createdAt ? ` • ${formatDate(order.createdAt, 'DD/MM/YYYY HH:mm')}` : ''}
               </AppText>
-            ) : (
-              items.map(item => {
-                const currentStatus = itemStatusMap[item.id] ?? item.kitchenStatus ?? 'PENDING';
-                const nextStatus = NEXT_STATUS[currentStatus];
-                const tone =
-                  currentStatus === 'SERVED'
-                    ? 'success'
-                    : currentStatus === 'READY'
-                    ? 'primary'
-                    : currentStatus === 'COOKING'
-                    ? 'warning'
-                    : 'neutral';
+            </View>
+            <AppTag
+              label={isExpanded ? t('kitchen.collapse') : t('kitchen.view_items')}
+              tone="primary"
+              variant="soft"
+              size="sm"
+            />
+          </AppPress>
 
-                return (
-                  <View key={item.id} style={styles.itemRow}>
-                    <View style={styles.itemTop}>
-                      <View style={styles.itemInfo}>
-                        <AppText variant="body" weight="semibold">
-                          {item.itemName} x{item.quantity}
-                        </AppText>
-                        {item.note ? (
-                          <AppText variant="caption" color="secondary">
-                            {t('guest.note_prefix', { note: item.note })}
+          {isExpanded ? (
+            <View style={styles.itemsContainer}>
+              {isLoadingDetail ? (
+                <ActivityIndicator />
+              ) : items.length === 0 ? (
+                <AppText variant="bodySm" color="secondary">
+                  {t('kitchen.no_items')}
+                </AppText>
+              ) : (
+                items.map(item => {
+                  const currentStatus = itemStatusMap[item.id] ?? item.kitchenStatus ?? 'PENDING';
+                  const nextStatus = NEXT_STATUS[currentStatus];
+                  const tone =
+                    currentStatus === 'SERVED'
+                      ? 'success'
+                      : currentStatus === 'READY'
+                      ? 'primary'
+                      : currentStatus === 'COOKING'
+                      ? 'warning'
+                      : 'neutral';
+
+                  return (
+                    <View key={item.id} style={styles.itemRow}>
+                      <View style={styles.itemTop}>
+                        <View style={styles.itemInfo}>
+                          <AppText variant="body" weight="semibold">
+                            {item.itemName} x{item.quantity}
                           </AppText>
-                        ) : null}
+                          {item.note ? (
+                            <AppText variant="caption" color="secondary">
+                              {t('guest.note_prefix', { note: item.note })}
+                            </AppText>
+                          ) : null}
+                        </View>
+                        <AppTag
+                          label={item.kitchenStatusLabel ?? STATUS_LABEL[currentStatus]}
+                          tone={tone}
+                          variant="soft"
+                          size="sm"
+                        />
                       </View>
-                      <AppTag
-                        label={item.kitchenStatusLabel ?? STATUS_LABEL[currentStatus]}
-                        tone={tone}
-                        variant="soft"
-                        size="sm"
-                      />
-                    </View>
 
-                    {currentStatus !== 'SERVED' ? (
-                      <View style={styles.actionRow}>
-                        {STATUS_ACTIONS.map(action => (
-                          <AppButton
-                            key={action.status}
-                            title={action.label}
-                            size="sm"
-                            loading={updatingItemId === item.id && nextStatus === action.status}
-                            disabled={updatingItemId === item.id}
-                            onPress={() => onUpdateItemStatus(order.id, item, action.status)}
-                          />
-                        ))}
-                      </View>
-                    ) : null}
-                  </View>
-                );
-              })
-            )}
-          </View>
-        ) : null}
+                      {currentStatus !== 'SERVED' ? (
+                        <View style={styles.actionRow}>
+                          {STATUS_ACTIONS.filter(action => {
+                            if (action.status !== nextStatus) return false;
+                            if (action.status === 'SERVED') return canServeDish;
+                            return canKitchenCook;
+                          }).map(action => (
+                            <AppButton
+                              key={action.status}
+                              title={action.label}
+                              size="sm"
+                              loading={updatingItemId === item.id && nextStatus === action.status}
+                              disabled={updatingItemId === item.id}
+                              onPress={() => onUpdateItemStatus(order.id, item, action.status)}
+                            />
+                          ))}
+                        </View>
+                      ) : null}
+                    </View>
+                  );
+                })
+              )}
+            </View>
+          ) : null}
+        </View>
       </View>
     );
   },
@@ -168,6 +180,15 @@ const KitchenScreen: React.FC = () => {
   const styles = useStyles(createKitchenStyles);
   const mode = useThemeStore(state => state.mode);
   const theme = ThemeTokens[mode];
+  const { width } = useResponsive();
+  const numColumns = width >= 720 ? 2 : 1;
+  const userRole = useAuthStore(state => state.user?.role);
+  const canKitchenCook = userRole === 'CHEF' || userRole === 'MANAGER' || userRole === 'ADMIN';
+  const canServeDish =
+    userRole === 'WAITER' ||
+    userRole === 'CASHIER' ||
+    userRole === 'MANAGER' ||
+    userRole === 'ADMIN';
 
   const [orders, setOrders] = useState<OrderResponse[]>([]);
   const [detailsMap, setDetailsMap] = useState<Record<number, OrderResponse>>({});
@@ -291,12 +312,16 @@ const KitchenScreen: React.FC = () => {
         isLoadingDetail={loadingDetailId === item.id}
         itemStatusMap={itemStatusMap}
         updatingItemId={updatingItemId}
+        canKitchenCook={canKitchenCook}
+        canServeDish={canServeDish}
         onToggleExpand={handleToggleExpand}
         onUpdateItemStatus={handleUpdateItemStatus}
         styles={styles}
       />
     ),
     [
+      canKitchenCook,
+      canServeDish,
       detailsMap,
       expandedOrderIds,
       handleToggleExpand,
@@ -317,6 +342,8 @@ const KitchenScreen: React.FC = () => {
 
         <FlashList
           data={orders}
+          numColumns={numColumns}
+          key={numColumns}
           keyExtractor={keyExtractor}
           renderItem={renderItem}
           drawDistance={600}

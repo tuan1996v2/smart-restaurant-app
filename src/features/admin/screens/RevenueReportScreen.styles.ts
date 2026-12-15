@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import type { AppTheme } from '@/theme/Colors';
-import { ms, s, vs } from '@/theme/Responsive';
-import { Radius, Shadows, Spacing } from '@/theme/Tokens';
+import { vs } from '@/theme/Responsive';
+import { Radius, ScreenLayout, Shadows } from '@/theme/Tokens';
 
 export const createRevenueReportStyles = (theme: AppTheme) =>
   StyleSheet.create({
@@ -10,41 +10,59 @@ export const createRevenueReportStyles = (theme: AppTheme) =>
       backgroundColor: theme.background,
     },
     scrollContent: {
-      padding: Spacing.lg,
-      paddingBottom: vs(40),
-      gap: vs(12),
+      paddingHorizontal: ScreenLayout.paddingHorizontal,
+      paddingTop: ScreenLayout.paddingTop,
+      paddingBottom: ScreenLayout.paddingBottom,
+      gap: ScreenLayout.gap,
+      width: '100%',
+    },
+    scrollContentLandscape: {
+      width: '100%',
+    },
+    landscapeSplit: {
+      flexDirection: 'row',
+      gap: ScreenLayout.rowGap,
+      alignItems: 'flex-start',
+    },
+    landscapeLeft: {
+      flex: 0.9,
+      gap: ScreenLayout.gap,
+    },
+    landscapeRight: {
+      flex: 1.1,
+      gap: ScreenLayout.gap,
     },
     kpiRow: {
       flexDirection: 'row',
-      gap: s(12),
+      gap: ScreenLayout.rowGap,
     },
     kpiCard: {
       flex: 1,
       backgroundColor: theme.card,
       borderRadius: Radius.lg,
-      padding: ms(16),
+      padding: ScreenLayout.cardPadding,
       borderWidth: 1,
       borderColor: theme.border,
-      gap: vs(6),
+      gap: vs(4),
       ...Shadows.sm,
     },
     sectionTitle: {
-      marginTop: vs(6),
+      marginTop: vs(2),
     },
     methodCard: {
       backgroundColor: theme.card,
       borderRadius: Radius.lg,
-      padding: ms(16),
+      padding: ScreenLayout.cardPadding,
       borderWidth: 1,
       borderColor: theme.border,
-      gap: vs(8),
+      gap: vs(6),
       ...Shadows.sm,
     },
     rowBetween: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      gap: s(8),
+      gap: ScreenLayout.rowGap,
     },
     loaderWrap: {
       flex: 1,

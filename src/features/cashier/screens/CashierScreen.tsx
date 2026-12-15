@@ -13,6 +13,7 @@ import EmptyState from '@/components/ui/emptyState/EmptyState';
 import { toast } from '@/components/ui/alert/useAlertStore';
 import { GlobalLoading } from '@/store/useLoadingStore';
 import { useStyles } from '@/theme/useStyles';
+import { useResponsive } from '@/theme/Responsive';
 import { useThemeStore } from '@/store/useThemeStore';
 import { ThemeTokens } from '@/theme/Colors';
 import { formatCurrency, formatDate } from '@/utils/formatters';
@@ -37,6 +38,8 @@ const CashierScreen: React.FC = () => {
   const styles = useStyles(createCashierStyles);
   const mode = useThemeStore(state => state.mode);
   const theme = ThemeTokens[mode];
+  const { isTablet, width } = useResponsive();
+  const numColumns = width >= 720 ? 2 : 1;
 
   const [activeTab, setActiveTab] = useState<CashierTab>('pending');
 
@@ -168,38 +171,49 @@ const CashierScreen: React.FC = () => {
 
   const renderOrderItem = useCallback(
     ({ item }: { item: OrderResponse }) => (
-      <View style={styles.card}>
-        <View style={styles.rowBetween}>
-          <AppText variant="h3">{item.orderCode}</AppText>
-          <AppTag label={item.statusLabel} tone="warning" variant="soft" size="sm" />
-        </View>
-        <View style={styles.rowBetween}>
-          <AppText variant="bodySm" color="secondary">
-            {item.tableName || t('kitchen.table_fallback', { id: item.tableId })}
-          </AppText>
-          <AppText variant="h3" color="primary">
-            {formatCurrency(item.totalAmount)}
-          </AppText>
-        </View>
-        {item.createdAt ? (
-          <AppText variant="caption" color="secondary">
-            {formatDate(item.createdAt, 'DD/MM/YYYY HH:mm')}
-          </AppText>
-        ) : null}
-        <View style={styles.cardActions}>
-          <AppButton
-            title={t('cashier.view_detail')}
-            size="sm"
-            color={theme.info}
-            onPress={() => NavigationService.navigate('OrderDetailScreen', { orderId: item.id })}
-            style={styles.actionBtn}
-          />
-          <AppButton
-            title={t('cashier.checkout_button')}
-            size="sm"
-            onPress={() => openCheckoutSheet(item)}
-            style={styles.actionBtn}
-          />
+      <View style={styles.cardWrapper}>
+        <View style={styles.card}>
+          <View style={styles.rowBetween}>
+            <AppText variant="h3">{item.orderCode}</AppText>
+            {item.paymentRequested ? (
+              <AppTag
+                label={t('table_detail.payment_badge')}
+                tone="error"
+                variant="soft"
+                size="sm"
+              />
+            ) : (
+              <AppTag label={item.statusLabel} tone="warning" variant="soft" size="sm" />
+            )}
+          </View>
+          <View style={styles.rowBetween}>
+            <AppText variant="bodySm" color="secondary">
+              {item.tableName || t('kitchen.table_fallback', { id: item.tableId })}
+            </AppText>
+            <AppText variant="h3" color="primary">
+              {formatCurrency(item.totalAmount)}
+            </AppText>
+          </View>
+          {item.createdAt ? (
+            <AppText variant="caption" color="secondary">
+              {formatDate(item.createdAt, 'DD/MM/YYYY HH:mm')}
+            </AppText>
+          ) : null}
+          <View style={styles.cardActions}>
+            <AppButton
+              title={t('cashier.view_detail')}
+              size="sm"
+              color={theme.info}
+              onPress={() => NavigationService.navigate('OrderDetailScreen', { orderId: item.id })}
+              style={styles.actionBtn}
+            />
+            <AppButton
+              title={t('cashier.checkout_button')}
+              size="sm"
+              onPress={() => openCheckoutSheet(item)}
+              style={styles.actionBtn}
+            />
+          </View>
         </View>
       </View>
     ),
@@ -208,33 +222,35 @@ const CashierScreen: React.FC = () => {
 
   const renderPaymentItem = useCallback(
     ({ item }: { item: PaymentResponse }) => (
-      <View style={styles.card}>
-        <View style={styles.rowBetween}>
-          <AppText variant="h3">
-            #{item.id} • Order #{item.orderId}
-          </AppText>
-          <AppTag label={item.methodLabel} tone="success" variant="soft" size="sm" />
-        </View>
-        <View style={styles.rowBetween}>
-          <AppText variant="caption" color="secondary">
-            {t('cashier.subtotal_vat', {
-              subtotal: formatCurrency(item.subtotal),
-              vat: formatCurrency(item.vatAmount),
-            })}
-          </AppText>
-          <AppText variant="h3" color="primary">
-            {formatCurrency(item.finalAmount)}
-          </AppText>
-        </View>
-        <View style={styles.rowBetween}>
-          <AppText variant="caption" color="secondary">
-            {t('cashier.discount_value', { discount: formatCurrency(item.discountAmount) })}
-          </AppText>
-          {item.createdAt ? (
-            <AppText variant="caption" color="secondary">
-              {formatDate(item.createdAt, 'DD/MM/YYYY HH:mm')}
+      <View style={styles.cardWrapper}>
+        <View style={styles.card}>
+          <View style={styles.rowBetween}>
+            <AppText variant="h3">
+              #{item.id} • Order #{item.orderId}
             </AppText>
-          ) : null}
+            <AppTag label={item.methodLabel} tone="success" variant="soft" size="sm" />
+          </View>
+          <View style={styles.rowBetween}>
+            <AppText variant="caption" color="secondary">
+              {t('cashier.subtotal_vat', {
+                subtotal: formatCurrency(item.subtotal),
+                vat: formatCurrency(item.vatAmount),
+              })}
+            </AppText>
+            <AppText variant="h3" color="primary">
+              {formatCurrency(item.finalAmount)}
+            </AppText>
+          </View>
+          <View style={styles.rowBetween}>
+            <AppText variant="caption" color="secondary">
+              {t('cashier.discount_value', { discount: formatCurrency(item.discountAmount) })}
+            </AppText>
+            {item.createdAt ? (
+              <AppText variant="caption" color="secondary">
+                {formatDate(item.createdAt, 'DD/MM/YYYY HH:mm')}
+              </AppText>
+            ) : null}
+          </View>
         </View>
       </View>
     ),
@@ -254,6 +270,7 @@ const CashierScreen: React.FC = () => {
             label={t('cashier.tab_pending')}
             tone="primary"
             variant="soft"
+            size={isTablet ? 'lg' : 'md'}
             selected={activeTab === 'pending'}
             onPress={() => setActiveTab('pending')}
           />
@@ -261,6 +278,7 @@ const CashierScreen: React.FC = () => {
             label={t('cashier.tab_history')}
             tone="primary"
             variant="soft"
+            size={isTablet ? 'lg' : 'md'}
             selected={activeTab === 'history'}
             onPress={() => setActiveTab('history')}
           />
@@ -293,6 +311,8 @@ const CashierScreen: React.FC = () => {
         {activeTab === 'pending' ? (
           <FlashList
             data={openOrders}
+            numColumns={numColumns}
+            key={`pending-${numColumns}`}
             keyExtractor={orderKeyExtractor}
             renderItem={renderOrderItem}
             drawDistance={600}
@@ -336,6 +356,8 @@ const CashierScreen: React.FC = () => {
         ) : (
           <FlashList
             data={payments}
+            numColumns={numColumns}
+            key={`history-${numColumns}`}
             keyExtractor={paymentKeyExtractor}
             renderItem={renderPaymentItem}
             drawDistance={600}

@@ -8,6 +8,7 @@ import AppTag from '@/components/ui/appTag/AppTag';
 import EmptyState from '@/components/ui/emptyState/EmptyState';
 import { toast } from '@/components/ui/alert/useAlertStore';
 import { useStyles } from '@/theme/useStyles';
+import { useResponsive } from '@/theme/Responsive';
 import { useThemeStore } from '@/store/useThemeStore';
 import { ThemeTokens } from '@/theme/Colors';
 import { formatCurrency } from '@/utils/formatters';
@@ -27,6 +28,7 @@ const RevenueReportScreen: React.FC = () => {
   const styles = useStyles(createRevenueReportStyles);
   const mode = useThemeStore(state => state.mode);
   const theme = ThemeTokens[mode];
+  const { isTablet, isTabletLandscape } = useResponsive();
 
   const [items, setItems] = useState<RevenueByMethodResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -66,6 +68,65 @@ const RevenueReportScreen: React.FC = () => {
     [items],
   );
 
+  const kpiCardsNode = (
+    <View style={styles.kpiRow}>
+      <View style={styles.kpiCard}>
+        <AppText variant={isTablet ? 'bodySm' : 'caption'} color="secondary">
+          {t('admin.total_revenue')}
+        </AppText>
+        <AppText variant={isTablet ? 'h1' : 'h2'} color="primary">
+          {formatCurrency(totals.revenue)}
+        </AppText>
+      </View>
+
+      <View style={styles.kpiCard}>
+        <AppText variant={isTablet ? 'bodySm' : 'caption'} color="secondary">
+          {t('admin.total_orders')}
+        </AppText>
+        <AppText variant={isTablet ? 'h1' : 'h2'}>{totals.orders}</AppText>
+      </View>
+    </View>
+  );
+
+  const breakdownNodes = (
+    <>
+      <AppText variant={isTablet ? 'h2' : 'h3'} style={styles.sectionTitle}>
+        {t('admin.revenue_by_method')}
+      </AppText>
+
+      {items.map(entry => {
+        const share =
+          totals.revenue > 0
+            ? Math.round((Number(entry.totalRevenue || 0) / totals.revenue) * 100)
+            : 0;
+        return (
+          <View key={entry.method} style={styles.methodCard}>
+            <View style={styles.rowBetween}>
+              <AppText variant={isTablet ? 'h2' : 'h3'}>
+                {METHOD_LABEL[entry.method] ?? entry.method}
+              </AppText>
+              <AppTag
+                label={`${share}%`}
+                tone="primary"
+                variant="soft"
+                size={isTablet ? 'md' : 'sm'}
+              />
+            </View>
+
+            <View style={styles.rowBetween}>
+              <AppText variant={isTablet ? 'body' : 'bodySm'} color="secondary">
+                {t('admin.orders_count', { count: entry.totalOrders })}
+              </AppText>
+              <AppText variant={isTablet ? 'h2' : 'h3'} color="success">
+                {formatCurrency(entry.totalRevenue)}
+              </AppText>
+            </View>
+          </View>
+        );
+      })}
+    </>
+  );
+
   return (
     <AppScreen edges={['bottom']} backgroundColor={theme.background}>
       <View style={styles.container}>
@@ -84,7 +145,10 @@ const RevenueReportScreen: React.FC = () => {
           />
         ) : (
           <ScrollView
-            contentContainerStyle={styles.scrollContent}
+            contentContainerStyle={[
+              styles.scrollContent,
+              isTabletLandscape && styles.scrollContentLandscape,
+            ]}
             refreshControl={
               <RefreshControl
                 refreshing={isRefreshing}
@@ -93,51 +157,17 @@ const RevenueReportScreen: React.FC = () => {
               />
             }
             showsVerticalScrollIndicator={false}>
-            <View style={styles.kpiRow}>
-              <View style={styles.kpiCard}>
-                <AppText variant="caption" color="secondary">
-                  {t('admin.total_revenue')}
-                </AppText>
-                <AppText variant="h2" color="primary">
-                  {formatCurrency(totals.revenue)}
-                </AppText>
+            {isTabletLandscape ? (
+              <View style={styles.landscapeSplit}>
+                <View style={styles.landscapeLeft}>{kpiCardsNode}</View>
+                <View style={styles.landscapeRight}>{breakdownNodes}</View>
               </View>
-
-              <View style={styles.kpiCard}>
-                <AppText variant="caption" color="secondary">
-                  {t('admin.total_orders')}
-                </AppText>
-                <AppText variant="h2">{totals.orders}</AppText>
-              </View>
-            </View>
-
-            <AppText variant="h3" style={styles.sectionTitle}>
-              {t('admin.revenue_by_method')}
-            </AppText>
-
-            {items.map(entry => {
-              const share =
-                totals.revenue > 0
-                  ? Math.round((Number(entry.totalRevenue || 0) / totals.revenue) * 100)
-                  : 0;
-              return (
-                <View key={entry.method} style={styles.methodCard}>
-                  <View style={styles.rowBetween}>
-                    <AppText variant="h3">{METHOD_LABEL[entry.method] ?? entry.method}</AppText>
-                    <AppTag label={`${share}%`} tone="primary" variant="soft" size="sm" />
-                  </View>
-
-                  <View style={styles.rowBetween}>
-                    <AppText variant="bodySm" color="secondary">
-                      {t('admin.orders_count', { count: entry.totalOrders })}
-                    </AppText>
-                    <AppText variant="h3" color="success">
-                      {formatCurrency(entry.totalRevenue)}
-                    </AppText>
-                  </View>
-                </View>
-              );
-            })}
+            ) : (
+              <>
+                {kpiCardsNode}
+                {breakdownNodes}
+              </>
+            )}
           </ScrollView>
         )}
       </View>
