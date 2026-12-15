@@ -17,8 +17,11 @@ const createStyles = (theme: AppTheme) =>
       flexGrow: 1,
     },
     scrollContentLandscape: {
+      flex: 1,
       width: '100%',
-      flexGrow: 1,
+      paddingHorizontal: ScreenLayout.paddingHorizontal,
+      paddingBottom: ScreenLayout.paddingBottom,
+      gap: ScreenLayout.gap,
     },
     headerRow: {
       flexDirection: 'row',
@@ -40,15 +43,26 @@ const createStyles = (theme: AppTheme) =>
     },
     tabletDualRow: {
       flex: 1,
+      minHeight: 0,
       flexDirection: 'row',
       alignItems: 'stretch',
       gap: ScreenLayout.rowGap,
     },
     tabletPaneGuest: {
-      flex: 0.9,
+      flex: 1,
+      minHeight: 0,
     },
     tabletPaneStaff: {
-      flex: 1.1,
+      flex: 1,
+      minHeight: 0,
+    },
+    guestSectionBodyLandscape: {
+      flex: 1,
+      minHeight: 0,
+    },
+    staffRoleScroll: {
+      flex: 1,
+      minHeight: 0,
     },
     kioskFeaturedGrid: {
       flex: 1,
@@ -59,7 +73,7 @@ const createStyles = (theme: AppTheme) =>
     },
     kioskDishTile: {
       width: '48.6%',
-      height: vs(126),
+      height: vs(140),
       borderRadius: Radius.lg,
       overflow: 'hidden',
       backgroundColor: theme.inputBg,
@@ -84,8 +98,14 @@ const createStyles = (theme: AppTheme) =>
       borderColor: 'rgba(255, 255, 255, 0.35)',
       gap: vs(2),
     },
-    kioskOrderList: {
+    kioskOrderScroll: {
       flex: 1,
+      minHeight: 0,
+    },
+    kioskOrderScrollCompact: {
+      maxHeight: vs(260),
+    },
+    kioskOrderList: {
       gap: vs(6),
     },
     kioskOrderItemRow: {
@@ -94,9 +114,22 @@ const createStyles = (theme: AppTheme) =>
       alignItems: 'center',
       backgroundColor: theme.inputBg,
       borderRadius: Radius.md,
+      borderWidth: 1,
+      borderColor: theme.border,
       paddingHorizontal: ms(10),
       paddingVertical: vs(8),
       gap: s(8),
+    },
+    kioskOrderItemServed: {
+      opacity: 0.78,
+      borderColor: `${theme.success}45`,
+    },
+    kioskOrderThumb: {
+      width: 44,
+      height: 44,
+      borderRadius: Radius.sm,
+      backgroundColor: theme.card,
+      flexShrink: 0,
     },
     kioskOrderItemInfo: {
       flex: 1,
