@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import type { AppTheme } from '@/theme/Colors';
-import { ms, s, vs } from '@/theme/Responsive';
+import { fs, ms, s, vs } from '@/theme/Responsive';
 import { Radius, ScreenLayout, Shadows } from '@/theme/Tokens';
 
 export const createOrderDetailStyles = (theme: AppTheme) =>
@@ -9,6 +9,26 @@ export const createOrderDetailStyles = (theme: AppTheme) =>
       flex: 1,
       backgroundColor: theme.background,
     },
+    headerRightGroup: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: s(6),
+    },
+    headerTableCodeBadge: {
+      backgroundColor: theme.primary,
+      borderRadius: Radius.full,
+      paddingHorizontal: s(12),
+      paddingVertical: vs(5),
+    },
+    headerTableCodeBadgeLocked: {
+      backgroundColor: theme.error,
+    },
+    headerTableCodeText: {
+      color: '#FFFFFF',
+      fontSize: fs(13),
+      fontWeight: '800',
+      letterSpacing: 0.6,
+    },
     landscapeShell: {
       flex: 1,
       flexDirection: 'row',
@@ -16,65 +36,121 @@ export const createOrderDetailStyles = (theme: AppTheme) =>
       paddingHorizontal: ScreenLayout.paddingHorizontal,
       paddingTop: ScreenLayout.paddingTop,
       paddingBottom: ScreenLayout.paddingTop,
-      gap: ScreenLayout.rowGap,
+      gap: s(10),
     },
     landscapeLeft: {
-      flex: 1.5,
+      flex: 1,
       minWidth: 0,
+      gap: vs(6),
     },
     landscapeListContent: {
       paddingBottom: ScreenLayout.paddingBottom,
-      gap: ScreenLayout.gap,
-    },
-    landscapeItemsGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: ScreenLayout.rowGap,
-    },
-    landscapeItemCard: {
-      flexBasis: '48.5%',
-      flexGrow: 1,
-      minWidth: 250,
-    },
-    itemNameText: {
-      flex: 1,
-      minWidth: 0,
     },
     landscapeRightPanel: {
-      width: 344,
+      width: 268,
       flexGrow: 0,
       flexShrink: 0,
       backgroundColor: theme.card,
       borderRadius: Radius.lg,
-      padding: ScreenLayout.cardPadding,
+      padding: ms(12),
       borderWidth: 1,
       borderColor: theme.border,
-      gap: ScreenLayout.gap,
-      alignSelf: 'stretch',
-      justifyContent: 'space-between',
+      gap: vs(10),
+      alignSelf: 'flex-start',
       ...Shadows.sm,
     },
-    landscapeRightTop: {
-      gap: ScreenLayout.gap,
-    },
     landscapeActions: {
-      gap: ScreenLayout.gap,
+      gap: vs(8),
+    },
+    minimalHomeBtn: {
+      height: vs(40),
+      borderRadius: Radius.md,
+      borderWidth: 1,
+      borderColor: theme.border,
+      backgroundColor: theme.inputBg,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     scrollContent: {
       paddingHorizontal: ScreenLayout.paddingHorizontal,
       paddingTop: ScreenLayout.paddingTop,
       paddingBottom: vs(108),
-      gap: ScreenLayout.gap,
       width: '100%',
+    },
+    phoneListHeader: {
+      gap: ScreenLayout.gap,
+      marginBottom: vs(6),
+    },
+    itemsHeaderCard: {
+      backgroundColor: theme.card,
+      borderRadius: Radius.lg,
+      padding: ms(10),
+      borderWidth: 1,
+      borderColor: theme.border,
+      gap: vs(8),
+      ...Shadows.sm,
+    },
+    itemsFilterRowLandscape: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: s(8),
+    },
+    itemsSearchLandscapeWrap: {
+      flex: 1,
+      minWidth: 180,
+    },
+    itemsFilterChipsWrap: {
+      flexShrink: 0,
+    },
+    filterSegmentedBar: {
+      height: ms(40),
+      borderRadius: ms(32),
+      backgroundColor: theme.inputBg,
+      borderWidth: 1,
+      borderColor: theme.border,
+      padding: 3,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: s(2),
+    },
+    filterSegmentBtn: {
+      height: '100%',
+      borderRadius: Radius.full,
+      paddingHorizontal: s(10),
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    filterSegmentBtnFlex: {
+      flex: 1,
+    },
+    filterSegmentBtnActive: {
+      backgroundColor: theme.card,
+      ...Shadows.sm,
     },
     summaryCard: {
       backgroundColor: theme.card,
       borderRadius: Radius.lg,
-      padding: ScreenLayout.cardPadding,
+      padding: ms(12),
       borderWidth: 1,
       borderColor: theme.border,
-      gap: ScreenLayout.gap,
+      gap: vs(8),
       ...Shadows.sm,
+    },
+    summaryEmbedded: {
+      gap: vs(8),
+    },
+    summaryMetaBlock: {
+      gap: vs(2),
+    },
+    summaryTotalBox: {
+      backgroundColor: theme.actionBg,
+      borderRadius: Radius.md,
+      paddingHorizontal: ms(12),
+      paddingVertical: vs(10),
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      gap: s(8),
     },
     rowBetween: {
       flexDirection: 'row',
@@ -82,24 +158,82 @@ export const createOrderDetailStyles = (theme: AppTheme) =>
       alignItems: 'center',
       gap: s(8),
     },
-    divider: {
-      height: StyleSheet.hairlineWidth,
-      backgroundColor: theme.divider,
-      marginVertical: vs(4),
+    itemRowWrapper: {
+      marginBottom: vs(8),
     },
-    sectionTitle: {
-      marginTop: vs(4),
+    itemColLeft: {
+      flex: 1,
+      paddingRight: s(4),
+      paddingBottom: vs(8),
+    },
+    itemColRight: {
+      flex: 1,
+      paddingLeft: s(4),
+      paddingBottom: vs(8),
     },
     itemCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      height: 94,
       backgroundColor: theme.card,
-      borderRadius: Radius.lg,
-      padding: ms(16),
+      borderRadius: Radius.md,
+      paddingHorizontal: ms(10),
+      paddingVertical: vs(9),
       borderWidth: 1,
       borderColor: theme.border,
-      gap: vs(8),
+      gap: s(10),
+      ...Shadows.sm,
+    },
+    itemCardTablet: {
+      height: 108,
+    },
+    itemCardReady: {
+      borderColor: theme.primary,
+      backgroundColor: theme.actionBg,
     },
     itemCardServed: {
       borderColor: `${theme.success}45`,
+      opacity: 0.78,
+    },
+    itemThumb: {
+      width: 66,
+      height: 66,
+      borderRadius: Radius.md,
+      backgroundColor: theme.inputBg,
+      flexShrink: 0,
+    },
+    itemThumbTablet: {
+      width: 76,
+      height: 76,
+    },
+    itemContent: {
+      flex: 1,
+      minWidth: 0,
+      alignSelf: 'stretch',
+      justifyContent: 'space-between',
+      paddingVertical: 1,
+    },
+    itemTopGroup: {
+      gap: vs(2),
+    },
+    itemNameText: {
+      lineHeight: fs(20),
+    },
+    itemBottomRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: s(8),
+    },
+    itemPriceRow: {
+      flex: 1,
+      minWidth: 0,
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      gap: s(4),
+    },
+    itemStatusWrap: {
+      flexShrink: 0,
     },
     paymentRequestedBanner: {
       backgroundColor: `${theme.warning}16`,
@@ -125,10 +259,20 @@ export const createOrderDetailStyles = (theme: AppTheme) =>
     footerInner: {
       width: '100%',
       flexDirection: 'row',
-      gap: ScreenLayout.rowGap,
+      alignItems: 'stretch',
+      gap: s(8),
     },
     footerBtn: {
       flex: 1,
+    },
+    footerHomeBtn: {
+      paddingHorizontal: s(12),
+      borderRadius: Radius.md,
+      borderWidth: 1,
+      borderColor: theme.border,
+      backgroundColor: theme.inputBg,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     loaderWrap: {
       flex: 1,
