@@ -1,5 +1,6 @@
 import axios, { type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios';
 import { apiClient, ApiError, normalizeApiError, setRefreshTokenHandler } from '@/api/apiClient';
+import { useGuestOrderStore } from '@/features/guest/store/useGuestOrderStore';
 import { useAuthStore } from '@/store/useAuthStore';
 
 describe('apiClient (Auth Header & 401 Refresh Token Queue)', () => {
@@ -7,6 +8,7 @@ describe('apiClient (Auth Header & 401 Refresh Token Queue)', () => {
 
   beforeEach(() => {
     useAuthStore.getState().clearSession();
+    useGuestOrderStore.getState().unbindTable();
     setRefreshTokenHandler(null);
   });
 
@@ -70,6 +72,44 @@ describe('apiClient (Auth Header & 401 Refresh Token Queue)', () => {
     expect(r2.data).toEqual({ url: '/b', auth: 'Bearer fresh-token' });
     expect(useAuthStore.getState().accessToken).toBe('fresh-token');
     expect(useAuthStore.getState().refreshToken).toBe('rt-2');
+  });
+
+  it('attaches X-Device-Token when unauthenticated and clears table binding on 401', async () => {
+    useGuestOrderStore.getState().applyDeviceBinding({
+      tableId: 12,
+      tableCode: '101',
+      tableName: 'Bàn 01 - Tầng 1',
+      area: 'Tầng 1',
+      capacity: 4,
+      status: 'AVAILABLE',
+      statusLabel: 'Trống',
+      deviceId: 'device-uuid-1',
+      deviceName: 'iPad Pro',
+      deviceToken: 'dev-token-xyz',
+      boundByName: 'Nguyễn Quản Lý',
+      boundByStaffCode: '123456',
+      boundAt: '2026-12-15T08:00:00Z',
+    });
+
+    let capturedDeviceToken: string | undefined;
+    apiClient.defaults.adapter = (async (config: InternalAxiosRequestConfig) => {
+      capturedDeviceToken = String(config.headers?.['X-Device-Token'] ?? '');
+      throw new axios.AxiosError('Unauthorized', 'ERR_BAD_REQUEST', config, undefined, {
+        data: { message: 'Thiết bị đã bị thu hồi' },
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: {},
+        config,
+      });
+    }) as AxiosAdapter;
+
+    await expect(apiClient.get('/api/tables/12')).rejects.toMatchObject({
+      status: 401,
+    });
+
+    expect(capturedDeviceToken).toBe('dev-token-xyz');
+    expect(useGuestOrderStore.getState().deviceToken).toBeNull();
+    expect(useGuestOrderStore.getState().boundTable).toBeNull();
   });
 
   it('normalizes errors into ApiError', () => {
