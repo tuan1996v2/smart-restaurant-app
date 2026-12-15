@@ -1,6 +1,8 @@
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -40,7 +42,7 @@ export interface AppBottomSheetProps {
   children: React.ReactNode;
 }
 
-const DEFAULT_SNAP_POINTS = [0.5, 0.85];
+const DEFAULT_SNAP_POINTS = [0.82];
 const SPRING_CONFIG = { damping: 24, stiffness: 260, mass: 0.8 };
 
 const resolveSnapHeights = (points: number[], screenHeight: number): number[] => {
@@ -218,9 +220,14 @@ const AppBottomSheet: React.FC<AppBottomSheetProps> = memo(
     const sheetSizeStyle = useMemo<ViewStyle>(
       () => ({
         height: maxSheetHeight,
-        paddingBottom: Math.max(insets.bottom, vs(14)),
+        paddingBottom: Math.max(insets.bottom, vs(10)),
       }),
       [maxSheetHeight, insets.bottom],
+    );
+
+    const resolvedScrollContentStyle = useMemo<StyleProp<ViewStyle>>(
+      () => [styles.scrollContentContainer, contentStyle],
+      [contentStyle, styles.scrollContentContainer],
     );
 
     if (!isMounted) {
@@ -242,44 +249,50 @@ const AppBottomSheet: React.FC<AppBottomSheetProps> = memo(
             />
           </Animated.View>
 
-          <Animated.View style={[styles.sheetContainer, sheetSizeStyle, sheetAnimatedStyle]}>
-            <GestureDetector gesture={panGesture}>
-              <View style={styles.dragHeader}>
-                <View style={styles.grabber} />
-                {(title || subtitle || headerRight) && (
-                  <View style={styles.headerRow}>
-                    <View style={styles.headerTitleGroup}>
-                      {Boolean(title) && <Text style={styles.title}>{title}</Text>}
-                      {Boolean(subtitle) && <Text style={styles.subtitle}>{subtitle}</Text>}
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            style={styles.keyboardAvoid}
+            pointerEvents="box-none">
+            <Animated.View style={[styles.sheetContainer, sheetSizeStyle, sheetAnimatedStyle]}>
+              <GestureDetector gesture={panGesture}>
+                <View style={styles.dragHeader}>
+                  <View style={styles.grabber} />
+                  {(title || subtitle || headerRight) && (
+                    <View style={styles.headerRow}>
+                      <View style={styles.headerTitleGroup}>
+                        {Boolean(title) && <Text style={styles.title}>{title}</Text>}
+                        {Boolean(subtitle) && <Text style={styles.subtitle}>{subtitle}</Text>}
+                      </View>
+                      {headerRight}
+                      <Pressable
+                        onPress={handleRequestClose}
+                        style={styles.closeBtn}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                        accessibilityLabel="Close bottom sheet">
+                        <Text style={styles.closeBtnText}>✕</Text>
+                      </Pressable>
                     </View>
-                    {headerRight}
-                    <Pressable
-                      onPress={handleRequestClose}
-                      style={styles.closeBtn}
-                      hitSlop={8}
-                      accessibilityRole="button"
-                      accessibilityLabel="Close bottom sheet">
-                      <Text style={styles.closeBtnText}>✕</Text>
-                    </Pressable>
-                  </View>
-                )}
-              </View>
-            </GestureDetector>
+                  )}
+                </View>
+              </GestureDetector>
 
-            {Boolean(title || subtitle || headerRight) && <View style={styles.headerDivider} />}
+              {Boolean(title || subtitle || headerRight) && <View style={styles.headerDivider} />}
 
-            {scrollable ? (
-              <ScrollView
-                style={styles.content}
-                contentContainerStyle={contentStyle}
-                showsVerticalScrollIndicator={false}
-                bounces={false}>
-                {children}
-              </ScrollView>
-            ) : (
-              <View style={[styles.content, contentStyle]}>{children}</View>
-            )}
-          </Animated.View>
+              {scrollable ? (
+                <ScrollView
+                  style={styles.content}
+                  contentContainerStyle={resolvedScrollContentStyle}
+                  keyboardShouldPersistTaps="handled"
+                  nestedScrollEnabled
+                  showsVerticalScrollIndicator>
+                  {children}
+                </ScrollView>
+              ) : (
+                <View style={[styles.content, contentStyle]}>{children}</View>
+              )}
+            </Animated.View>
+          </KeyboardAvoidingView>
         </GestureHandlerRootView>
       </Modal>
     );

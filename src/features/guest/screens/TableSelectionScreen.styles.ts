@@ -179,7 +179,27 @@ export const createTableSelectionStyles = (theme: AppTheme) =>
       gap: s(8),
     },
     sheetContent: {
-      gap: vs(14),
+      gap: vs(8),
+    },
+    sheetDualRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: s(8),
+    },
+    sheetCodeCol: {
+      flex: 1.25,
+      marginBottom: 0,
+    },
+    sheetCapacityCol: {
+      flex: 0.75,
+      marginBottom: 0,
+    },
+    sheetEqualCol: {
+      flex: 1,
+      marginBottom: 0,
+    },
+    sheetInputCompact: {
+      marginBottom: 0,
     },
     sheetSectionLabel: {
       marginBottom: vs(4),

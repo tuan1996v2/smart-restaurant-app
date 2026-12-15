@@ -515,26 +515,72 @@ const TableSelectionScreen: React.FC = () => {
         <AppBottomSheet
           visible={showCreateSheet}
           onClose={() => setShowCreateSheet(false)}
-          title={t('table_detail.add_table_title')}>
+          title={t('table_detail.add_table_title')}
+          snapPoints={[isTabletLandscape ? 0.86 : 0.72]}>
           <View style={styles.sheetContent}>
-            <AppTextInput
-              label={t('table_detail.table_code_label')}
-              value={newCode}
-              onChangeText={setNewCode}
-              placeholder="101, 201, V01..."
-              autoCapitalize="characters"
-            />
-            <AppTextInput
-              label={t('table_detail.table_name_label')}
-              value={newName}
-              onChangeText={setNewName}
-              placeholder="Bàn 05 - Tầng 1"
-            />
+            <View style={styles.sheetDualRow}>
+              <AppTextInput
+                label={t('table_detail.table_code_label')}
+                value={newCode}
+                onChangeText={setNewCode}
+                placeholder="101, 201, V01..."
+                autoCapitalize="characters"
+                containerStyle={styles.sheetCodeCol}
+              />
+              <AppTextInput
+                label={t('table_detail.capacity_label')}
+                value={newCapacity}
+                onChangeText={setNewCapacity}
+                keyboardType="number-pad"
+                placeholder="4"
+                containerStyle={styles.sheetCapacityCol}
+              />
+            </View>
+
+            {isTabletLandscape ? (
+              <View style={styles.sheetDualRow}>
+                <AppTextInput
+                  label={t('table_detail.table_name_label')}
+                  value={newName}
+                  onChangeText={setNewName}
+                  placeholder="Bàn 05 - Tầng 1"
+                  containerStyle={styles.sheetEqualCol}
+                />
+                <AppTextInput
+                  label={t('table_detail.area_input_label')}
+                  value={newArea}
+                  onChangeText={setNewArea}
+                  placeholder="Tầng 1"
+                  containerStyle={styles.sheetEqualCol}
+                />
+              </View>
+            ) : (
+              <>
+                <AppTextInput
+                  label={t('table_detail.table_name_label')}
+                  value={newName}
+                  onChangeText={setNewName}
+                  placeholder="Bàn 05 - Tầng 1"
+                  containerStyle={styles.sheetInputCompact}
+                />
+                <AppTextInput
+                  label={t('table_detail.area_input_label')}
+                  value={newArea}
+                  onChangeText={setNewArea}
+                  placeholder="Tầng 1"
+                  containerStyle={styles.sheetInputCompact}
+                />
+              </>
+            )}
+
             <View>
               <AppText variant="label" color="secondary" style={styles.sheetSectionLabel}>
                 {t('guest.area_filter_label')}
               </AppText>
-              <View style={styles.chipRow}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.horizontalChipRow}>
                 {floors.map(floor => (
                   <AppTag
                     key={floor.id}
@@ -546,21 +592,9 @@ const TableSelectionScreen: React.FC = () => {
                     onPress={() => setNewArea(floor.name)}
                   />
                 ))}
-              </View>
+              </ScrollView>
             </View>
-            <AppTextInput
-              label={t('table_detail.area_input_label')}
-              value={newArea}
-              onChangeText={setNewArea}
-              placeholder="Tầng 1"
-            />
-            <AppTextInput
-              label={t('table_detail.capacity_label')}
-              value={newCapacity}
-              onChangeText={setNewCapacity}
-              keyboardType="number-pad"
-              placeholder="4"
-            />
+
             <AppButton
               title={t('table_detail.add_table_cta')}
               size="lg"

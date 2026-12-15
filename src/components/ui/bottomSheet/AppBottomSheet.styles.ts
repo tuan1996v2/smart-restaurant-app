@@ -8,6 +8,10 @@ export const createBottomSheetStyles = (theme: AppTheme) =>
       flex: 1,
       justifyContent: 'flex-end',
     },
+    keyboardAvoid: {
+      flex: 1,
+      justifyContent: 'flex-end',
+    },
     backdrop: {
       position: 'absolute',
       top: 0,
@@ -36,9 +40,9 @@ export const createBottomSheetStyles = (theme: AppTheme) =>
       elevation: 16,
     },
     dragHeader: {
-      paddingTop: vs(10),
-      paddingHorizontal: s(18),
-      paddingBottom: vs(10),
+      paddingTop: vs(8),
+      paddingHorizontal: s(12),
+      paddingBottom: vs(8),
     },
     grabber: {
       alignSelf: 'center',
@@ -46,7 +50,7 @@ export const createBottomSheetStyles = (theme: AppTheme) =>
       height: vs(4),
       borderRadius: ms(2),
       backgroundColor: theme.divider,
-      marginBottom: vs(10),
+      marginBottom: vs(6),
     },
     headerRow: {
       flexDirection: 'row',
@@ -86,7 +90,10 @@ export const createBottomSheetStyles = (theme: AppTheme) =>
     },
     content: {
       flex: 1,
-      paddingHorizontal: s(18),
-      paddingTop: vs(12),
+      paddingHorizontal: s(12),
+      paddingTop: vs(8),
+    },
+    scrollContentContainer: {
+      paddingBottom: vs(14),
     },
   });
