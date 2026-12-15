@@ -2,9 +2,9 @@ import { Dimensions, PixelRatio } from 'react-native';
 
 const { width: WINDOW_WIDTH, height: WINDOW_HEIGHT } = Dimensions.get('window');
 
-// Standard mobile baseline (390 x 844), orientation-invariant
-const SHORT_SIDE = Math.min(WINDOW_WIDTH, WINDOW_HEIGHT);
-const LONG_SIDE = Math.max(WINDOW_WIDTH, WINDOW_HEIGHT);
+// Standard mobile baseline (390 x 844), orientation-invariant and capped for iPad/Tablet
+const SHORT_SIDE = Math.min(Math.min(WINDOW_WIDTH, WINDOW_HEIGHT), 440);
+const LONG_SIDE = Math.min(Math.max(WINDOW_WIDTH, WINDOW_HEIGHT), 920);
 const BASELINE_WIDTH = 390;
 const BASELINE_HEIGHT = 844;
 

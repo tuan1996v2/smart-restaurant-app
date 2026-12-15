@@ -1,5 +1,6 @@
 package com.template
 
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
@@ -17,6 +18,14 @@ class MainActivity : ReactActivity() {
     supportFragmentManager.fragmentFactory = RNScreensFragmentFactory()
     RNBootSplash.init(this, R.style.BootTheme)
     super.onCreate(savedInstanceState)
+
+    val isTablet = resources.configuration.smallestScreenWidthDp >= 600
+    requestedOrientation =
+      if (isTablet) {
+        ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+      } else {
+        ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+      }
   }
 
   override fun createReactActivityDelegate(): ReactActivityDelegate =

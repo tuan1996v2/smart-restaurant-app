@@ -3,16 +3,22 @@
   "compilerOptions": {
     "target": "ESNext",
     "module": "ESNext",
+    "moduleResolution": "bundler",
+    "customConditions": ["react-native"],
+    "jsx": "react-native",
+    "noEmit": true,
+    "isolatedModules": true,
     "types": ["jest", "node"],
-    "strict": true,               // Bắt buộc xử lý null/undefined
-    "noImplicitAny": true,        // Không cho phép biến không có type
+    "strict": true,
+    "noImplicitAny": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"],           // Alias gọn nhất cho Super App
+      "@/*": ["src/*"]
     },
-    "skipLibCheck": true,         // Tăng tốc độ biên dịch
+    "skipLibCheck": true,
     "resolveJsonModule": true,
-    "allowSyntheticDefaultImports": true
+    "allowSyntheticDefaultImports": true,
+    "esModuleInterop": true
   },
   "include": ["**/*.ts", "**/*.tsx"],
   "exclude": ["node_modules", "babel.config.js", "metro.config.js", "jest.config.js", "**/Pods"]

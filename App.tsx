@@ -16,7 +16,10 @@ export default function App() {
   const showNetworkButton = useOverlayVisibility('networkButton');
 
   return (
-    <RequestsInspector enabled={__DEV__ || IS_DEV} showFloatingButton={showNetworkButton}>
+    <RequestsInspector
+      enabled={__DEV__ || IS_DEV}
+      showFloatingButton={showNetworkButton}
+      interceptGlobalNetwork={__DEV__ || IS_DEV}>
       <AppContent />
     </RequestsInspector>
   );

@@ -38,6 +38,27 @@
       "problemMatcher": []
     },
     {
+      "label": "📱 [RUN] iOS Dev — Tất cả Simulator đang bật (iPhone + iPad)",
+      "type": "shell",
+      "command": "node -e 'const {execSync,spawnSync}=require(\"child_process\");const out=JSON.parse(execSync(\"xcrun simctl list devices booted -j\",{encoding:\"utf8\"}));const booted=Object.values(out.devices).flat().filter(d=>d.state===\"Booted\");if(!booted.length){console.error(\"❌ Chưa có iOS Simulator nào đang bật.\");process.exit(1);}const first=booted[0];console.log(\"🚀 Building & running on\",first.name,first.udid);const r=spawnSync(\"yarn\",[\"ios\",\"--udid\",first.udid],{stdio:\"inherit\"});if(r.status!==0)process.exit(r.status||1);if(booted.length>1){const appPath=execSync(\"ls -td ~/Library/Developer/Xcode/DerivedData/*/Build/Products/Debug-iphonesimulator/template.app 2>/dev/null | head -n 1\",{encoding:\"utf8\",shell:\"/bin/zsh\"}).trim();if(!appPath){console.error(\"❌ Không tìm thấy template.app trong DerivedData.\");process.exit(1);}for(const dev of booted.slice(1)){console.log(\"📲 Installing & launching on\",dev.name,dev.udid);execSync(`xcrun simctl install \"${dev.udid}\" \"${appPath}\"`,{stdio:\"inherit\"});execSync(`xcrun simctl launch \"${dev.udid}\" com.smartrestaurant.app.dev`,{stdio:\"inherit\"});}}'",
+      "detail": "Build Xcode 1 lần trên Simulator đầu tiên rồi tự cài & mở app sang toàn bộ iPhone / iPad Simulator đang bật.",
+      "problemMatcher": []
+    },
+    {
+      "label": "📱 [RUN] iOS Dev — Chọn Simulator (iPhone / iPad)",
+      "type": "shell",
+      "command": "yarn ios --simulator \"${input:iosSimulator}\" --no-packager",
+      "detail": "Chạy app trên iPhone hoặc iPad Simulator chỉ định (dùng chung Metro đang chạy).",
+      "problemMatcher": []
+    },
+    {
+      "label": "📡 [RUN] Metro Bundler (Start)",
+      "type": "shell",
+      "command": "yarn start",
+      "detail": "Khởi động Metro Bundler cổng 8081 (dùng chung cho nhiều iPhone / iPad Simulator).",
+      "problemMatcher": []
+    },
+    {
       "label": "🟡 [RUN] Android Staging (Flavor stagingDebug)",
       "type": "shell",
       "command": "yarn android:staging",
@@ -238,6 +259,13 @@
       "type": "promptString",
       "description": "Nhập Build Number (số nguyên dương, vd: 2)",
       "default": "2"
+    },
+    {
+      "id": "iosSimulator",
+      "type": "pickString",
+      "description": "Chọn iOS Simulator muốn chạy",
+      "options": ["iPhone 18 Pro", "iPad Pro 11-inch (M5)"],
+      "default": "iPad Pro 11-inch (M5)"
     }
   ]
 }

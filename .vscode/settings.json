@@ -13,5 +13,6 @@
       "mode": "auto"
     }
   ],
-  "npm.packageManager": "yarn"
+  "npm.packageManager": "yarn",
+  "typescript.tsdk": "node_modules/typescript/lib"
 }

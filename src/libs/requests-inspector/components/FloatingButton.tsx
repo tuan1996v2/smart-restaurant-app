@@ -6,7 +6,7 @@ import { fs, ms, s, vs } from '../utils/responsive';
 import { useSafeDeviceInsets } from '../utils/safeArea';
 import { NetworkIcon } from './Icons';
 
-const BUTTON_SIZE = s(54);
+const BUTTON_SIZE = ms(48);
 // Matches platform touch slop (~8-10dp) so a slightly shaky tap still opens the inspector
 const TAP_THRESHOLD = 10;
 

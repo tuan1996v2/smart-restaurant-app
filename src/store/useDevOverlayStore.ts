@@ -29,9 +29,9 @@ interface DevOverlayState {
 export const useDevOverlayStore = create<DevOverlayState>()(
   persist(
     set => ({
-      fpsHud: true,
-      themeSwitch: true,
-      crashButton: true,
+      fpsHud: false,
+      themeSwitch: false,
+      crashButton: false,
       networkButton: true,
       autoHideOnFullScreens: true,
       screenHiddenMap: DEFAULT_SCREEN_HIDDEN_MAP,
