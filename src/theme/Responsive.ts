@@ -3,15 +3,17 @@ import { PixelRatio, Dimensions, useWindowDimensions } from 'react-native';
 
 const { width: INITIAL_WIDTH, height: INITIAL_HEIGHT } = Dimensions.get('window');
 
-// iPhone 14 chuẩn (390x844)
+// iPhone 14 chuẩn (390x844); giới hạn trần scale để giao diện Tablet không bị phóng to quá cỡ
 const DESIGN_WIDTH = 390;
 const DESIGN_HEIGHT = 844;
+const MAX_SCALE_WIDTH = 520;
+const MAX_SCALE_HEIGHT = 1000;
 
 const scaleWidth = (size: number, width: number) =>
-  PixelRatio.roundToNearestPixel((width / DESIGN_WIDTH) * size);
+  PixelRatio.roundToNearestPixel((Math.min(width, MAX_SCALE_WIDTH) / DESIGN_WIDTH) * size);
 
 const scaleHeight = (size: number, height: number) =>
-  PixelRatio.roundToNearestPixel((height / DESIGN_HEIGHT) * size);
+  PixelRatio.roundToNearestPixel((Math.min(height, MAX_SCALE_HEIGHT) / DESIGN_HEIGHT) * size);
 
 const moderateScale = (size: number, width: number, factor = 0.5) =>
   size + (scaleWidth(size, width) - size) * factor;
@@ -43,14 +45,16 @@ export const fs = (size: number) => PixelRatio.roundToNearestPixel(ms(size));
 
 /**
  * Hook reactive theo kích thước cửa sổ thực tế — dùng cho màn hình hỗ trợ xoay ngang,
- * iPad Split View hoặc điện thoại gập (foldable).
+ * Tablet, iPad Split View hoặc điện thoại gập (foldable).
  */
 export const useResponsive = () => {
   const { width, height } = useWindowDimensions();
 
   return useMemo(() => {
     const isLandscape = width > height;
-    const isTablet = Math.min(width, height) >= 600;
+    const isTablet = Math.min(width, height) >= 600 || width >= 720;
+    const isTabletPortrait = isTablet && !isLandscape;
+    const isTabletLandscape = isTablet && isLandscape;
     const sw = (size: number) => scaleWidth(size, width);
     const sh = (size: number) => scaleHeight(size, height);
     const sm = (size: number, factor = 0.5) => moderateScale(size, width, factor);
@@ -61,6 +65,8 @@ export const useResponsive = () => {
       height,
       isLandscape,
       isTablet,
+      isTabletPortrait,
+      isTabletLandscape,
       s: sw,
       vs: sh,
       ms: sm,

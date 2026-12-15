@@ -1,14 +1,14 @@
 import { StyleSheet } from 'react-native';
 import type { AppTheme } from '@/theme/Colors';
 import { s, vs } from '@/theme/Responsive';
-import { Radius, Spacing } from '@/theme/Tokens';
+import { Radius, ScreenLayout, Spacing } from '@/theme/Tokens';
 
 export const createAppHeaderStyles = (theme: AppTheme) =>
   StyleSheet.create({
     container: {
       backgroundColor: theme.card,
-      paddingHorizontal: Spacing.lg,
-      paddingBottom: vs(12),
+      paddingHorizontal: ScreenLayout.paddingHorizontal,
+      paddingBottom: vs(8),
     },
     bordered: {
       borderBottomWidth: StyleSheet.hairlineWidth,

@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 import type { AppTheme } from '@/theme/Colors';
 import { fs, ms, s, vs } from '@/theme/Responsive';
+import { ScreenLayout } from '@/theme/Tokens';
 
 export const createStyles = (theme: AppTheme) => {
   const isDark = theme.mode === 'dark';
@@ -22,13 +23,13 @@ export const createStyles = (theme: AppTheme) => {
       color: '#FFFFFF',
     },
     listContent: {
-      paddingHorizontal: s(16),
-      paddingTop: vs(12),
-      paddingBottom: vs(130),
+      paddingHorizontal: ScreenLayout.paddingHorizontal,
+      paddingTop: ScreenLayout.paddingTop,
+      paddingBottom: vs(96),
     },
     listHeader: {
-      gap: vs(12),
-      marginBottom: vs(10),
+      gap: vs(8),
+      marginBottom: vs(6),
     },
     tabRow: {
       flexDirection: 'row',

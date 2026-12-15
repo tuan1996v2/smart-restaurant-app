@@ -1,5 +1,5 @@
 import { Platform, type TextStyle, type ViewStyle } from 'react-native';
-import { fs, ms, s } from './Responsive';
+import { fs, ms, s, vs } from './Responsive';
 
 /**
  * Design System Spacing Scale (4pt grid, responsive theo độ rộng thiết bị).
@@ -13,6 +13,19 @@ export const Spacing = {
   xl: s(20),
   xxl: s(24),
   xxxl: s(32),
+} as const;
+
+/**
+ * Shared screen-level padding/gap tokens so every screen shares uniform minimal gutters.
+ */
+export const ScreenLayout = {
+  paddingHorizontal: s(8),
+  paddingTop: vs(6),
+  paddingBottom: vs(16),
+  gap: vs(8),
+  rowGap: s(8),
+  cardPadding: ms(12),
+  gridItemPadding: ms(3),
 } as const;
 
 /**
