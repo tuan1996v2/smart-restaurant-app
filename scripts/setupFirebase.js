@@ -46,7 +46,7 @@ Options:
   --appStoreId="<id>"    (Tuỳ chọn) Apple App Store ID (vd: 123456789)
   --useExisting          Dùng Firebase Project đã tồn tại thay vì tạo mới
   --skipRemoteConfig     Bỏ qua bước deploy remote_config.json lên Firebase
-  --non-interactive      Không dừng hỏi input; yêu cầu truyền đủ --projectId
+  --non-interactive      Không dừng hỏi input; mặc định lấy Project ID theo Bundle ID app
   --dryRun               Kiểm tra cấu hình & kế hoạch chạy mà không gọi thay đổi lên Firebase
   --help, -h             Hiển thị hướng dẫn này
 `);
@@ -110,12 +110,30 @@ const detectCurrentAppInfo = () => {
 
 const isValidProjectId = id => /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(id);
 
-const promptValidProjectId = async (
-  label = '👉 Nhập Firebase Project ID (6-30 ký tự, a-z, 0-9, "-", bắt đầu bằng chữ cái): ',
-) => {
+const deriveProjectIdFromBundleId = bundleId => {
+  let slug = String(bundleId || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+  if (!/^[a-z]/.test(slug)) {
+    slug = `app-${slug}`;
+  }
+  if (slug.length > 30) {
+    const withoutFirstSegment = slug.replace(/^[a-z0-9]+-/, '');
+    slug = (
+      withoutFirstSegment.length >= 6 && withoutFirstSegment.length <= 30
+        ? withoutFirstSegment
+        : slug.slice(0, 30)
+    ).replace(/-+$/g, '');
+  }
+  return slug;
+};
+
+const promptValidProjectId = async (label, defaultValue = '') => {
   while (true) {
     const raw = await askQuestion(label);
-    const cleaned = raw.trim().toLowerCase();
+    const cleaned = (raw.trim() || defaultValue).toLowerCase();
     if (isValidProjectId(cleaned)) {
       return cleaned;
     }
@@ -558,19 +576,16 @@ async function main() {
     process.exit(1);
   }
 
+  const defaultProjectId = deriveProjectIdFromBundleId(bundleId);
   let prodProjectId = getArg('--projectId').toLowerCase();
   if (!prodProjectId) {
     if (!nonInteractive && process.stdin.isTTY) {
       prodProjectId = await promptValidProjectId(
-        '👉 Nhập Firebase Project ID bạn muốn đặt (6-30 ký tự, a-z, 0-9, "-", vd: myapp-prod-01): ',
+        `👉 Firebase Project ID (Enter để dùng theo ID app "${defaultProjectId}"): `,
+        defaultProjectId,
       );
-    } else if (dryRun) {
-      prodProjectId = 'your-firebase-project-id';
     } else {
-      console.error(
-        '❌ Thiếu --projectId=<id>. Không tự động bịa Project ID — hãy truyền đúng Firebase Project ID bạn muốn dùng.',
-      );
-      process.exit(1);
+      prodProjectId = defaultProjectId;
     }
   }
 

@@ -331,9 +331,9 @@ Bạn có 2 cách thực hiện:
    firebase login
    ```
 2. Mở AI Assistant (Antigravity, Cursor, Claude Code...) và nhắn đúng 1 câu:
-   > *"Đổi tên dự án thành **MySuperApp**, bundleId **com.company.mysuperapp**, scheme **mysuperapp**, sau đó setup toàn bộ Firebase với Project ID **mysuperapp-prod-01** giúp tôi"*
+   > *"Đổi tên dự án thành **MySuperApp**, bundleId **com.company.mysuperapp**, scheme **mysuperapp**, sau đó tự động setup toàn bộ Firebase giúp tôi"*
 
-AI sẽ tự đọc skill [`.agents/skills/firebase-bootstrap/SKILL.md`](./.agents/skills/firebase-bootstrap/SKILL.md) và tự động chạy đúng thứ tự: **đổi tên + Bundle ID trước (`yarn init:project`) → tạo Firebase theo đúng Project ID bạn chọn + tải configs + deploy Remote Config sau (`yarn setup:firebase`)**. Nếu Project ID bị trùng toàn cầu, AI sẽ báo để bạn tự chọn ID khác (không tự ý đổi hay thêm hậu tố).
+AI sẽ tự đọc skill [`.agents/skills/firebase-bootstrap/SKILL.md`](./.agents/skills/firebase-bootstrap/SKILL.md) và tự động chạy đúng thứ tự: **đổi tên + Bundle ID trước (`yarn init:project`) → tạo Firebase mặc định theo ID app (`com-company-mysuperapp`) + tải configs + deploy Remote Config sau (`yarn setup:firebase`)**. Nếu Project ID bị trùng toàn cầu, AI sẽ báo để bạn tự chọn ID khác (không tự ý đổi hay thêm hậu tố).
 
 #### 💻 Cách 2: Tự chạy qua CLI (hoặc bấm `Shift + Cmd + R` trong VS Code / Cursor)
 
@@ -359,7 +359,7 @@ yarn install && yarn pod
 ```
 
 > 🔥 **`yarn setup:firebase` tự động làm những gì?**
-> 1. Tạo Firebase Project mới theo **đúng Project ID bạn chọn** (nếu trùng ID toàn cầu sẽ báo bạn tự nhập ID khác, không tự thêm ký tự ngẫu nhiên) và ghi `.firebaserc`.
+> 1. Tạo Firebase Project mới **mặc định lấy theo Bundle ID của app** (`com.company.mysuperapp` → `com-company-mysuperapp`, bấm Enter là chạy; nếu trùng ID toàn cầu sẽ báo bạn tự nhập ID khác, tuyệt đối không tự thêm ký tự cuối) và ghi `.firebaserc`.
 > 2. Tạo đủ **6 Firebase Apps** (Android & iOS cho cả 3 môi trường `.dev`, `.staging`, gốc).
 > 3. Tải đủ 6 file `google-services.json` & `GoogleService-Info.plist` vào `src/env/config/{development,staging,production}/` và đồng bộ bản `dev` ra `android/app/` & `ios/`.
 > 4. Cập nhật `storeUrlAndroid` trong `remote_config.json`, `src/firebase/remoteConfigService.ts` và `__tests__/remoteConfig.test.ts`.

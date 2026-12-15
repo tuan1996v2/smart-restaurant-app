@@ -51,25 +51,25 @@ firebase login:list --json || npx -y firebase-tools@latest login:list --json
 
 Kiểm tra nhanh từ user prompt hoặc file hiện tại (`app.json`, `android/app/build.gradle`):
 - `displayName`: Tên app hiển thị của dự án mới (vd: `Smart Restaurant`).
-- `bundleId`: Bundle ID / Application ID của dự án mới (vd: `com.company.smartrestaurant`).
+- `bundleId`: Bundle ID / Application ID của dự án mới (vd: `com.smartrestaurant.app`).
 - `scheme`: Deep link URL scheme (vd: `smartrestaurant`).
-- `projectId`: **Firebase Project ID do chính user chọn** (6–30 ký tự, chữ thường `a-z`, số `0-9`, dấu `-`, bắt đầu bằng chữ cái). **TUYỆT ĐỐI KHÔNG tự nghĩ/tự bịa Project ID và TUYỆT ĐỐI KHÔNG tự thêm ký tự hay hậu tố ngẫu nhiên đằng sau.**
+- `projectId`: **Mặc định lấy theo `bundleId` của app** (chuyển dấu `.` thành `-`, vd `com.smartrestaurant.app` → `com-smartrestaurant-app`), hoặc dùng đúng ID user chỉ định nếu user cung cấp sẵn. **TUYỆT ĐỐI KHÔNG tự chế tên khác và TUYỆT ĐỐI KHÔNG tự thêm ký tự/hậu tố ngẫu nhiên đằng sau.**
 - *(Tuỳ chọn)* `devProjectId`: Chỉ dùng nếu user muốn tách riêng Firebase Project cho `dev`/`staging` và `production`. Mặc định dùng chung 1 project với 6 apps riêng (`.dev`, `.staging`, gốc) là gọn và ổn định nhất.
 - *(Tuỳ chọn)* `appStoreId`: Apple App Store ID nếu app đã có trên App Store Connect.
 
-Nếu user chưa cung cấp `displayName`, `bundleId` (khi vẫn đang giữ `com.tuanos.tuancore`) hoặc chưa chỉ định `projectId`, hãy hỏi ngắn gọn 1 lần duy nhất trước khi chạy.
+Nếu user chưa cung cấp `displayName` và `bundleId` (khi vẫn đang giữ `com.tuanos.tuancore`), hãy hỏi ngắn gọn 1 lần duy nhất trước khi chạy (không bắt user tự nghĩ `projectId` nếu họ không yêu cầu đặt riêng).
 
 ### Bước 3: Thực Thi Tuần Tự (`init:project` → `setup:firebase`)
 1. **Đổi tên & Bundle ID của dự án trước** (nếu repo chưa đổi khỏi `com.tuanos.tuancore` hoặc user yêu cầu tên/ID mới):
    ```bash
    yarn init:project --name="<displayName>" --bundleId="<bundleId>" --scheme="<scheme>"
    ```
-2. **Sau khi đã có Bundle ID thật mới**, chạy script tự động khởi tạo toàn bộ Firebase ở chế độ non-interactive với đúng `projectId` user đã chọn:
+2. **Sau khi đã có Bundle ID thật mới**, chạy script tự động khởi tạo toàn bộ Firebase ở chế độ non-interactive (truyền `--projectId` nếu user tự đặt, hoặc bỏ qua để script tự lấy mặc định theo `bundleId`):
    ```bash
-   yarn setup:firebase --non-interactive --name="<displayName>" --bundleId="<bundleId>" --projectId="<projectId>"
+   yarn setup:firebase --non-interactive --name="<displayName>" --bundleId="<bundleId>"
    ```
-   *(Thêm `--useExisting` nếu user muốn gắn vào một Firebase Project đã tạo sẵn; thêm `--devProjectId="<id>"` nếu tách 2 project; thêm `--appStoreId="<id>"` nếu có).*
-   - **Xử lý khi trùng Project ID toàn cầu:** Nếu `setup:firebase` báo Project ID đó đã có người dùng trên hệ thống Google/Firebase toàn cầu, **DỪNG LẠI và báo người dùng chọn một Project ID khác** — tuyệt đối không tự ý sửa hay nối thêm ký tự đằng sau.
+   *(Thêm `--projectId="<id>"` nếu user chỉ định ID riêng; thêm `--useExisting` nếu user muốn gắn vào một Firebase Project đã tạo sẵn; thêm `--devProjectId="<id>"` nếu tách 2 project; thêm `--appStoreId="<id>"` nếu có).*
+   - **Xử lý khi trùng Project ID toàn cầu:** Nếu `setup:firebase` báo Project ID đó đã có người dùng trên hệ thống Google/Firebase toàn cầu, **DỪNG LẠI và báo người dùng chọn một Project ID khác** — tuyệt đối không tự ý chế hay nối thêm ký tự đằng sau.
 
 Script `scripts/setupFirebase.js` sẽ tự động làm toàn bộ:
 1. Tạo Firebase Project mới (hoặc dùng project sẵn có) và ghi `.firebaserc`.
