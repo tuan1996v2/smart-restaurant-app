@@ -1,6 +1,11 @@
 export { default as TableSelectionScreen } from './screens/TableSelectionScreen';
+export { default as TableDetailScreen } from './screens/TableDetailScreen';
+export { default as DeviceBindScreen } from './screens/DeviceBindScreen';
 export { default as MenuScreen } from './screens/MenuScreen';
 export { default as CartScreen } from './screens/CartScreen';
 export { default as OrderDetailScreen } from './screens/OrderDetailScreen';
+export { default as BoundTableBanner } from './components/BoundTableBanner';
+export { default as DishThumbnail } from './components/DishThumbnail';
 export { useGuestOrderStore } from './store/useGuestOrderStore';
 export { guestApi } from './api/guestApi';
+export { lookupTablesByCode } from './utils/tableBinding';
