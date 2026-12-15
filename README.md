@@ -66,7 +66,7 @@ Bạn chuẩn bị nhận một dự án React Native mới và sắp sửa:
 | 🚀 **FlashList 2.x & SuperGallery**          | Danh sách lướt cuộn 120 FPS tải hàng ngàn items không drop frame. Trình xem ảnh full-screen pinch-to-zoom + swipe dismiss không re-render parent.                                                                                                                                                                              |     ✅     |
 | 🔢 **Premium OTP System**                    | 4 style OTP đẳng cấp (Classic, Apple, Dashed, Revolt), SMS Auto-fill, Countdown Reanimated chạy 100% trên UI thread.                                                                                                                                                                                                            |     ✅     |
 | 🛡️ **App Store & Google Play Compliance Guard** | Tích hợp sẵn [app-store-compliance](https://github.com/mjmirza/app-store-compliance) qua `yarn compliance`, VS Code Task (`Shift+Cmd+R`) & Antigravity Skill (`.agents/skills/app-store-compliance`) — tự động clone nếu máy chưa có và quét rủi ro bị Apple / Google từ chối trước khi submit! |     ✅     |
-| 🤖 **Built-in AI Agent Skills**              | Tích hợp sẵn `.agents/skills/rn-best-performance-dev` + `app-store-compliance` giúp Antigravity, Cursor, Claude Code sinh mã chuẩn kiến trúc template 100% và kiểm duyệt Store trước khi phát hành.                                                                                                                            |     ✅     |
+| 🤖 **Built-in AI Agent Skills**              | Tích hợp sẵn `.agents/skills/rn-best-performance-dev` + `firebase-bootstrap` + `app-store-compliance` giúp Antigravity, Cursor, Claude Code tự setup Firebase 0 chạm, sinh mã chuẩn kiến trúc template 100% và kiểm duyệt Store trước khi phát hành. |     ✅     |
 | 🏢 **Super App Ready Foundation**            | Tách biệt **Encrypted `secureStorage`** (AES MMKV riêng cho Auth Token) vs `publicStorage`, **Design System Core** (`Tokens`, `AppText`, `AppHeader`, `EmptyState`), **Analytics Facade + Crash Reporting Hook**, **Feature Flags + Offline / Force-Update / Maintenance Gates**, và **Feature-Sliced Reference Module** (`src/features/auth/`). |     ✅     |
 
 ---
@@ -155,6 +155,7 @@ template/
 ├── .agents/                   # 🤖 Bộ kỹ năng AI Agent tích hợp
 │   └── skills/
 │       ├── rn-best-performance-dev/ # Quy chuẩn code, Core UI Kit, zero re-render, git commit
+│       ├── firebase-bootstrap/      # 🔥 Tự động tạo Firebase Project, tải config & deploy Remote Config
 │       └── app-store-compliance/    # 🛡️ Skill kiểm duyệt Apple App Store & Google Play trước khi submit
 ├── scripts/                   # 🛠️ Bộ công cụ tự động hóa phát triển
 │   ├── genScreen.js           #     Sinh màn hình đơn chuẩn Design System (yarn gen:screen)
@@ -163,7 +164,8 @@ template/
 │   ├── bumpVersion.js         #     Đồng bộ Version & Build Number Android + iOS + Env
 │   ├── pruneModules.js        #     Gỡ gọn module tùy chọn + deps (yarn modules:prune)
 │   ├── complianceCheck.js     #     🛡️ Auto-clone & chạy App Store / Google Play Compliance Guard
-│   └── initProject.js         #     Đổi tên App / Bundle ID / Scheme (yarn init:project)
+│   ├── initProject.js         #     Đổi tên App / Bundle ID / Scheme (yarn init:project)
+│   └── setupFirebase.js       #     🔥 Zero-Touch Firebase Bootstrap (yarn setup:firebase)
 ├── docs/                      # 📚 Tài liệu & screenshots thực tế
 │   ├── OBSERVABILITY.md       #     🔥 Hướng dẫn kiến trúc Tracking, Crashlytics, Flight Recorder & Remote Config
 │   └── screenshots/           #     Ảnh chụp màn hình từ Simulator/Device
@@ -317,15 +319,36 @@ yarn android
 > - Android sử dụng sẵn **3 Product Flavors** (`dev` suffix `.dev`, `staging` suffix `.staging`, `prod`) giúp cài song song cả 3 bản trên cùng 1 máy. iOS có sẵn 3 file `ios/Config/{Dev,Staging,Prod}.xcconfig`.
 > - Khi cần tăng version release cho cả 2 nền tảng cùng lúc, chỉ cần chạy: `yarn version:bump 1.2.0 15`.
 
-### 4️⃣ Khởi tạo dự án thật từ Template (4 lệnh xong ngay — hoặc nhờ AI làm hết!)
+### 4️⃣ Khởi tạo dự án thật & Tự động hóa Firebase (Zero-Touch)
+
+> ⚠️ **Thứ tự bắt buộc:** Phải **đổi tên App & Bundle ID / Application ID của dự án mới trước**, rồi **mới tạo Firebase Project & Apps theo đúng ID vừa đổi** (tránh tạo nhầm bằng ID mẫu `com.tuanos.tuancore`).
+
+Bạn có 2 cách thực hiện:
+
+#### 🤖 Cách 1 (Khuyên dùng): Giao toàn bộ cho AI Agent
+1. Mở Terminal chạy đúng **1 lệnh duy nhất** để đăng nhập Google/Firebase:
+   ```bash
+   firebase login
+   ```
+2. Mở AI Assistant (Antigravity, Cursor, Claude Code...) và nhắn đúng 1 câu:
+   > *"Đổi tên dự án thành **MySuperApp**, bundleId **com.company.mysuperapp**, scheme **mysuperapp**, sau đó setup toàn bộ Firebase với Project ID **mysuperapp-prod-01** giúp tôi"*
+
+AI sẽ tự đọc skill [`.agents/skills/firebase-bootstrap/SKILL.md`](./.agents/skills/firebase-bootstrap/SKILL.md) và tự động chạy đúng thứ tự: **đổi tên + Bundle ID trước (`yarn init:project`) → tạo Firebase theo đúng Project ID bạn chọn + tải configs + deploy Remote Config sau (`yarn setup:firebase`)**. Nếu Project ID bị trùng toàn cầu, AI sẽ báo để bạn tự chọn ID khác (không tự ý đổi hay thêm hậu tố).
+
+#### 💻 Cách 2: Tự chạy qua CLI (hoặc bấm `Shift + Cmd + R` trong VS Code / Cursor)
 
 ```bash
-# Bước 1: Đổi tên App, Bundle ID, Application ID & Deep Link Scheme
+# Bước 1 (Bắt buộc làm trước): Đổi tên App, Bundle ID, Application ID & Deep Link Scheme
 yarn init:project
 
-# Bước 2: Đăng nhập & tự động khởi tạo toàn bộ Firebase (Project + 6 Apps Dev/Stg/Prod + Google Configs + Remote Config)
+# Bước 2: Đăng nhập & tự động khởi tạo toàn bộ Firebase theo Bundle ID mới
 firebase login
 yarn setup:firebase
+
+# (Tuỳ chọn) Các cờ nâng cao của setup:firebase:
+# yarn setup:firebase --useExisting --projectId="existing-id"              # Dùng Project có sẵn
+# yarn setup:firebase --devProjectId="my-app-dev" --projectId="my-app-prod" # Tách riêng Project Dev & Prod
+# yarn setup:firebase --dryRun                                              # Xem trước kế hoạch, không thay đổi cloud
 
 # Bước 3: Xem và gỡ các module demo nặng không dùng tới (Camera, QR, Chat, Social...)
 yarn modules:list
@@ -335,7 +358,14 @@ yarn modules:prune --remove=camera,qr-scan   # hoặc --core-only để giữ đ
 yarn install && yarn pod
 ```
 
-> 🤖 **Mẹo Zero-Touch với AI:** Template tích hợp sẵn skill [`.agents/skills/firebase-bootstrap/SKILL.md`](./.agents/skills/firebase-bootstrap/SKILL.md). Người dùng mới chỉ cần chạy `firebase login`, sau đó nhắn AI: *"Khởi tạo dự án tên X, bundleId Y và setup toàn bộ Firebase giúp tôi"* — AI sẽ tự động làm toàn bộ từ A đến Z!
+> 🔥 **`yarn setup:firebase` tự động làm những gì?**
+> 1. Tạo Firebase Project mới theo **đúng Project ID bạn chọn** (nếu trùng ID toàn cầu sẽ báo bạn tự nhập ID khác, không tự thêm ký tự ngẫu nhiên) và ghi `.firebaserc`.
+> 2. Tạo đủ **6 Firebase Apps** (Android & iOS cho cả 3 môi trường `.dev`, `.staging`, gốc).
+> 3. Tải đủ 6 file `google-services.json` & `GoogleService-Info.plist` vào `src/env/config/{development,staging,production}/` và đồng bộ bản `dev` ra `android/app/` & `ios/`.
+> 4. Cập nhật `storeUrlAndroid` trong `remote_config.json`, `src/firebase/remoteConfigService.ts` và `__tests__/remoteConfig.test.ts`.
+> 5. Deploy sẵn 2 parameter **`maintenance_config`** & **`force_update_config`** từ `remote_config.json` lên Firebase Remote Config.
+>
+> *(Lưu ý: Android FCM, Remote Config, Crashlytics và Analytics chạy ngay lập tức. Riêng iOS Push Notification trên máy thật/App Store chỉ cần upload thêm file APNs Key `.p8` từ Apple Developer Portal vào Firebase Console → Cloud Messaging).*
 
 ### 5️⃣ Bật phím tắt chạy nhanh toàn bộ Scripts (`Shift + Cmd + R` trên VS Code / Cursor)
 
@@ -544,6 +574,7 @@ Mọi component sử dụng hook `useStyles(createStyles)` sẽ tự động đ�
 | `yarn compliance:readiness`  | 📋 Tạo `.app-review-readiness.json` lưu checklist thủ công trước khi submit      |
 | `yarn compliance:install-ai` | 🤖 Cài Compliance hook + skill vào toàn bộ AI tools (Claude, Codex, Cursor, Gemini...) |
 | `yarn init:project`          | 🚀 Đổi tên App, Bundle ID, Application ID & URL Scheme khi khởi tạo dự án mới    |
+| `yarn setup:firebase`        | 🔥 Tự tạo Firebase Project, đăng ký 6 Apps (Dev/Stg/Prod), tải configs & deploy Remote Config |
 | `yarn modules:list`          | 📦 Xem danh sách các feature modules tùy chọn đang bật trong repo                |
 | `yarn modules:prune`         | ✂️ Gỡ sạch các module nặng không dùng (code, route, dependency, permission, i18n) |
 | `yarn typecheck`             | Kiểm tra toàn bộ kiểu dữ liệu TypeScript (`tsc --noEmit`)                        |
@@ -585,7 +616,7 @@ Mọi component sử dụng hook `useStyles(createStyles)` sẽ tự động đ�
 | **Error Boundary**       | Local       | Hệ thống bắt crash JS và màn hình phục hồi cứu hộ (`src/libs/error-boundary/`)                                  |
 | **FPS & Telemetry HUD**  | Local       | Widget đo UI/JS FPS, Jank (>20ms), JS Boot và TTFD/TTI chuyển màn (`src/components/portals/FpsHUD.tsx`)        |
 | **Permission Modal**     | Local       | Modal xin quyền hệ thống thân thiện kèm điều hướng Settings (`src/libs/permissions/`)                           |
-| **AI Agent Skills**      | Built-in    | Bộ quy chuẩn `.agents/skills/rn-best-performance-dev` hỗ trợ AI assistant                                       |
+| **AI Agent Skills**      | Built-in    | Bộ 3 skill `.agents/skills/{rn-best-performance-dev,firebase-bootstrap,app-store-compliance}` cho AI assistant |
 
 ---
 

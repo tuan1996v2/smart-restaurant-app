@@ -11,6 +11,9 @@ Chuẩn hóa kiến trúc, quy tắc lập trình, phong cách thiết kế UI/U
 
 1. **`using-superpowers`** — Quy tắc tìm và kích hoạt skill phù hợp trước MỌI hành động (kể cả đặt câu hỏi làm rõ). Nếu có skill liên quan, PHẢI dùng, không được bỏ qua.
 2. **`karpathy-guidelines`** — Quy tắc lập trình tối giản: Think Before Coding (nêu rõ assumption, hỏi khi chưa rõ), Simplicity First (code tối thiểu, không thêm gì không được yêu cầu), Surgical Changes (chỉ sửa đúng chỗ cần sửa, match existing style), Goal-Driven Execution (định nghĩa success criteria rõ ràng, verify trước khi kết luận).
+3. **Sub-skills chuyên biệt trong repo (kích hoạt đúng ngữ cảnh):**
+   - **Khởi tạo dự án mới / Setup Firebase (`firebase-bootstrap`)**: Khi user mới clone về dự án mới hoặc yêu cầu tạo/đổi Firebase Project, tải `google-services.json`/`GoogleService-Info.plist`, hoặc deploy Remote Config → **BẮT BUỘC** đọc và làm theo `.agents/skills/firebase-bootstrap/SKILL.md`. Thứ tự chuẩn: **luôn đổi tên App & Bundle ID/Application ID (`yarn init:project`) TRƯỚC, sau đó mới tạo Firebase Project/Apps theo đúng `projectId` người dùng chọn (`yarn setup:firebase --non-interactive`)**; tuyệt đối không tự nghĩ hay tự thêm hậu tố vào `projectId` (nếu trùng toàn cầu thì báo user đổi ID khác); chỉ nhờ user chạy `firebase login` nếu chưa đăng nhập.
+   - **Kiểm duyệt App Store / Google Play (`app-store-compliance`)**: Khi user chuẩn bị submit Store hoặc kiểm tra policy → kích hoạt `.agents/skills/app-store-compliance/SKILL.md` hoặc chạy `yarn compliance`.
 
 > **Không tuân thủ 2 skill trên = vi phạm quy trình dự án.**
 
@@ -98,7 +101,7 @@ src/
 │                          # AppPress, AppTextInput, AppImage, superGallery, superBanner, swipeItem, skeleton)
 ├── env/                   # Multi-env configs (development/production) — chuyển qua scripts/switchEnv.js
 ├── features/              # Feature-Sliced Super App modules (mẫu: features/auth/{api,screens,index.ts})
-├── firebase/              # fcmService.ts (Firebase Cloud Messaging v27 + expo-notifications)
+├── firebase/              # 🔥 Firebase v27.2 (analyticsService.ts, fcmService.ts, remoteConfigService.ts)
 ├── hooks/                 # useRenderLog.ts (Debug re-render count — chỉ chạy khi __DEV__)
 ├── i18n/                  # i18n.tsx (MMKV persisted), locales/vi.json, locales/en.json
 ├── navigation/            # AppNavigation.tsx (Static API v8), types.ts, linking.ts, NavigationService.ts

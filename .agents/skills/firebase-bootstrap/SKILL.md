@@ -46,27 +46,30 @@ firebase login:list --json || npx -y firebase-tools@latest login:list --json
     *(Hoặc `firebase login --no-localhost` nếu chạy qua SSH / terminal không mở được trình duyệt).*
   - Sau khi người dùng xác nhận đã login xong, tiếp tục Bước 2.
 
-### Bước 2: Xác định thông tin ứng dụng mới
+### Bước 2: Đổi Tên Dự Án & Bundle ID TRƯỚC (`yarn init:project`)
+> **NGUYÊN TẮC BẮT BUỘC:** Phải đổi tên dự án và Bundle ID / Application ID **trước** rồi mới có ID thật để tạo Android/iOS Apps trên Firebase! Tuyệt đối **KHÔNG** tạo Firebase Project hoặc Apps với ID gốc `com.tuanos.tuancore` của template.
+
 Kiểm tra nhanh từ user prompt hoặc file hiện tại (`app.json`, `android/app/build.gradle`):
-- `displayName`: Tên app hiển thị (vd: `MySuperApp`).
-- `bundleId`: Bundle ID / Application ID (vd: `com.company.mysuperapp`).
-- `scheme`: Deep link URL scheme (vd: `mysuperapp`).
-- `projectId`: Firebase Project ID (6–30 ký tự, lowercase, `[a-z0-9-]`). Nếu user không chỉ định, script sẽ tự sinh từ `displayName` và tự thêm hậu tố ngẫu nhiên nếu trùng toàn cầu.
+- `displayName`: Tên app hiển thị của dự án mới (vd: `Smart Restaurant`).
+- `bundleId`: Bundle ID / Application ID của dự án mới (vd: `com.company.smartrestaurant`).
+- `scheme`: Deep link URL scheme (vd: `smartrestaurant`).
+- `projectId`: **Firebase Project ID do chính user chọn** (6–30 ký tự, chữ thường `a-z`, số `0-9`, dấu `-`, bắt đầu bằng chữ cái). **TUYỆT ĐỐI KHÔNG tự nghĩ/tự bịa Project ID và TUYỆT ĐỐI KHÔNG tự thêm ký tự hay hậu tố ngẫu nhiên đằng sau.**
 - *(Tuỳ chọn)* `devProjectId`: Chỉ dùng nếu user muốn tách riêng Firebase Project cho `dev`/`staging` và `production`. Mặc định dùng chung 1 project với 6 apps riêng (`.dev`, `.staging`, gốc) là gọn và ổn định nhất.
 - *(Tuỳ chọn)* `appStoreId`: Apple App Store ID nếu app đã có trên App Store Connect.
 
-Nếu user chưa cung cấp `displayName` và `bundleId` (mà repo vẫn đang giữ `com.tuanos.tuancore`), hãy hỏi ngắn gọn 1 lần duy nhất trước khi chạy.
+Nếu user chưa cung cấp `displayName`, `bundleId` (khi vẫn đang giữ `com.tuanos.tuancore`) hoặc chưa chỉ định `projectId`, hãy hỏi ngắn gọn 1 lần duy nhất trước khi chạy.
 
-### Bước 3: Khởi tạo tên dự án & chạy `yarn setup:firebase`
-1. Nếu cần đổi tên app, `bundleId` và `scheme` deep link (hoặc chưa chạy `init:project`):
+### Bước 3: Thực Thi Tuần Tự (`init:project` → `setup:firebase`)
+1. **Đổi tên & Bundle ID của dự án trước** (nếu repo chưa đổi khỏi `com.tuanos.tuancore` hoặc user yêu cầu tên/ID mới):
    ```bash
    yarn init:project --name="<displayName>" --bundleId="<bundleId>" --scheme="<scheme>"
    ```
-2. Chạy script tự động khởi tạo toàn bộ Firebase ở chế độ non-interactive:
+2. **Sau khi đã có Bundle ID thật mới**, chạy script tự động khởi tạo toàn bộ Firebase ở chế độ non-interactive với đúng `projectId` user đã chọn:
    ```bash
    yarn setup:firebase --non-interactive --name="<displayName>" --bundleId="<bundleId>" --projectId="<projectId>"
    ```
    *(Thêm `--useExisting` nếu user muốn gắn vào một Firebase Project đã tạo sẵn; thêm `--devProjectId="<id>"` nếu tách 2 project; thêm `--appStoreId="<id>"` nếu có).*
+   - **Xử lý khi trùng Project ID toàn cầu:** Nếu `setup:firebase` báo Project ID đó đã có người dùng trên hệ thống Google/Firebase toàn cầu, **DỪNG LẠI và báo người dùng chọn một Project ID khác** — tuyệt đối không tự ý sửa hay nối thêm ký tự đằng sau.
 
 Script `scripts/setupFirebase.js` sẽ tự động làm toàn bộ:
 1. Tạo Firebase Project mới (hoặc dùng project sẵn có) và ghi `.firebaserc`.
@@ -97,7 +100,7 @@ Báo cáo lại ngắn gọn cho người dùng:
 
 ## 3. Xử Lý Sự Cố Thường Gặp (Troubleshooting)
 
-- **Tài khoản Google mới chưa chấp nhận Firebase/GCP Terms of Service**: Nếu `projects:create` báo lỗi ToS, hướng dẫn user truy cập `https://console.firebase.google.com/` 1 lần duy nhất để đồng ý điều khoản, hoặc tạo sẵn 1 project trống rồi chạy lại với `--useExisting --projectId=<id>`.
+- **Trùng `projectId` toàn cầu**: Firebase Project ID là duy nhất trên toàn cầu. Nếu bị trùng, AI hoặc script sẽ dừng lại báo user tự chọn một Project ID khác (tuyệt đối không tự thêm hậu tố ngẫu nhiên đằng sau). Nếu project đó thuộc chính tài khoản của user, chạy lại với `--useExisting --projectId=<id>`.
 - **`npx -y firebase-tools@latest` lỗi 403 / mạng**: Dùng `firebase` local (`npm install -g firebase-tools`), `setupFirebase.js` tự ưu tiên `firebase` trong PATH trước khi fallback sang `npx`.
 - **Lỗi Gradle `No matching client found for package name 'com.xxx.staging'`**: Chạy lại `yarn setup:firebase --useExisting --projectId=<id>` để đảm bảo cả 3 app `.dev`, `.staging`, gốc đều có mặt trong `google-services.json`.
 - **Muốn bật thêm dịch vụ Firebase khác (Auth, Firestore, Storage...)**: Cài `@react-native-firebase/<module>`, cập nhật `firebase.json` nếu dùng Firestore/Storage rules, và chạy `firebase deploy --only firestore` / `storage` qua CLI.

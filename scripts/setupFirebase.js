@@ -22,6 +22,7 @@ const readline = require('readline');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
+const TEMPLATE_BUNDLE_ID = 'com.tuanos.tuancore';
 
 const getArg = flag => {
   const found = process.argv.find(a => a.startsWith(`${flag}=`));
@@ -45,7 +46,7 @@ Options:
   --appStoreId="<id>"    (Tuỳ chọn) Apple App Store ID (vd: 123456789)
   --useExisting          Dùng Firebase Project đã tồn tại thay vì tạo mới
   --skipRemoteConfig     Bỏ qua bước deploy remote_config.json lên Firebase
-  --non-interactive      Không dừng hỏi input; tự sinh Project ID hợp lệ nếu thiếu
+  --non-interactive      Không dừng hỏi input; yêu cầu truyền đủ --projectId
   --dryRun               Kiểm tra cấu hình & kế hoạch chạy mà không gọi thay đổi lên Firebase
   --help, -h             Hiển thị hướng dẫn này
 `);
@@ -107,34 +108,22 @@ const detectCurrentAppInfo = () => {
   return { displayName, bundleId };
 };
 
-const sanitizeProjectIdBase = raw => {
-  let base = String(raw || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[đĐ]/g, 'd')
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .replace(/-{2,}/g, '-');
-
-  if (!/^[a-z]/.test(base)) {
-    base = `app-${base}`;
-  }
-  base = base.slice(0, 24).replace(/-+$/g, '');
-  if (base.length < 6) {
-    base = `${base}-mobile`.slice(0, 24);
-  }
-  return base;
-};
-
-const randomSuffix = (len = 4) =>
-  Math.random()
-    .toString(36)
-    .replace(/[^a-z0-9]/g, '')
-    .slice(0, len)
-    .padEnd(len, '0');
-
 const isValidProjectId = id => /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(id);
+
+const promptValidProjectId = async (
+  label = '👉 Nhập Firebase Project ID (6-30 ký tự, a-z, 0-9, "-", bắt đầu bằng chữ cái): ',
+) => {
+  while (true) {
+    const raw = await askQuestion(label);
+    const cleaned = raw.trim().toLowerCase();
+    if (isValidProjectId(cleaned)) {
+      return cleaned;
+    }
+    console.log(
+      '  ⚠️  Project ID không hợp lệ (cần 6-30 ký tự, chỉ gồm a-z, 0-9, "-", bắt đầu bằng chữ cái và không kết thúc bằng "-"). Vui lòng nhập lại.',
+    );
+  }
+};
 
 const resolveFirebaseRunner = () => {
   const localCheck = spawnSync('firebase', ['--version'], {
@@ -219,52 +208,72 @@ const listUserProjects = runner => {
   return Array.isArray(res.json?.result) ? res.json.result : [];
 };
 
-async function ensureProject({ runner, requestedId, displayName, useExisting, existingProjects }) {
-  const owned = existingProjects.find(p => p.projectId === requestedId);
-  if (owned) {
-    console.log(`  ℹ️  Tìm thấy Firebase Project sẵn có: ${requestedId}`);
-    return requestedId;
-  }
+async function ensureProject({
+  runner,
+  requestedId,
+  displayName,
+  useExisting,
+  existingProjects,
+  nonInteractive,
+}) {
+  let currentId = requestedId;
 
-  if (useExisting) {
-    throw new Error(
-      `Không tìm thấy project "${requestedId}" trong tài khoản Firebase đang đăng nhập.`,
-    );
-  }
+  while (true) {
+    const owned = existingProjects.find(p => p.projectId === currentId);
+    if (owned) {
+      console.log(`  ℹ️  Tìm thấy Firebase Project sẵn có trên tài khoản của bạn: ${currentId}`);
+      return currentId;
+    }
 
-  const candidates = [
-    requestedId,
-    `${requestedId.slice(0, 25)}-${randomSuffix(4)}`,
-    `${requestedId.slice(0, 25)}-${randomSuffix(4)}`,
-  ];
+    if (useExisting) {
+      if (nonInteractive || !process.stdin.isTTY) {
+        throw new Error(
+          `Không tìm thấy project "${currentId}" trong tài khoản Firebase đang đăng nhập.`,
+        );
+      }
+      console.log(`  ⚠️  Không tìm thấy project "${currentId}" trong tài khoản đang đăng nhập.`);
+      currentId = await promptValidProjectId('👉 Nhập lại Firebase Project ID sẵn có của bạn: ');
+      continue;
+    }
 
-  for (const candidate of candidates) {
-    console.log(`  ⏳ Đang tạo Firebase Project "${candidate}" (${displayName})...`);
+    console.log(`  ⏳ Đang tạo Firebase Project "${currentId}" (${displayName})...`);
     const res = runFirebase(runner, [
       'projects:create',
-      candidate,
+      currentId,
       '--display-name',
       displayName,
       '--non-interactive',
       '--json',
     ]);
 
-    if (res.status === 0 && (res.json?.status === 'success' || !res.json?.error)) {
-      console.log(`  ✅ Đã tạo Firebase Project: ${candidate}`);
-      return candidate;
+    if (res.status === 0 && res.json?.status !== 'error' && !res.json?.error) {
+      console.log(`  ✅ Đã tạo Firebase Project: ${currentId}`);
+      return currentId;
     }
 
     const combinedErr = `${res.stderr}\n${res.stdout}\n${res.json?.error || ''}`;
-    const isTaken = /already exists|ALREADY_EXISTS|409|taken|in use/i.test(combinedErr);
-    if (!isTaken) {
-      throw new Error(`Không thể tạo project "${candidate}": ${combinedErr.trim()}`);
-    }
-    console.log(`  ⚠️  Project ID "${candidate}" đã tồn tại toàn cầu, thử ID khác...`);
-  }
+    const isTaken =
+      /already exists|already a project|project with ID|unique project ID|ALREADY_EXISTS|409|taken|in use/i.test(
+        combinedErr,
+      );
 
-  throw new Error(
-    `Không thể tạo Firebase Project sau nhiều lần thử. Hãy truyền --projectId=<id-khac>.`,
-  );
+    if (!isTaken) {
+      throw new Error(`Không thể tạo project "${currentId}": ${combinedErr.trim()}`);
+    }
+
+    console.log(
+      `\n⚠️  Firebase Project ID "${currentId}" đã có người dùng trên hệ thống Google/Firebase toàn cầu.`,
+    );
+    if (nonInteractive || !process.stdin.isTTY) {
+      throw new Error(
+        `Project ID "${currentId}" đã bị trùng trên toàn cầu. Vui lòng hỏi/chọn một Project ID khác và truyền lại qua --projectId=<id-moi>.`,
+      );
+    }
+
+    currentId = await promptValidProjectId(
+      '👉 Vui lòng nhập một Firebase Project ID khác (6-30 ký tự, a-z, 0-9, "-"): ',
+    );
+  }
 }
 
 const listProjectApps = (runner, projectId, platform) => {
@@ -505,47 +514,73 @@ async function main() {
   const skipRemoteConfig = hasFlag('--skipRemoteConfig');
 
   const detected = detectCurrentAppInfo();
+  const isStillTemplateId = detected.bundleId === TEMPLATE_BUNDLE_ID;
 
   let displayName = getArg('--name') || detected.displayName;
+  let bundleId = getArg('--bundleId') || (isStillTemplateId ? '' : detected.bundleId);
+
+  if (!dryRun && isStillTemplateId && !getArg('--bundleId')) {
+    console.log(
+      '\n⚠️  Dự án vẫn đang dùng Bundle ID gốc của template (com.tuanos.tuancore).\n   Bạn BẮT BUỘC phải đổi tên dự án & Bundle ID trước rồi mới tạo app trên Firebase!\n',
+    );
+    if (nonInteractive || !process.stdin.isTTY) {
+      console.error(
+        '❌ Chưa đổi tên dự án & Bundle ID.\n👉 Hãy chạy theo đúng thứ tự:\n   1. yarn init:project\n   2. yarn setup:firebase\n(Hoặc truyền trực tiếp --name="MySuperApp" --bundleId="com.company.mysuperapp")',
+      );
+      process.exit(1);
+    }
+  }
+
   if (!getArg('--name') && !nonInteractive && process.stdin.isTTY) {
-    const input = await askQuestion(`👉 Tên ứng dụng hiển thị (Enter giữ "${displayName}"): `);
+    const promptLabel = isStillTemplateId
+      ? '👉 Tên ứng dụng mới (vd: MySuperApp): '
+      : `👉 Tên ứng dụng hiển thị (Enter giữ "${displayName}"): `;
+    const input = await askQuestion(promptLabel);
     if (input) displayName = input;
   }
 
-  let bundleId = getArg('--bundleId') || detected.bundleId;
   if (!getArg('--bundleId') && !nonInteractive && process.stdin.isTTY) {
-    const input = await askQuestion(
-      `👉 Bundle ID / Application ID (Enter giữ "${bundleId || 'com.company.myapp'}"): `,
-    );
+    const promptLabel = bundleId
+      ? `👉 Bundle ID / Application ID (Enter giữ "${bundleId}"): `
+      : '👉 Bundle ID / Application ID mới (vd: com.company.mysuperapp): ';
+    const input = await askQuestion(promptLabel);
     if (input) bundleId = input;
   }
 
-  if (!bundleId) {
-    console.error('❌ Thiếu Bundle ID / Application ID. Truyền --bundleId="com.company.myapp".');
+  if (dryRun && !bundleId) {
+    bundleId = detected.bundleId;
+  }
+
+  if (!bundleId || (bundleId === TEMPLATE_BUNDLE_ID && !dryRun && !hasFlag('--allowTemplateId'))) {
+    console.error(
+      '❌ Bundle ID không hợp lệ hoặc vẫn là ID mẫu (com.tuanos.tuancore). Hãy chạy `yarn init:project` trước hoặc truyền --bundleId="com.company.myapp".',
+    );
     process.exit(1);
   }
 
-  const defaultProjectBase = sanitizeProjectIdBase(displayName || bundleId.split('.').pop());
-  let prodProjectId = getArg('--projectId');
+  let prodProjectId = getArg('--projectId').toLowerCase();
   if (!prodProjectId) {
     if (!nonInteractive && process.stdin.isTTY) {
-      const input = await askQuestion(
-        `👉 Firebase Project ID (Enter để tự dùng "${defaultProjectBase}"): `,
+      prodProjectId = await promptValidProjectId(
+        '👉 Nhập Firebase Project ID bạn muốn đặt (6-30 ký tự, a-z, 0-9, "-", vd: myapp-prod-01): ',
       );
-      prodProjectId = input || defaultProjectBase;
+    } else if (dryRun) {
+      prodProjectId = 'your-firebase-project-id';
     } else {
-      prodProjectId = defaultProjectBase;
+      console.error(
+        '❌ Thiếu --projectId=<id>. Không tự động bịa Project ID — hãy truyền đúng Firebase Project ID bạn muốn dùng.',
+      );
+      process.exit(1);
     }
   }
-  prodProjectId = sanitizeProjectIdBase(prodProjectId);
 
-  const devProjectArg = getArg('--devProjectId');
-  const devProjectId = devProjectArg ? sanitizeProjectIdBase(devProjectArg) : prodProjectId;
+  const devProjectArg = getArg('--devProjectId').toLowerCase();
+  const devProjectId = devProjectArg || prodProjectId;
   const appStoreId = getArg('--appStoreId');
 
   if (!isValidProjectId(prodProjectId) || !isValidProjectId(devProjectId)) {
     console.error(
-      `❌ Firebase Project ID không hợp lệ (cần 6-30 ký tự, a-z, 0-9, '-', bắt đầu bằng chữ cái): "${prodProjectId}"`,
+      `❌ Firebase Project ID không hợp lệ (cần 6-30 ký tự, chỉ gồm a-z, 0-9, '-', bắt đầu bằng chữ cái và không kết thúc bằng '-'): "${prodProjectId}"`,
     );
     process.exit(1);
   }
@@ -593,8 +628,12 @@ async function main() {
   }
   console.log(`✅ Đã đăng nhập Firebase với tài khoản: ${auth.email}\n`);
 
-  // 2. Tạo hoặc lấy Project
-  console.log('📦 Bước 1/5: Khởi tạo Firebase Project...');
+  // 2. Đồng bộ tên dự án & Bundle ID trong code TRƯỚC khi tạo Firebase Project & Apps
+  console.log('🧩 Bước 1/5: Xác nhận & đồng bộ Tên App / Bundle ID / Remote Config trong code...');
+  syncProjectIdentifiersInCode({ displayName, bundleId, appStoreId });
+
+  // 3. Tạo hoặc lấy Project
+  console.log('\n📦 Bước 2/5: Khởi tạo Firebase Project...');
   const existingProjects = listUserProjects(runner);
   const resolvedProdId = await ensureProject({
     runner,
@@ -602,6 +641,7 @@ async function main() {
     displayName: devProjectId === prodProjectId ? displayName : `${displayName} Prod`,
     useExisting,
     existingProjects,
+    nonInteractive,
   });
 
   let resolvedDevId = resolvedProdId;
@@ -612,6 +652,7 @@ async function main() {
       displayName: `${displayName} Dev`,
       useExisting,
       existingProjects,
+      nonInteractive,
     });
   }
 
@@ -629,8 +670,8 @@ async function main() {
   );
   console.log('  ✅ Đã cập nhật: .firebaserc');
 
-  // 4. Tạo đủ 6 Apps & tải SDK config cho dev / staging / production
-  console.log('\n📱 Bước 2/5: Tạo & tải cấu hình Android / iOS (dev, staging, production)...');
+  // 5. Tạo đủ 6 Apps & tải SDK config cho dev / staging / production
+  console.log('\n📱 Bước 3/5: Tạo & tải cấu hình Android / iOS (dev, staging, production)...');
   const envConfigs = [
     {
       dir: 'development',
@@ -691,9 +732,8 @@ async function main() {
     });
   }
 
-  // 5. Đồng bộ source code & env mặc định (dev)
-  console.log('\n🔄 Bước 3/5: Đồng bộ Bundle ID, Remote Config & môi trường mặc định...');
-  syncProjectIdentifiersInCode({ displayName, bundleId, appStoreId });
+  // 6. Đồng bộ file Firebase môi trường mặc định (dev)
+  console.log('\n🔄 Bước 4/5: Kích hoạt cấu hình Firebase mặc định (dev)...');
 
   const switchRes = spawnSync('node', [path.join(ROOT, 'scripts', 'switchEnv.js'), 'dev'], {
     cwd: ROOT,
@@ -703,9 +743,9 @@ async function main() {
     throw new Error('Không thể chạy scripts/switchEnv.js dev');
   }
 
-  // 6. Deploy Remote Config
+  // 7. Deploy Remote Config
   if (!skipRemoteConfig) {
-    console.log('\n🚦 Bước 4/5: Deploy remote_config.json lên Firebase Remote Config...');
+    console.log('\n🚦 Bước 5/5: Deploy remote_config.json lên Firebase Remote Config...');
     const targetProjects =
       resolvedDevId === resolvedProdId ? [resolvedProdId] : [resolvedProdId, resolvedDevId];
 
@@ -739,11 +779,11 @@ async function main() {
       }
     }
   } else {
-    console.log('\n⏭️  Bước 4/5: Bỏ qua deploy Remote Config theo cờ --skipRemoteConfig.');
+    console.log('\n⏭️  Bước 5/5: Bỏ qua deploy Remote Config theo cờ --skipRemoteConfig.');
   }
 
-  // 7. Verify toàn bộ file config
-  console.log('\n🔍 Bước 5/5: Kiểm tra chéo 6 file Firebase config...');
+  // 8. Verify toàn bộ file config
+  console.log('\n🔍 Kiểm tra chéo 6 file Firebase config...');
   const verifyErrors = verifyConfigFiles({
     bundleId,
     devProjectId: resolvedDevId,
