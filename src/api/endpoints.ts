@@ -33,7 +33,10 @@ export const ENDPOINTS = {
     REQUEST_PAYMENT: (id: number) => `/api/orders/${id}/request-payment`,
   },
   KITCHEN: {
+    QUEUE: '/api/kitchen/queue',
+    BATCHES: '/api/kitchen/batches',
     UPDATE_ITEM_STATUS: (id: number) => `/api/kitchen/items/${id}/status`,
+    UPDATE_BATCH_STATUS: '/api/kitchen/items/batch-status',
   },
   PAYMENTS: {
     CHECKOUT: '/api/payments/checkout',

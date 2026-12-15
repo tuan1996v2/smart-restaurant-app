@@ -226,6 +226,7 @@ export interface OrderItemResponse {
   quantity: number;
   lineTotal: number;
   note?: string | null;
+  imageUrl?: string | null;
   kitchenStatus?: KitchenItemStatus;
   kitchenStatusLabel?: string;
 }
@@ -260,6 +261,42 @@ export interface OrderSearchParams {
   status?: OrderStatus;
   page?: number;
   size?: number;
+}
+
+export interface KitchenQueueItemResponse {
+  id: number;
+  orderId: number;
+  orderCode?: string | null;
+  tableId?: number | null;
+  tableCode?: string | null;
+  tableName?: string | null;
+  area?: string | null;
+  menuItemId: number;
+  itemName: string;
+  quantity: number;
+  note?: string | null;
+  imageUrl?: string | null;
+  kitchenStatus: KitchenItemStatus;
+  kitchenStatusLabel?: string | null;
+  orderedAt?: string | null;
+  waitMinutes: number;
+}
+
+export interface KitchenBatchResponse {
+  menuItemId: number;
+  itemName: string;
+  kitchenStatus: KitchenItemStatus;
+  kitchenStatusLabel?: string | null;
+  totalQuantity: number;
+  orderCount: number;
+  oldestOrderedAt?: string | null;
+  maxWaitMinutes: number;
+  items: KitchenQueueItemResponse[];
+}
+
+export interface BatchKitchenStatusRequest {
+  orderItemIds: number[];
+  status: KitchenItemStatus;
 }
 
 export type PaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'CARD';

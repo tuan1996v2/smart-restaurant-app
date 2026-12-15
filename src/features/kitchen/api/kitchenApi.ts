@@ -2,7 +2,10 @@ import apiClient, { unwrapApiResponse } from '@/api/apiClient';
 import { ENDPOINTS } from '@/api/endpoints';
 import type {
   ApiResponse,
+  BatchKitchenStatusRequest,
+  KitchenBatchResponse,
   KitchenItemStatus,
+  KitchenQueueItemResponse,
   OrderItemResponse,
   OrderResponse,
   PageResponse,
@@ -26,6 +29,26 @@ export const kitchenApi = {
     return unwrapApiResponse(data);
   },
 
+  getQueue: async (status?: KitchenItemStatus): Promise<KitchenQueueItemResponse[]> => {
+    const { data } = await apiClient.get<ApiResponse<KitchenQueueItemResponse[]>>(
+      ENDPOINTS.KITCHEN.QUEUE,
+      {
+        params: status ? { status } : undefined,
+      },
+    );
+    return unwrapApiResponse(data);
+  },
+
+  getBatches: async (status?: KitchenItemStatus): Promise<KitchenBatchResponse[]> => {
+    const { data } = await apiClient.get<ApiResponse<KitchenBatchResponse[]>>(
+      ENDPOINTS.KITCHEN.BATCHES,
+      {
+        params: status ? { status } : undefined,
+      },
+    );
+    return unwrapApiResponse(data);
+  },
+
   updateItemStatus: async (
     itemId: number,
     status: KitchenItemStatus,
@@ -36,6 +59,18 @@ export const kitchenApi = {
       {
         params: { status },
       },
+    );
+    return unwrapApiResponse(data);
+  },
+
+  updateBatchStatus: async (
+    orderItemIds: number[],
+    status: KitchenItemStatus,
+  ): Promise<OrderItemResponse[]> => {
+    const payload: BatchKitchenStatusRequest = { orderItemIds, status };
+    const { data } = await apiClient.patch<ApiResponse<OrderItemResponse[]>>(
+      ENDPOINTS.KITCHEN.UPDATE_BATCH_STATUS,
+      payload,
     );
     return unwrapApiResponse(data);
   },
