@@ -11,7 +11,7 @@ import AppButton from '@/components/ui/appButton/AppButton';
 import AppPress from '@/components/ui/appPress/AppPress';
 import AppTag from '@/components/ui/appTag/AppTag';
 import AppAvatar from '@/components/ui/appAvatar/AppAvatar';
-import { BUILD_VERSION, IS_DEV } from '@/env';
+import { BUILD_VERSION } from '@/env';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useThemeStore } from '@/store/useThemeStore';
 import { ThemeTokens } from '@/theme/Colors';
@@ -400,14 +400,27 @@ const HomeScreen: React.FC = () => {
             <View style={[styles.sectionCard, isTabletLandscape && styles.tabletPaneStaff]}>
               <View style={styles.sectionBody}>
                 <View style={styles.sectionHeader}>
-                  <AppText variant="h2">{t('restaurant.staff_section_title')}</AppText>
+                  <AppText variant="h2" style={styles.headerTitleWrap} numberOfLines={1}>
+                    {t('restaurant.staff_section_title')}
+                  </AppText>
                   {isAuthenticated && user ? (
-                    <AppTag
-                      label={user.role}
-                      tone="primary"
-                      variant="soft"
-                      size={isTablet ? 'md' : 'sm'}
-                    />
+                    <View style={styles.staffBadgeGroup}>
+                      {user.staffCode ? (
+                        <AppTag
+                          label={t('restaurant.staff_code_pill', { code: user.staffCode })}
+                          tone="success"
+                          variant="soft"
+                          size={isTablet ? 'md' : 'sm'}
+                          onPress={handleCopyStaffCode}
+                        />
+                      ) : null}
+                      <AppTag
+                        label={user.role}
+                        tone="primary"
+                        variant="soft"
+                        size={isTablet ? 'md' : 'sm'}
+                      />
+                    </View>
                   ) : null}
                 </View>
 
@@ -426,15 +439,6 @@ const HomeScreen: React.FC = () => {
                         <AppText variant="caption" color="secondary">
                           @{user.username}
                         </AppText>
-                        {user.staffCode ? (
-                          <AppPress
-                            onPress={handleCopyStaffCode}
-                            style={styles.staffCodeBadgePress}>
-                            <AppText variant="caption" weight="bold" color="primary">
-                              {t('restaurant.staff_code_pill', { code: user.staffCode })}
-                            </AppText>
-                          </AppPress>
-                        ) : null}
                       </View>
                       <AppButton
                         title={t('auth.logout_button')}
@@ -575,7 +579,7 @@ const HomeScreen: React.FC = () => {
           )}
         </View>
 
-        {(__DEV__ || IS_DEV) && !isGuestKioskMode ? (
+        {/* {(__DEV__ || IS_DEV) && !isGuestKioskMode ? (
           <View style={styles.utilityRow}>
             <AppButton
               title={t('diagnostics.title')}
@@ -585,7 +589,7 @@ const HomeScreen: React.FC = () => {
               style={styles.utilityBtn}
             />
           </View>
-        ) : null}
+        ) : null} */}
 
         {!isGuestKioskMode ? (
           <View style={styles.footerVersion}>

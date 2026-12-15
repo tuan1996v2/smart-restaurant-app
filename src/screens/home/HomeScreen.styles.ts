@@ -111,15 +111,11 @@ const createStyles = (theme: AppTheme) =>
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.divider,
     },
-    staffCodeBadgePress: {
-      alignSelf: 'flex-start',
-      marginTop: vs(4),
-      paddingHorizontal: s(10),
-      paddingVertical: vs(4),
-      borderRadius: Radius.full,
-      backgroundColor: theme.actionBg,
-      borderWidth: 1,
-      borderColor: theme.primary,
+    staffBadgeGroup: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: s(6),
+      flexShrink: 0,
     },
     sectionCard: {
       backgroundColor: theme.card,
