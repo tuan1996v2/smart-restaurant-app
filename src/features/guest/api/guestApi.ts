@@ -3,28 +3,32 @@ import apiClient, { unwrapApiResponse } from '@/api/apiClient';
 import { ENDPOINTS } from '@/api/endpoints';
 import type {
   ApiResponse,
+  BindTableDeviceRequest,
   CategoryResponse,
   CreateOrderItemRequest,
   CreateOrderRequest,
+  CreateTableRequest,
+  FloorResponse,
   MenuItemResponse,
   MenuSearchParams,
   OrderResponse,
   PageResponse,
+  TableDeviceBindingResponse,
+  TableDeviceLogResponse,
   TableResponse,
   TableSearchParams,
+  TableStatus,
+  TransferTableRequest,
 } from '@/api/types';
-import { useAuthStore } from '@/store/useAuthStore';
 
-type PublicRequestConfig = AxiosRequestConfig & { skipAuth?: boolean };
-
-const PUBLIC_CONFIG: PublicRequestConfig = { skipAuth: true };
+type PublicConfig = AxiosRequestConfig & { skipAuth?: boolean };
+const PUBLIC_CONFIG: PublicConfig = { skipAuth: true };
 
 export const guestApi = {
   searchTables: async (params: TableSearchParams = {}): Promise<PageResponse<TableResponse>> => {
     const { data } = await apiClient.get<ApiResponse<PageResponse<TableResponse>>>(
       ENDPOINTS.TABLES.SEARCH,
       {
-        ...PUBLIC_CONFIG,
         params: {
           page: params.page ?? 0,
           size: params.size ?? 20,
@@ -38,10 +42,88 @@ export const guestApi = {
     return unwrapApiResponse(data);
   },
 
+  getTableById: async (tableId: number): Promise<TableResponse> => {
+    const { data } = await apiClient.get<ApiResponse<TableResponse>>(
+      ENDPOINTS.TABLES.DETAIL(tableId),
+    );
+    return unwrapApiResponse(data);
+  },
+
+  getFloors: async (): Promise<FloorResponse[]> => {
+    const { data } = await apiClient.get<ApiResponse<FloorResponse[]>>(ENDPOINTS.FLOORS.BASE);
+    return unwrapApiResponse(data);
+  },
+
+  createTable: async (payload: CreateTableRequest): Promise<TableResponse> => {
+    const { data } = await apiClient.post<ApiResponse<TableResponse>>(
+      ENDPOINTS.TABLES.CREATE,
+      payload,
+    );
+    return unwrapApiResponse(data);
+  },
+
+  updateTable: async (tableId: number, payload: CreateTableRequest): Promise<TableResponse> => {
+    const { data } = await apiClient.put<ApiResponse<TableResponse>>(
+      ENDPOINTS.TABLES.BY_ID(tableId),
+      payload,
+    );
+    return unwrapApiResponse(data);
+  },
+
+  deleteTable: async (tableId: number): Promise<void> => {
+    const { data } = await apiClient.delete<ApiResponse<null>>(ENDPOINTS.TABLES.BY_ID(tableId));
+    unwrapApiResponse(data);
+  },
+
+  transferTable: async (fromTableId: number, toTableId: number): Promise<TableResponse> => {
+    const payload: TransferTableRequest = { toTableId };
+    const { data } = await apiClient.post<ApiResponse<TableResponse>>(
+      ENDPOINTS.TABLES.TRANSFER(fromTableId),
+      payload,
+    );
+    return unwrapApiResponse(data);
+  },
+
+  bindDevice: async (payload: BindTableDeviceRequest): Promise<TableDeviceBindingResponse> => {
+    const { data } = await apiClient.post<ApiResponse<TableDeviceBindingResponse>>(
+      ENDPOINTS.TABLES.BIND_DEVICE,
+      payload,
+      PUBLIC_CONFIG,
+    );
+    return unwrapApiResponse(data);
+  },
+
+  unbindDevice: async (tableId: number, reason?: string): Promise<TableResponse> => {
+    const { data } = await apiClient.delete<ApiResponse<TableResponse>>(
+      ENDPOINTS.TABLES.UNBIND_DEVICE(tableId),
+      {
+        params: reason?.trim() ? { reason: reason.trim() } : undefined,
+      },
+    );
+    return unwrapApiResponse(data);
+  },
+
+  getDeviceLogs: async (tableId?: number): Promise<TableDeviceLogResponse[]> => {
+    const { data } = await apiClient.get<ApiResponse<TableDeviceLogResponse[]>>(
+      ENDPOINTS.TABLES.DEVICE_LOGS,
+      {
+        params: tableId ? { tableId } : undefined,
+      },
+    );
+    return unwrapApiResponse(data);
+  },
+
+  updateTableStatus: async (tableId: number, status: TableStatus): Promise<TableResponse> => {
+    const { data } = await apiClient.patch<ApiResponse<TableResponse>>(
+      ENDPOINTS.TABLES.UPDATE_STATUS(tableId),
+      { status },
+    );
+    return unwrapApiResponse(data);
+  },
+
   getCategories: async (): Promise<CategoryResponse[]> => {
     const { data } = await apiClient.get<ApiResponse<CategoryResponse[]>>(
       ENDPOINTS.MENU.CATEGORIES,
-      PUBLIC_CONFIG,
     );
     return unwrapApiResponse(data);
   },
@@ -49,58 +131,25 @@ export const guestApi = {
   searchMenuItems: async (
     params: MenuSearchParams = {},
   ): Promise<PageResponse<MenuItemResponse>> => {
-    const role = useAuthStore.getState().user?.role;
-    const canUseSearchEndpoint = role === 'CASHIER' || role === 'ADMIN';
-
-    if (canUseSearchEndpoint) {
-      const { data } = await apiClient.get<ApiResponse<PageResponse<MenuItemResponse>>>(
-        ENDPOINTS.MENU.SEARCH,
-        {
-          params: {
-            page: params.page ?? 0,
-            size: params.size ?? 20,
-            ...(params.keyword ? { keyword: params.keyword } : {}),
-            ...(params.categoryId ? { categoryId: params.categoryId } : {}),
-            ...(params.status ? { status: params.status } : {}),
-          },
+    const { data } = await apiClient.get<ApiResponse<PageResponse<MenuItemResponse>>>(
+      ENDPOINTS.MENU.SEARCH,
+      {
+        params: {
+          page: params.page ?? 0,
+          size: params.size ?? 20,
+          ...(params.keyword ? { keyword: params.keyword } : {}),
+          ...(params.categoryId ? { categoryId: params.categoryId } : {}),
+          ...(params.status ? { status: params.status } : {}),
         },
-      );
-      return unwrapApiResponse(data);
-    }
-
-    const endpoint = params.categoryId ? ENDPOINTS.MENU.BY_CATEGORY : ENDPOINTS.MENU.LIST;
-    const { data } = await apiClient.get<ApiResponse<PageResponse<MenuItemResponse>>>(endpoint, {
-      ...PUBLIC_CONFIG,
-      params: {
-        page: params.page ?? 0,
-        size: params.size ?? 20,
-        ...(params.categoryId ? { categoryId: params.categoryId } : {}),
       },
-    });
-    const pageData = unwrapApiResponse(data);
-    const trimmedKeyword = params.keyword?.trim().toLowerCase();
-    if (!trimmedKeyword) {
-      return pageData;
-    }
-
-    const filtered = pageData.content.filter(
-      item =>
-        item.name.toLowerCase().includes(trimmedKeyword) ||
-        item.code.toLowerCase().includes(trimmedKeyword) ||
-        (item.description ?? '').toLowerCase().includes(trimmedKeyword),
     );
-    return {
-      ...pageData,
-      content: filtered,
-      totalElements: filtered.length,
-    };
+    return unwrapApiResponse(data);
   },
 
   createOrder: async (payload: CreateOrderRequest): Promise<OrderResponse> => {
     const { data } = await apiClient.post<ApiResponse<OrderResponse>>(
       ENDPOINTS.ORDERS.BASE,
       payload,
-      PUBLIC_CONFIG,
     );
     return unwrapApiResponse(data);
   },
@@ -112,7 +161,6 @@ export const guestApi = {
     const { data } = await apiClient.post<ApiResponse<OrderResponse>>(
       ENDPOINTS.ORDERS.ADD_ITEM(orderId),
       payload,
-      PUBLIC_CONFIG,
     );
     return unwrapApiResponse(data);
   },
@@ -120,7 +168,13 @@ export const guestApi = {
   getOrderDetail: async (orderId: number): Promise<OrderResponse> => {
     const { data } = await apiClient.get<ApiResponse<OrderResponse>>(
       ENDPOINTS.ORDERS.DETAIL(orderId),
-      PUBLIC_CONFIG,
+    );
+    return unwrapApiResponse(data);
+  },
+
+  requestPayment: async (orderId: number): Promise<OrderResponse> => {
+    const { data } = await apiClient.post<ApiResponse<OrderResponse>>(
+      ENDPOINTS.ORDERS.REQUEST_PAYMENT(orderId),
     );
     return unwrapApiResponse(data);
   },

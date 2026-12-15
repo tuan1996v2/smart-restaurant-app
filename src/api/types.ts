@@ -22,6 +22,7 @@ export interface AuthResponse {
   username: string;
   fullName: string;
   phone?: string | null;
+  staffCode?: string | null;
   role: Role;
 }
 
@@ -54,6 +55,7 @@ export interface UserResponse {
   username: string;
   fullName: string;
   phone?: string | null;
+  staffCode?: string | null;
   role: Role;
   roleLabel: string;
   active: boolean;
@@ -80,7 +82,7 @@ export interface UserSearchParams {
   size?: number;
 }
 
-export type TableStatus = 'AVAILABLE' | 'OCCUPIED' | 'RESERVED';
+export type TableStatus = 'AVAILABLE' | 'OCCUPIED' | 'RESERVED' | 'LOCKED';
 
 export interface TableResponse {
   id: number;
@@ -90,6 +92,83 @@ export interface TableResponse {
   capacity: number;
   status: TableStatus;
   statusLabel: string;
+  activeOrderId?: number | null;
+  paymentRequested?: boolean;
+  deviceBound?: boolean;
+  boundDeviceId?: string | null;
+  boundDeviceName?: string | null;
+  boundByName?: string | null;
+  boundAt?: string | null;
+}
+
+export interface BindTableDeviceRequest {
+  tableCode: string;
+  staffCode: string;
+  deviceId: string;
+  deviceName?: string;
+  force?: boolean;
+}
+
+export interface TableDeviceBindingResponse {
+  tableId: number;
+  tableCode: string;
+  tableName: string;
+  area: string;
+  capacity: number;
+  status: TableStatus;
+  statusLabel: string;
+  activeOrderId?: number | null;
+  paymentRequested?: boolean;
+  deviceId: string;
+  deviceName: string;
+  deviceToken: string;
+  boundByStaffCode: string;
+  boundByName: string;
+  boundAt: string;
+}
+
+export type TableDeviceAction = 'BIND' | 'REBIND' | 'FORCE_TAKEOVER' | 'UNBIND' | 'AUTO_UNBIND';
+
+export interface TableDeviceLogResponse {
+  id: number;
+  tableId: number;
+  tableCode: string;
+  action: TableDeviceAction;
+  actionLabel: string;
+  deviceId?: string | null;
+  deviceName?: string | null;
+  previousDeviceId?: string | null;
+  actorUserId?: number | null;
+  actorUsername?: string | null;
+  actorName?: string | null;
+  actorStaffCode?: string | null;
+  note?: string | null;
+  createdAt: string;
+}
+
+export interface CreateTableRequest {
+  code: string;
+  name: string;
+  area: string;
+  capacity: number;
+}
+
+export interface TransferTableRequest {
+  toTableId: number;
+}
+
+export interface FloorResponse {
+  id: number;
+  code: string;
+  name: string;
+  sortOrder: number;
+  tableCount: number;
+}
+
+export interface FloorRequest {
+  code: string;
+  name: string;
+  sortOrder: number;
 }
 
 export interface TableSearchParams {
@@ -159,6 +238,8 @@ export interface OrderResponse {
   status: OrderStatus;
   statusLabel: string;
   totalAmount: number;
+  paymentRequested?: boolean;
+  paymentRequestedAt?: string | null;
   createdAt?: string;
   items: OrderItemResponse[];
 }

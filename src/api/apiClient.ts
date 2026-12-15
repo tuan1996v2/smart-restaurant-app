@@ -6,6 +6,9 @@ import axios, {
 } from 'axios';
 import { BASE_URL, IS_DEV } from '@/env';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useGuestOrderStore } from '@/features/guest/store/useGuestOrderStore';
+import { toast } from '@/components/ui/alert/useAlertStore';
+import NavigationService from '@/navigation/NavigationService';
 import { attachRequestsInspector } from '@/libs/requests-inspector';
 import { observability } from '@/libs/observability';
 import { ENDPOINTS } from './endpoints';
@@ -138,6 +141,13 @@ export const apiClient = axios.create({
   },
 });
 
+// Gắn RequestsInspector TRƯỚC các interceptor của app để:
+// - Request (Axios chạy LIFO): auth interceptor gắn Authorization trước rồi inspector mới log (cURL đủ token).
+// - Response (Axios chạy FIFO): inspector ghi nhận status/body (kể cả lỗi 500) trước khi normalizeApiError biến AxiosError thành ApiError.
+if (__DEV__ || IS_DEV) {
+  attachRequestsInspector(apiClient);
+}
+
 // Request interceptor: tự động đính Authorization: Bearer <token>
 apiClient.interceptors.request.use(config => {
   const reqConfig = config as RetryableRequestConfig;
@@ -147,12 +157,18 @@ apiClient.interceptors.request.use(config => {
   }
 
   const token = useAuthStore.getState().accessToken;
+  const headers = AxiosHeaders.from(reqConfig.headers);
   if (token) {
-    const headers = AxiosHeaders.from(reqConfig.headers);
     if (!headers.has('Authorization')) {
       headers.set('Authorization', `Bearer ${token}`);
     }
     reqConfig.headers = headers;
+  } else {
+    const deviceToken = useGuestOrderStore.getState().deviceToken;
+    if (deviceToken && !headers.has('X-Device-Token')) {
+      headers.set('X-Device-Token', deviceToken);
+      reqConfig.headers = headers;
+    }
   }
 
   return reqConfig;
@@ -194,6 +210,19 @@ apiClient.interceptors.response.use(
     const status = error.response?.status;
 
     if (status === 401 && originalRequest && !originalRequest._retry && !originalRequest.skipAuth) {
+      const reqHeaders = AxiosHeaders.from(originalRequest.headers);
+      const hasBearerAuth = reqHeaders.has('Authorization');
+      const hasDeviceToken = reqHeaders.has('X-Device-Token');
+
+      if (!hasBearerAuth && hasDeviceToken) {
+        useGuestOrderStore.getState().unbindTable();
+        const normalized = normalizeApiError(error);
+        toast.error(normalized.message);
+        NavigationService.reset('DeviceBindScreen');
+        recordApiErrorBreadcrumb(originalRequest, error);
+        return Promise.reject(normalized);
+      }
+
       const { refreshToken, updateTokens, clearSession } = useAuthStore.getState();
 
       if (!refreshToken) {
@@ -241,9 +270,5 @@ apiClient.interceptors.response.use(
     return Promise.reject(normalizeApiError(error));
   },
 );
-
-if (__DEV__ || IS_DEV) {
-  attachRequestsInspector(apiClient);
-}
 
 export default apiClient;

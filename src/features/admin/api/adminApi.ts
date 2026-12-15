@@ -3,6 +3,8 @@ import { ENDPOINTS } from '@/api/endpoints';
 import type {
   ApiResponse,
   CreateStaffRequest,
+  FloorRequest,
+  FloorResponse,
   PageResponse,
   RevenueByMethodResponse,
   Role,
@@ -73,6 +75,39 @@ export const adminApi = {
 
   deleteUser: async (userId: number): Promise<void> => {
     const { data } = await apiClient.delete<ApiResponse<null>>(ENDPOINTS.USERS.BY_ID(userId));
+    unwrapApiResponse(data);
+  },
+
+  resetStaffCode: async (userId: number): Promise<UserResponse> => {
+    const { data } = await apiClient.patch<ApiResponse<UserResponse>>(
+      ENDPOINTS.USERS.RESET_STAFF_CODE(userId),
+    );
+    return unwrapApiResponse(data);
+  },
+
+  getFloors: async (): Promise<FloorResponse[]> => {
+    const { data } = await apiClient.get<ApiResponse<FloorResponse[]>>(ENDPOINTS.FLOORS.BASE);
+    return unwrapApiResponse(data);
+  },
+
+  createFloor: async (payload: FloorRequest): Promise<FloorResponse> => {
+    const { data } = await apiClient.post<ApiResponse<FloorResponse>>(
+      ENDPOINTS.FLOORS.BASE,
+      payload,
+    );
+    return unwrapApiResponse(data);
+  },
+
+  updateFloor: async (floorId: number, payload: FloorRequest): Promise<FloorResponse> => {
+    const { data } = await apiClient.put<ApiResponse<FloorResponse>>(
+      ENDPOINTS.FLOORS.BY_ID(floorId),
+      payload,
+    );
+    return unwrapApiResponse(data);
+  },
+
+  deleteFloor: async (floorId: number): Promise<void> => {
+    const { data } = await apiClient.delete<ApiResponse<null>>(ENDPOINTS.FLOORS.BY_ID(floorId));
     unwrapApiResponse(data);
   },
 };
