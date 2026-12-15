@@ -15,10 +15,22 @@ import { linking } from './linking';
 import type { ScreenName } from './types';
 import HomeScreen from '@/screens/home/HomeScreen';
 import { ChangePasswordScreen, LoginScreen, ProfileScreen, RegisterScreen } from '@/features/auth';
-import { CartScreen, MenuScreen, OrderDetailScreen, TableSelectionScreen } from '@/features/guest';
+import {
+  CartScreen,
+  DeviceBindScreen,
+  MenuScreen,
+  OrderDetailScreen,
+  TableDetailScreen,
+  TableSelectionScreen,
+} from '@/features/guest';
 import { KitchenScreen } from '@/features/kitchen';
 import { CashierScreen } from '@/features/cashier';
-import { RevenueReportScreen, StaffManagementScreen } from '@/features/admin';
+import {
+  DeviceLogsScreen,
+  FloorManagementScreen,
+  RevenueReportScreen,
+  StaffManagementScreen,
+} from '@/features/admin';
 import FlightRecorderScreen from '@/screens/diagnostics/FlightRecorderScreen';
 import SettingsScreen from '@/screens/settings/SettingsScreen';
 import WebViewScreen from '@/screens/webview/WebViewScreen';
@@ -46,7 +58,15 @@ const MainStack = {
   },
   TableSelectionScreen: {
     screen: TableSelectionScreen,
-    options: { title: 'Chọn bàn', headerShown: false },
+    options: { title: 'Sơ đồ bàn', headerShown: false },
+  },
+  TableDetailScreen: {
+    screen: TableDetailScreen,
+    options: { title: 'Chi tiết bàn', headerShown: false },
+  },
+  DeviceBindScreen: {
+    screen: DeviceBindScreen,
+    options: { title: 'Gắn iPad tại bàn', headerShown: false },
   },
   MenuScreen: {
     screen: MenuScreen,
@@ -75,6 +95,14 @@ const MainStack = {
   StaffManagementScreen: {
     screen: StaffManagementScreen,
     options: { title: 'Quản lý nhân viên', headerShown: false },
+  },
+  FloorManagementScreen: {
+    screen: FloorManagementScreen,
+    options: { title: 'Quản lý tầng / khu vực', headerShown: false },
+  },
+  DeviceLogsScreen: {
+    screen: DeviceLogsScreen,
+    options: { title: 'Lịch sử gắn/gỡ iPad', headerShown: false },
   },
   FlightRecorderScreen: {
     screen: FlightRecorderScreen,

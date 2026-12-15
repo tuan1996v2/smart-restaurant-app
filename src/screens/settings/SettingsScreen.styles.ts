@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { AppTheme } from '@/theme/Colors';
 import { fs, ms, s, vs } from '@/theme/Responsive';
+import { ScreenLayout } from '@/theme/Tokens';
 
 export const createSettingsStyles = (theme: AppTheme) =>
   StyleSheet.create({
@@ -9,16 +10,29 @@ export const createSettingsStyles = (theme: AppTheme) =>
       backgroundColor: theme.background,
     },
     scrollContent: {
-      paddingHorizontal: s(16),
-      paddingTop: vs(12),
-      paddingBottom: vs(36),
-      gap: vs(16),
+      paddingHorizontal: ScreenLayout.paddingHorizontal,
+      paddingTop: ScreenLayout.paddingTop,
+      paddingBottom: ScreenLayout.paddingBottom,
+      gap: ScreenLayout.gap,
+      width: '100%',
+    },
+    scrollContentLandscape: {
+      width: '100%',
+    },
+    landscapeGrid: {
+      flexDirection: 'row',
+      gap: ScreenLayout.rowGap,
+      alignItems: 'flex-start',
+    },
+    landscapeColumn: {
+      flex: 1,
+      gap: ScreenLayout.gap,
     },
     section: {
-      gap: vs(8),
+      gap: vs(4),
     },
     sectionTitle: {
-      fontSize: fs(11),
+      fontSize: fs(12),
       fontWeight: '700',
       color: theme.textMuted,
       textTransform: 'uppercase',
@@ -28,22 +42,22 @@ export const createSettingsStyles = (theme: AppTheme) =>
     },
     card: {
       backgroundColor: theme.card,
-      borderRadius: ms(14),
+      borderRadius: ms(16),
       borderWidth: 1,
       borderColor: theme.border,
       overflow: 'hidden',
     },
     blockPadding: {
-      padding: s(14),
-      gap: vs(10),
+      padding: ms(18),
+      gap: vs(12),
     },
     rowItem: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingHorizontal: s(14),
-      paddingVertical: vs(12),
-      gap: s(12),
+      paddingHorizontal: ms(18),
+      paddingVertical: vs(16),
+      gap: s(14),
     },
     rowDivider: {
       borderBottomWidth: StyleSheet.hairlineWidth,
@@ -51,16 +65,18 @@ export const createSettingsStyles = (theme: AppTheme) =>
     },
     rowLeft: {
       flex: 1,
-      gap: vs(2),
+      gap: vs(3),
     },
     rowRightText: {
-      fontSize: fs(12),
+      fontSize: fs(13),
       fontWeight: '600',
       color: theme.textSecondary,
       includeFontPadding: false,
+      maxWidth: '55%',
+      textAlign: 'right',
     },
     chevronText: {
-      fontSize: fs(16),
+      fontSize: fs(18),
       fontWeight: '600',
       color: theme.textMuted,
       includeFontPadding: false,
@@ -68,14 +84,14 @@ export const createSettingsStyles = (theme: AppTheme) =>
     segmentRow: {
       flexDirection: 'row',
       backgroundColor: theme.inputBg,
-      borderRadius: ms(10),
-      padding: s(3),
-      gap: s(4),
+      borderRadius: ms(12),
+      padding: s(4),
+      gap: s(6),
     },
     segmentBtn: {
       flex: 1,
-      height: ms(34),
-      borderRadius: ms(8),
+      height: ms(42),
+      borderRadius: ms(10),
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -83,7 +99,7 @@ export const createSettingsStyles = (theme: AppTheme) =>
       backgroundColor: theme.primary,
     },
     segmentText: {
-      fontSize: fs(12),
+      fontSize: fs(13),
       fontWeight: '600',
       color: theme.textSecondary,
       includeFontPadding: false,
@@ -92,36 +108,27 @@ export const createSettingsStyles = (theme: AppTheme) =>
       color: '#FFFFFF',
       fontWeight: '700',
     },
-    actionRow: {
+    sheetContent: {
+      gap: vs(14),
+    },
+    candidateList: {
+      gap: vs(8),
+      maxHeight: vs(240),
+    },
+    candidateRow: {
       flexDirection: 'row',
+      justifyContent: 'space-between',
       alignItems: 'center',
-      gap: s(8),
-    },
-    actionBtnFlex: {
-      flex: 1,
-    },
-    outlinePill: {
-      flex: 1,
-      minHeight: ms(36),
-      paddingHorizontal: s(8),
-      borderRadius: ms(10),
+      padding: ms(12),
+      borderRadius: ms(12),
       backgroundColor: theme.inputBg,
       borderWidth: 1,
       borderColor: theme.border,
-      alignItems: 'center',
-      justifyContent: 'center',
+      gap: s(10),
     },
-    outlinePillText: {
-      fontSize: fs(11),
-      fontWeight: '700',
-      color: theme.text,
-      textAlign: 'center',
-      includeFontPadding: false,
-    },
-    previewImage: {
-      width: '100%',
-      height: vs(140),
-      borderRadius: ms(10),
-      overflow: 'hidden',
+    candidateInfo: {
+      flex: 1,
+      minWidth: 0,
+      gap: vs(2),
     },
   });
