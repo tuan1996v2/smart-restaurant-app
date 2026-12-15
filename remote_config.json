@@ -1,0 +1,18 @@
+{
+  "parameters": {
+    "maintenance_config": {
+      "defaultValue": {
+        "value": "{\"enabled\":false,\"title\":\"Hệ thống đang bảo trì\",\"message\":\"Hệ thống đang được bảo trì để nâng cấp dịch vụ. Vui lòng quay lại sau ít phút.\"}"
+      },
+      "description": "Cấu hình chế độ bảo trì toàn ứng dụng. Bật enabled = true để khoá app; đổi lại enabled = false để mở khoá ngay lập tức.",
+      "valueType": "JSON"
+    },
+    "force_update_config": {
+      "defaultValue": {
+        "value": "{\"enabled\":false,\"minVersion\":\"1.0.0\",\"title\":\"Yêu cầu cập nhật ứng dụng\",\"message\":\"Phiên bản hiện tại đã cũ. Vui lòng cập nhật lên phiên bản mới nhất để tiếp tục sử dụng.\",\"storeUrlIos\":\"https://apps.apple.com\",\"storeUrlAndroid\":\"https://play.google.com/store/apps/details?id=com.tuanos.tuancore\"}"
+      },
+      "description": "Cấu hình bắt buộc cập nhật (Force Update). Khi enabled = true và phiên bản app thấp hơn minVersion sẽ hiện modal chặn toàn màn hình; đổi enabled = false để tắt.",
+      "valueType": "JSON"
+    }
+  }
+}

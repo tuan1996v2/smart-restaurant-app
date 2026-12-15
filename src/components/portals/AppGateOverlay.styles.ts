@@ -1,0 +1,191 @@
+import { StyleSheet } from 'react-native';
+import type { AppTheme } from '@/theme/Colors';
+import { fs, ms, s, vs } from '@/theme/Responsive';
+
+export const createAppGateOverlayStyles = (theme: AppTheme) => {
+  const isDark = theme.mode === 'dark';
+
+  return StyleSheet.create({
+    backdrop: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingHorizontal: s(22),
+      paddingVertical: vs(24),
+      backgroundColor: isDark ? 'rgba(6, 10, 20, 0.58)' : 'rgba(15, 23, 42, 0.24)',
+    },
+    ambientOrbTop: {
+      position: 'absolute',
+      top: '14%',
+      left: '8%',
+      width: s(220),
+      height: s(220),
+      borderRadius: s(110),
+      backgroundColor: isDark ? 'rgba(99, 102, 241, 0.22)' : 'rgba(99, 102, 241, 0.16)',
+    },
+    ambientOrbBottom: {
+      position: 'absolute',
+      bottom: '12%',
+      right: '6%',
+      width: s(240),
+      height: s(240),
+      borderRadius: s(120),
+      backgroundColor: isDark ? 'rgba(14, 165, 233, 0.18)' : 'rgba(56, 189, 248, 0.16)',
+    },
+    cardShadow: {
+      width: '100%',
+      maxWidth: 420,
+      borderRadius: ms(30),
+      shadowColor: isDark ? '#000000' : '#0F172A',
+      shadowOffset: { width: 0, height: vs(18) },
+      shadowOpacity: isDark ? 0.48 : 0.18,
+      shadowRadius: ms(28),
+      elevation: 18,
+    },
+    cardClip: {
+      borderRadius: ms(30),
+      overflow: 'hidden',
+      borderWidth: 1,
+      borderColor: isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(255, 255, 255, 0.78)',
+      backgroundColor: isDark ? 'rgba(18, 24, 38, 0.76)' : 'rgba(255, 255, 255, 0.78)',
+    },
+    glassSurface: {
+      width: '100%',
+    },
+    specularSheen: {
+      paddingHorizontal: s(24),
+      paddingTop: vs(28),
+      paddingBottom: vs(24),
+      alignItems: 'center',
+    },
+    statusBadge: {
+      paddingHorizontal: s(12),
+      paddingVertical: vs(4),
+      borderRadius: ms(20),
+      borderWidth: 1,
+      marginBottom: vs(18),
+    },
+    statusBadgeMaintenance: {
+      backgroundColor: isDark ? 'rgba(99, 102, 241, 0.18)' : 'rgba(79, 70, 229, 0.10)',
+      borderColor: isDark ? 'rgba(129, 140, 248, 0.35)' : 'rgba(79, 70, 229, 0.22)',
+    },
+    statusBadgeUpdate: {
+      backgroundColor: isDark ? 'rgba(245, 158, 11, 0.18)' : 'rgba(245, 158, 11, 0.12)',
+      borderColor: isDark ? 'rgba(251, 191, 36, 0.35)' : 'rgba(245, 158, 11, 0.28)',
+    },
+    statusBadgeText: {
+      fontSize: fs(10),
+      fontWeight: '800',
+      letterSpacing: 0.9,
+    },
+    statusTextMaintenance: {
+      color: isDark ? '#A5B4FC' : '#4338CA',
+    },
+    statusTextUpdate: {
+      color: isDark ? '#FCD34D' : '#B45309',
+    },
+    iconOuterRing: {
+      width: s(78),
+      height: s(78),
+      borderRadius: s(39),
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: vs(18),
+      borderWidth: 1,
+      borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.85)',
+      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(255, 255, 255, 0.65)',
+    },
+    iconInnerCircle: {
+      width: s(58),
+      height: s(58),
+      borderRadius: s(29),
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    title: {
+      fontSize: fs(20),
+      fontWeight: '800',
+      color: theme.text,
+      textAlign: 'center',
+      letterSpacing: -0.4,
+      marginBottom: vs(8),
+    },
+    description: {
+      fontSize: fs(14),
+      lineHeight: fs(21),
+      color: theme.textSecondary,
+      textAlign: 'center',
+      marginBottom: vs(18),
+      paddingHorizontal: s(4),
+    },
+    versionCompareRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: s(8),
+      paddingHorizontal: s(14),
+      paddingVertical: vs(7),
+      borderRadius: ms(14),
+      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.05)',
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.08)',
+      marginBottom: vs(20),
+    },
+    versionOld: {
+      fontSize: fs(12),
+      fontWeight: '700',
+      color: theme.textMuted,
+      fontFamily: 'Courier',
+    },
+    versionArrow: {
+      fontSize: fs(12),
+      fontWeight: '700',
+      color: theme.textSecondary,
+    },
+    versionNew: {
+      fontSize: fs(12),
+      fontWeight: '800',
+      color: theme.primary,
+      fontFamily: 'Courier',
+    },
+    ctaPressable: {
+      width: '100%',
+      borderRadius: ms(16),
+      overflow: 'hidden',
+      shadowColor: '#4F46E5',
+      shadowOffset: { width: 0, height: vs(6) },
+      shadowOpacity: isDark ? 0.35 : 0.25,
+      shadowRadius: ms(12),
+      elevation: 6,
+    },
+    ctaPressed: {
+      opacity: 0.88,
+      transform: [{ scale: 0.985 }],
+    },
+    ctaGradient: {
+      width: '100%',
+      height: vs(50),
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: s(8),
+      paddingHorizontal: s(20),
+    },
+    ctaText: {
+      fontSize: fs(15),
+      fontWeight: '700',
+      color: '#FFFFFF',
+      letterSpacing: 0.2,
+    },
+    secondaryAction: {
+      marginTop: vs(12),
+      paddingVertical: vs(6),
+      paddingHorizontal: s(12),
+    },
+    secondaryActionText: {
+      fontSize: fs(12.5),
+      fontWeight: '600',
+      color: theme.textSecondary,
+    },
+  });
+};

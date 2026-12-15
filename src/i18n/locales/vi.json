@@ -1,0 +1,313 @@
+{
+  "common": {
+    "confirm": "Xác nhận",
+    "cancel": "Hủy bỏ",
+    "back": "Quay lại",
+    "confirm_title": "Bạn có chắc không?",
+    "confirm_message": "Hành động này không thể hoàn tác.",
+    "close": "Đóng",
+    "see_all": "Xem tất cả",
+    "success": "Thành công",
+    "version": "Phiên bản {{version}} • Phát triển bởi Tuấn Os",
+    "privacy_policy": "Chính sách bảo mật",
+    "screen": "Màn hình",
+    "speed_switching": "Chuyển màn hình: {{time}} ms"
+  },
+  "home": {
+    "welcome": "Chào mừng, {{name}}!",
+    "greeting": "Xin chào, Tuan!",
+    "explore_today": "Khám phá hôm nay thôi nào",
+    "search_placeholder": "Bạn đang tìm gì...",
+    "featured_features": "Tính năng nổi bật",
+    "system_utilities": "Tiện ích hệ thống",
+    "categories": {
+      "featured": "Nổi Bật & Cốt Lõi",
+      "devtools": "Công cụ phát triển & Giám sát",
+      "performance": "Demo Hiệu Năng & Nghiệp Vụ",
+      "hardware": "Phần Cứng & Media",
+      "uikit": "Phản Hồi & Giám Sát Lỗi"
+    },
+    "banners": {
+      "explore_world": "Khám phá thế giới",
+      "explore_world_sub": "Những điểm đến tuyệt vời đang chờ bạn",
+      "hot_deal": "Ưu đãi hot nhất tuần",
+      "hot_deal_sub": "Giảm đến 50% cho thành viên mới",
+      "new_feature": "Tính năng mới",
+      "new_feature_sub": "Trải nghiệm Social Feed ngay hôm nay",
+      "nature_scenery": "Phong cảnh thiên nhiên",
+      "nature_scenery_sub": "Những góc ảnh đẹp nhất 2025"
+    },
+    "features": {
+      "social_media_feed": "Social Media Feed",
+      "experience_modern": "Trải nghiệm cuộn dọc hiện đại",
+      "performance_list": "Danh sách hiệu năng cao",
+      "using_flashlist": "Sử dụng FlashList cho hiệu quả cao nhất",
+      "try_now": "Thử ngay",
+      "discover": "Khám phá",
+      "network": {
+        "title": "Network Inspector",
+        "subtitle": "Giả lập API & soi request log"
+      },
+      "chat_demo": {
+        "title": "Hội Thoại & Tin Nhắn",
+        "subtitle": "Chat 1-1, nhóm & tối ưu render"
+      },
+      "qr": {
+        "title": "Quét Mã QR & Barcode",
+        "subtitle": "Camera Vision quét siêu tốc"
+      },
+      "otp": {
+        "title": "Xác Thực OTP",
+        "subtitle": "SMS Auto-fill & Zero Re-render"
+      },
+      "camera": {
+        "title": "Camera & Ghi Hình",
+        "subtitle": "Chụp ảnh, quay video chất lượng cao"
+      },
+      "video": {
+        "title": "Trình Phát Video",
+        "subtitle": "RN Video v7 Nitro & AppVideoPlayer"
+      },
+      "social_feed": {
+        "title": "Bảng Tin Xã Hội",
+        "subtitle": "FlashList 120 FPS mượt mà"
+      },
+      "swipe": {
+        "title": "Thao Tác Vuốt (Swipe)",
+        "subtitle": "Gesture vuốt xoá native mượt mà"
+      },
+      "chat_simulator": {
+        "title": "Kịch Bản Chat",
+        "subtitle": "Tự động gửi nhận tin nhắn test"
+      },
+      "flight_recorder": {
+        "title": "Flight Recorder",
+        "subtitle": "Nhật ký crash & breadcrumbs offline"
+      },
+      "settings": {
+        "title": "Cài Đặt & Bảo Mật",
+        "subtitle": "Sinh trắc học, Dọn Cache & Tải file %"
+      },
+      "auth": {
+        "title": "Xác Thực (Auth)",
+        "subtitle": "Feature-Sliced + Secure MMKV AES"
+      },
+      "webview": {
+        "title": "Trình Duyệt Nội Bộ",
+        "subtitle": "WebView + ProgressBar 0 re-render"
+      },
+      "map": {
+        "title": "Bản Đồ & Chỉ Đường",
+        "subtitle": "Leaflet OSM, Photon & OSRM 100% Free"
+      },
+      "error_boundary": {
+        "title": "Error Boundary",
+        "subtitle": "Kích nổ crash test phục hồi JS"
+      },
+      "permission": {
+        "title": "Hộp Thoại Xin Quyền",
+        "subtitle": "Rationale Modal chuẩn UX hệ thống"
+      },
+      "register": {
+        "title": "Biểu Mẫu & Nhập Liệu",
+        "subtitle": "Input tối ưu, đa trường nhập liệu"
+      },
+      "theme": {
+        "title": "Giao Diện Sáng / Tối",
+        "light": "Chế độ Sáng",
+        "dark": "Chế độ Tối"
+      },
+      "modal": {
+        "title": "Cửa Sổ Nổi (Modal)",
+        "subtitle": "Kính mờ & hoạt ảnh mượt"
+      },
+      "bottom_sheet": {
+        "title": "Bottom Sheet & Atoms",
+        "subtitle": "Kéo thả 120 FPS + Switch, Tag, Avatar"
+      },
+      "language": {
+        "title": "Đa Ngôn Ngữ (i18n)",
+        "subtitle": "Tiếng Việt / English"
+      },
+      "loading": {
+        "title": "Trạng Thái Chờ",
+        "subtitle": "Global loading toàn cục"
+      },
+      "alert": {
+        "title": "Hộp Thoại Xác Nhận",
+        "subtitle": "Alert store tuỳ biến giao diện"
+      },
+      "notification": {
+        "title": "Thông Báo Tức Thì",
+        "subtitle": "Toast message động, tự đóng"
+      },
+      "gallery": {
+        "title": "Thư Viện Component",
+        "subtitle": "Xem và test toàn bộ UI Kit"
+      }
+    },
+    "actions": {
+      "saving_data": "Đang lưu dữ liệu...",
+      "delete_chat_title": "Xóa hội thoại",
+      "delete_chat_confirm": "Bạn có chắc chắn muốn xóa toàn bộ tin nhắn?",
+      "delete_now": "Xóa ngay",
+      "deleted_success": "Đã xóa!",
+      "switched_to_vi": "Đã đổi sang Tiếng Việt",
+      "switched_to_en": "Đã chuyển sang Tiếng Anh",
+      "welcome_back": "Chào mừng bạn quay lại!"
+    }
+  },
+  "qr_scan": {
+    "permission_required": "Yêu cầu quyền Camera",
+    "permission_subtext": "Ứng dụng cần quyền truy cập camera để quét mã vạch và mã QR.",
+    "grant_permission": "Cấp quyền",
+    "title": "Trình quét mã vạch",
+    "scanning": "Đang quét...",
+    "ready": "Sẵn sàng quét",
+    "start_scan": "Bắt đầu quét",
+    "stop_scan": "Dừng quét",
+    "flash_on": "Đèn Flash: BẬT",
+    "flash_off": "Đèn Flash: TẮT",
+    "bulk_mode_on": "Quét hàng loạt: BẬT",
+    "bulk_mode_off": "Quét hàng loạt: TẮT",
+    "open_settings": "Mở cài đặt",
+    "scan_gallery": "Quét từ thư viện",
+    "last_scanned": "Lần quét cuối",
+    "clear": "Xóa",
+    "type": "Loại:",
+    "data": "Dữ liệu:",
+    "size": "Kích thước:",
+    "history": "Lịch sử quét",
+    "footer_hint": "Hướng camera về phía mã vạch hoặc mã QR",
+    "messages": {
+      "permission_granted": "Đã cấp quyền camera!",
+      "permission_denied_title": "Quyền bị từ chối",
+      "permission_denied_msg": "Cần quyền camera để quét mã vạch và mã QR.",
+      "try_again": "Thử lại",
+      "no_qr_found": "Không tìm thấy mã QR",
+      "no_qr_found_msg": "Không tìm thấy mã QR nào trong ảnh đã chọn.",
+      "scan_error": "Lỗi khi quét ảnh"
+    }
+  },
+  "otp": {
+    "resend_code": "Gửi lại mã",
+    "resend_after": "Gửi lại sau:",
+    "demo_title": "Minh họa OTP",
+    "demo_subtitle": "4 phong cách cao cấp, tối ưu hiệu năng cho React Native.",
+    "footer": "Được xây dựng bằng input-otp-native",
+    "styles": {
+      "stripe": {
+        "title": "Phong cách Cổ điển",
+        "desc": "Thiết kế tối giản với các ô nhập liền kề."
+      },
+      "apple": {
+        "title": "Phong cách Apple",
+        "desc": "Ô nhập bo góc cao cấp phong cách iOS có đổ bóng."
+      },
+      "dashed": {
+        "title": "Phong cách Gạch chân",
+        "desc": "Các chỉ báo gạch chân đơn giản và hiệu quả."
+      },
+      "revolt": {
+        "title": "Phong cách Revolt",
+        "desc": "Thiết kế hiện đại với màu nền nhẹ và khoảng cách."
+      }
+    },
+    "alerts": {
+      "code_completed": "Mã hoàn thành: {{code}}",
+      "style_code": "Mã {{style}}: {{code}}"
+    }
+  },
+  "diagnostics": {
+    "title": "Nhật Ký Hoạt Động & Lỗi",
+    "subtitle": "Theo dõi hành trình thao tác & gửi nhanh cho Dev",
+    "current_session": "Phiên Hiện Tại",
+    "last_session": "Phiên Trước",
+    "status_ok": "Hoạt động ổn định",
+    "status_crashed": "Phiên bị sập / có lỗi",
+    "crashed_badge": "Bị lỗi",
+    "screen_label": "Tại màn hình:",
+    "tech_details": "Xem chi tiết kỹ thuật (Dev)",
+    "hide_details": "Ẩn chi tiết kỹ thuật",
+    "copy_report": "Copy gửi Dev",
+    "copy_short": "Copy",
+    "test_error": "Thử ghi lỗi",
+    "clear": "Xoá cũ",
+    "copied": "Đã copy toàn bộ báo cáo! Dán gửi trực tiếp cho Dev nhé.",
+    "test_recorded": "Đã ghi 1 lỗi thử nghiệm vào nhật ký!",
+    "cleared": "Đã dọn sạch nhật ký phiên cũ",
+    "empty": "Chưa có hoạt động nào trong mục này.",
+    "filter_all": "Tất cả",
+    "filter_error": "Lỗi",
+    "filter_nav": "Chuyển màn",
+    "filter_api": "Mạng API",
+    "filter_lifecycle": "Ứng dụng",
+    "filter_action": "Thao tác"
+  },
+  "video": {
+    "load_failed_title": "Không thể phát video",
+    "load_error": "Đường truyền gián đoạn hoặc định dạng video không được hỗ trợ.",
+    "retry": "Thử lại",
+    "mute": "Tắt tiếng",
+    "unmute": "Bật tiếng",
+    "pip_unsupported": "Thiết bị hiện tại chưa hỗ trợ chế độ thu nhỏ PiP."
+  },
+  "webview": {
+    "default_title": "Trình Duyệt Nội Bộ",
+    "loading": "Đang tải trang...",
+    "reload": "Tải lại",
+    "open_external": "Mở trình duyệt",
+    "error_title": "Không tải được trang",
+    "error_desc": "Vui lòng kiểm tra kết nối mạng và thử tải lại."
+  },
+  "settings": {
+    "title": "Cài Đặt & Bảo Mật",
+    "subtitle": "Cấu hình giao diện, sinh trắc học & bộ nhớ",
+    "sec_preferences": "Tuỳ chọn hiển thị",
+    "theme_label": "Chế độ giao diện",
+    "theme_light": "Sáng",
+    "theme_dark": "Tối",
+    "theme_auto": "Tự động",
+    "language_label": "Ngôn ngữ",
+    "sec_security": "Bảo mật tài khoản",
+    "biometric_lock": "Khoá ứng dụng bằng Sinh trắc học",
+    "bio_checking": "Đang kiểm tra phần cứng...",
+    "bio_fingerprint": "Vân tay",
+    "bio_ready": "Sẵn sàng xác thực ({{type}})",
+    "bio_unavailable": "Thiết bị không hỗ trợ sinh trắc học",
+    "bio_not_enrolled": "Chưa thiết lập FaceID/Vân tay trong Cài đặt máy",
+    "bio_prompt": "Xác thực sinh trắc học để bật khoá bảo mật",
+    "bio_enabled": "Đã bật khoá sinh trắc học & lưu vào MMKV AES!",
+    "bio_disabled": "Đã tắt khoá sinh trắc học.",
+    "bio_failed": "Xác thực sinh trắc học thất bại.",
+    "sec_storage": "Dữ liệu Offline & Bộ nhớ đệm",
+    "offline_asset_title": "Tải tài liệu Offline (0 Re-Render)",
+    "offline_asset_desc": "Tiến độ % cập nhật trên UI Thread qua Reanimated",
+    "status_ready": "Sẵn sàng tải",
+    "status_downloading": "Đang tải dữ liệu...",
+    "status_completed": "Tải hoàn tất",
+    "status_failed": "Tải thất bại",
+    "download_sample": "Tải Ảnh / Tài Liệu Mẫu",
+    "download_done": "Đã lưu tài liệu mẫu vào thư mục Cache!",
+    "download_error": "Không tải được tệp (kiểm tra kết nối mạng).",
+    "disk_free": "Bộ nhớ thiết bị (Trống / Tổng)",
+    "media_cache": "Bộ nhớ đệm Media",
+    "clear_image_cache": "Xoá Cache Ảnh",
+    "clear_video_cache": "Xoá Cache Video",
+    "clear_downloads": "Xoá File Tải",
+    "cleared_image_cache": "Đã dọn sạch Cache ảnh (Disk & RAM)!",
+    "cleared_video_cache": "Đã giải phóng Cache video!",
+    "cleared_downloads": "Đã xoá toàn bộ tệp tải về!",
+    "cache_clear_error": "Không thể dọn bộ nhớ đệm lúc này.",
+    "sec_about": "Pháp lý & Phiên bản",
+    "tech_docs": "Tài liệu kỹ thuật (In-App WebView)",
+    "version_label": "Phiên bản ứng dụng",
+    "sec_overlays": "Nút Nổi & DevTools (Zustand)",
+    "overlay_auto_hide": "Tự ẩn ở màn Full-screen",
+    "overlay_auto_hide_desc": "Tự động ẩn toàn bộ nút nổi tại Map, Camera, Video, QR",
+    "overlay_fps": "FpsHUD (Đo FPS & Tốc độ)",
+    "overlay_theme": "Nút Đổi Theme nổi",
+    "overlay_crash": "Nút Giả lập Crash",
+    "overlay_network": "Bong bóng Network Inspector"
+  }
+}

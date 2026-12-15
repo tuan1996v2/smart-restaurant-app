@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  ci:
+    name: Typecheck, Lint, Test & Bundle Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: 'yarn'
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: TypeScript Typecheck
+        run: yarn typecheck
+
+      - name: Run ESLint (Zero Warnings)
+        run: yarn lint:check
+
+      - name: Run Unit Tests
+        run: yarn test --ci --watchAll=false
+
+      - name: Verify Bundle Compilation (Android)
+        run: yarn export-android

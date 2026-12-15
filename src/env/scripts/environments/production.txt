@@ -1,0 +1,8 @@
+export const ENV = 'production';
+export const BASE_URL = 'https://api.tuancore.app';
+export const DOMAIN_IMAGE = 'https://cdn.tuancore.app/files/view?path=';
+export const PRIVACY_POLICY_URL = 'https://tuancore.app/privacy-policy';
+
+export const BUILD_NAME = '';
+export const BUILD_VERSION = '1.0.0';
+export const IS_DEV = false;

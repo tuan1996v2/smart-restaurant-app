@@ -1,0 +1,3 @@
+APP_ENV = development
+APP_DISPLAY_NAME = Tuấn Core Dev
+PRODUCT_BUNDLE_IDENTIFIER = com.tuanos.tuancore.dev

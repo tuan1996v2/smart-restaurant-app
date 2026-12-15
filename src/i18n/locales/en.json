@@ -1,0 +1,313 @@
+{
+  "common": {
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "back": "Back",
+    "confirm_title": "Are you sure?",
+    "confirm_message": "This action cannot be undone.",
+    "close": "Close",
+    "see_all": "See all",
+    "success": "Success",
+    "version": "Version {{version}} • Developed with Tuan Os",
+    "privacy_policy": "Privacy Policy",
+    "screen": "Screen",
+    "speed_switching": "Switching speed: {{time}} ms"
+  },
+  "home": {
+    "welcome": "Welcome, {{name}}!",
+    "greeting": "Hello, Tuan! ",
+    "explore_today": "Let's explore today",
+    "search_placeholder": "What are you looking for...",
+    "featured_features": "Featured Features",
+    "system_utilities": "System Utilities",
+    "categories": {
+      "featured": "Featured & Core Highlights",
+      "devtools": "DevTools & Profiling",
+      "performance": "High-Performance & Business Demos",
+      "hardware": "Hardware & Media",
+      "uikit": "Feedback & Recovery"
+    },
+    "banners": {
+      "explore_world": "Explore the world",
+      "explore_world_sub": "Amazing destinations are waiting for you",
+      "hot_deal": "Hot deals of the week",
+      "hot_deal_sub": "Up to 50% off for new members",
+      "new_feature": "New features",
+      "new_feature_sub": "Experience Social Feed today",
+      "nature_scenery": "Nature scenery",
+      "nature_scenery_sub": "The best photo spots in 2025"
+    },
+    "features": {
+      "social_media_feed": "Social Media Feed",
+      "experience_modern": "Experience modern vertical scrolling",
+      "performance_list": "Performance List",
+      "using_flashlist": "Using FlashList for high efficiency",
+      "try_now": "Try now",
+      "discover": "Discover",
+      "network": {
+        "title": "Network Inspector",
+        "subtitle": "API mock & network request log"
+      },
+      "chat_demo": {
+        "title": "Realtime Messaging",
+        "subtitle": "1-on-1, group chat & optimized render"
+      },
+      "qr": {
+        "title": "QR & Barcode Scanner",
+        "subtitle": "Vision Camera high-speed scan"
+      },
+      "otp": {
+        "title": "OTP Verification",
+        "subtitle": "SMS Auto-fill & Zero Re-render"
+      },
+      "camera": {
+        "title": "Camera & Video Recorder",
+        "subtitle": "High quality photo & video capture"
+      },
+      "video": {
+        "title": "Video Player",
+        "subtitle": "RN Video v7 Nitro & AppVideoPlayer"
+      },
+      "social_feed": {
+        "title": "Social Feed",
+        "subtitle": "Smooth 120 FPS with FlashList"
+      },
+      "swipe": {
+        "title": "Swipe Actions",
+        "subtitle": "Smooth native swipe-to-delete"
+      },
+      "chat_simulator": {
+        "title": "Chat Flow Simulator",
+        "subtitle": "Automated message testing tool"
+      },
+      "flight_recorder": {
+        "title": "Flight Recorder",
+        "subtitle": "Offline crash & breadcrumbs log"
+      },
+      "settings": {
+        "title": "Settings & Security",
+        "subtitle": "Biometrics, Cache & 0-Rerender Download"
+      },
+      "auth": {
+        "title": "Auth Feature",
+        "subtitle": "Feature-Sliced + Secure MMKV AES"
+      },
+      "webview": {
+        "title": "In-App Browser",
+        "subtitle": "WebView + 0-Rerender ProgressBar"
+      },
+      "map": {
+        "title": "Interactive Map",
+        "subtitle": "Leaflet OSM, Photon & OSRM 100% Free"
+      },
+      "error_boundary": {
+        "title": "Error Boundary",
+        "subtitle": "Trigger JS crash recovery screen"
+      },
+      "permission": {
+        "title": "Permission Rationale",
+        "subtitle": "Native UX permission prompt modal"
+      },
+      "register": {
+        "title": "Forms & Inputs",
+        "subtitle": "Optimized multi-field input forms"
+      },
+      "theme": {
+        "title": "Theme Mode",
+        "light": "Light Mode",
+        "dark": "Dark Mode"
+      },
+      "modal": {
+        "title": "Floating Modal",
+        "subtitle": "Glassmorphism & spring animations"
+      },
+      "bottom_sheet": {
+        "title": "Bottom Sheet & Atoms",
+        "subtitle": "120 FPS sheet + Switch, Tag, Avatar"
+      },
+      "language": {
+        "title": "Multilingual (i18n)",
+        "subtitle": "English / Tiếng Việt"
+      },
+      "loading": {
+        "title": "Loading Indicator",
+        "subtitle": "Global loading state management"
+      },
+      "alert": {
+        "title": "Confirmation Dialog",
+        "subtitle": "Customizable global alert store"
+      },
+      "notification": {
+        "title": "Toast Notifications",
+        "subtitle": "Dynamic animated toast messages"
+      },
+      "gallery": {
+        "title": "Component Gallery",
+        "subtitle": "Explore and test all UI Kit elements"
+      }
+    },
+    "actions": {
+      "saving_data": "Saving data...",
+      "delete_chat_title": "Delete conversation",
+      "delete_chat_confirm": "Are you sure you want to delete all messages?",
+      "delete_now": "Delete now",
+      "deleted_success": "Deleted!",
+      "switched_to_vi": "Switched to Vietnamese",
+      "switched_to_en": "Switched to English",
+      "welcome_back": "Welcome back!"
+    }
+  },
+  "qr_scan": {
+    "permission_required": "Camera Permission Required",
+    "permission_subtext": "This app needs camera access to scan barcodes and QR codes.",
+    "grant_permission": "Grant Permission",
+    "title": "Barcode Scanner",
+    "scanning": "Scanning...",
+    "ready": "Ready to scan",
+    "start_scan": "Start Scanning",
+    "stop_scan": "Stop Scanning",
+    "flash_on": "Flash: ON",
+    "flash_off": "Flash: OFF",
+    "bulk_mode_on": "Bulk Scan: ON",
+    "bulk_mode_off": "Bulk Scan: OFF",
+    "open_settings": "Open Settings",
+    "scan_gallery": "Scan from Gallery",
+    "last_scanned": "Last Scanned",
+    "clear": "Clear",
+    "type": "Type:",
+    "data": "Data:",
+    "size": "Size:",
+    "history": "Scan History",
+    "footer_hint": "Point camera at barcode or QR code",
+    "messages": {
+      "permission_granted": "Camera permission granted!",
+      "permission_denied_title": "Permission Denied",
+      "permission_denied_msg": "Camera permission is required to scan barcodes and QR codes.",
+      "try_again": "Try Again",
+      "no_qr_found": "No QR Code Found",
+      "no_qr_found_msg": "Could not detect any QR code in the selected image.",
+      "scan_error": "Failed to scan image"
+    }
+  },
+  "otp": {
+    "resend_code": "Resend Code",
+    "resend_after": "Resend after:",
+    "demo_title": "OTP Showcase",
+    "demo_subtitle": "4 premium styles, optimized for high-performance React Native apps.",
+    "footer": "Built with input-otp-native",
+    "styles": {
+      "stripe": {
+        "title": "Classic Style",
+        "desc": "Clean, minimal design with connected slots."
+      },
+      "apple": {
+        "title": "Apple Style",
+        "desc": "Premium iOS-style rounded boxes with shadows."
+      },
+      "dashed": {
+        "title": "Dashed Style",
+        "desc": "Simple and effective underline indicators."
+      },
+      "revolt": {
+        "title": "Revolt Style",
+        "desc": "Modern design with subtle backgrounds and gaps."
+      }
+    },
+    "alerts": {
+      "code_completed": "Code completed: {{code}}",
+      "style_code": "{{style}} Code: {{code}}"
+    }
+  },
+  "diagnostics": {
+    "title": "Activity & Crash Logs",
+    "subtitle": "Track user journey & copy report for Developers",
+    "current_session": "Current Session",
+    "last_session": "Last Session",
+    "status_ok": "Running smoothly",
+    "status_crashed": "Crashed / Error recorded",
+    "crashed_badge": "Crashed",
+    "screen_label": "On screen:",
+    "tech_details": "Show technical stack (Dev)",
+    "hide_details": "Hide technical stack",
+    "copy_report": "Copy for Dev",
+    "copy_short": "Copy",
+    "test_error": "Test Error",
+    "clear": "Clear",
+    "copied": "Full diagnostic report copied! Ready to paste to Dev.",
+    "test_recorded": "Recorded 1 test error to Activity Log!",
+    "cleared": "Cleared previous session logs",
+    "empty": "No activity recorded for this filter.",
+    "filter_all": "All",
+    "filter_error": "Errors",
+    "filter_nav": "Screens",
+    "filter_api": "Network",
+    "filter_lifecycle": "App State",
+    "filter_action": "Actions"
+  },
+  "video": {
+    "load_failed_title": "Unable to play video",
+    "load_error": "Network interrupted or video format is not supported.",
+    "retry": "Retry",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "pip_unsupported": "Picture-in-Picture is not supported on this device."
+  },
+  "webview": {
+    "default_title": "In-App Browser",
+    "loading": "Loading page...",
+    "reload": "Reload",
+    "open_external": "Open in Browser",
+    "error_title": "Unable to load page",
+    "error_desc": "Please check your internet connection and retry."
+  },
+  "settings": {
+    "title": "Settings & Security",
+    "subtitle": "Appearance, biometrics & storage management",
+    "sec_preferences": "Preferences",
+    "theme_label": "Theme Mode",
+    "theme_light": "Light",
+    "theme_dark": "Dark",
+    "theme_auto": "System",
+    "language_label": "Language",
+    "sec_security": "Account Security",
+    "biometric_lock": "Biometric App Lock",
+    "bio_checking": "Checking hardware capability...",
+    "bio_fingerprint": "Fingerprint",
+    "bio_ready": "Ready ({{type}})",
+    "bio_unavailable": "Biometric hardware unavailable",
+    "bio_not_enrolled": "No FaceID/Fingerprint enrolled in OS Settings",
+    "bio_prompt": "Authenticate to enable biometric lock",
+    "bio_enabled": "Biometric lock enabled & saved to MMKV AES!",
+    "bio_disabled": "Biometric lock disabled.",
+    "bio_failed": "Biometric authentication failed.",
+    "sec_storage": "Offline Downloads & Cache",
+    "offline_asset_title": "Offline File / Image Download (0 Re-Render)",
+    "offline_asset_desc": "Live % updates directly on UI Thread via Reanimated",
+    "status_ready": "Ready",
+    "status_downloading": "Downloading...",
+    "status_completed": "Completed",
+    "status_failed": "Failed",
+    "download_sample": "Download Sample Asset",
+    "download_done": "Saved sample file to app cache!",
+    "download_error": "Download failed (check internet connectivity).",
+    "disk_free": "Device Storage (Free / Total)",
+    "media_cache": "Media & Download Cache",
+    "clear_image_cache": "Clear Images",
+    "clear_video_cache": "Clear Videos",
+    "clear_downloads": "Clear Files",
+    "cleared_image_cache": "Cleared Image Disk & Memory Cache!",
+    "cleared_video_cache": "Cleared Video Cache!",
+    "cleared_downloads": "Deleted downloaded files!",
+    "cache_clear_error": "Unable to clear cache right now.",
+    "sec_about": "Legal & Version",
+    "tech_docs": "Technical Documentation (In-App Browser)",
+    "version_label": "App Version",
+    "sec_overlays": "Floating Overlays & DevTools",
+    "overlay_auto_hide": "Auto-hide on Full-screen",
+    "overlay_auto_hide_desc": "Automatically hide floating buttons on Map, Camera, Video, QR",
+    "overlay_fps": "FpsHUD (FPS & Metrics)",
+    "overlay_theme": "Floating Theme Switch",
+    "overlay_crash": "Crash Test Button",
+    "overlay_network": "Network Inspector Bubble"
+  }
+}

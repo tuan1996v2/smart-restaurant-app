@@ -1,0 +1,236 @@
+{
+  "version": "2.0.0",
+  "presentation": {
+    "echo": true,
+    "reveal": "always",
+    "focus": true,
+    "panel": "dedicated",
+    "showReuseMessage": false,
+    "clear": false
+  },
+  "tasks": [
+    {
+      "label": "🔄 [ENV] Đổi môi trường (Dev / Staging / Production)",
+      "type": "shell",
+      "command": "node scripts/switchEnv.js ${input:envTarget}",
+      "detail": "Cập nhật src/env/index.tsx và đồng bộ Firebase config theo môi trường đã chọn.",
+      "problemMatcher": []
+    },
+    {
+      "label": "🟢 [RUN] Android Dev (Flavor devDebug)",
+      "type": "shell",
+      "command": "yarn android",
+      "detail": "Chuyển môi trường Dev, chạy Android devDebug (.dev) và mở cổng Metro 8081 + Reactotron 9090.",
+      "problemMatcher": []
+    },
+    {
+      "label": "✂️ [TEMPLATE] Prune Modules (Gỡ module không dùng)",
+      "type": "shell",
+      "command": "yarn modules:prune",
+      "detail": "Gỡ gọn các module demo nặng kèm dependency, route và permission thừa.",
+      "problemMatcher": []
+    },
+    {
+      "label": "📱 [RUN] iOS Dev Simulator",
+      "type": "shell",
+      "command": "yarn ios",
+      "detail": "Chuyển môi trường Dev và chạy ứng dụng trên iOS Simulator.",
+      "problemMatcher": []
+    },
+    {
+      "label": "🟡 [RUN] Android Staging (Flavor stagingDebug)",
+      "type": "shell",
+      "command": "yarn android:staging",
+      "detail": "Chuyển môi trường Staging, chạy Android stagingDebug (.staging) và mở cổng Metro 8081 + Reactotron 9090.",
+      "problemMatcher": []
+    },
+    {
+      "label": "🔴 [RUN] Android Prod (Flavor prodDebug)",
+      "type": "shell",
+      "command": "yarn android-live",
+      "detail": "Chuyển môi trường Production và chạy Android prodDebug trên API Live.",
+      "problemMatcher": []
+    },
+    {
+      "label": "📱 [RUN] iOS Prod Simulator",
+      "type": "shell",
+      "command": "yarn ios-live",
+      "detail": "Chuyển môi trường Production và chạy iOS trên API Live.",
+      "problemMatcher": []
+    },
+    {
+      "label": "⚡ [BUILD APK] Dev Release (Tự đổi tên + Mở Finder)",
+      "type": "shell",
+      "command": "yarn android-build-APK:dev && yarn open-folder-apk",
+      "detail": "Chuyển Dev, build APK Release (IS_DEV=true), tự đặt tên Template-DEV và mở Finder.",
+      "problemMatcher": [],
+      "group": "build",
+      "icon": {
+        "id": "zap",
+        "color": "terminal.ansiYellow"
+      }
+    },
+    {
+      "label": "⚡ [BUILD APK] Prod Release (Tự đổi tên + Mở Finder)",
+      "type": "shell",
+      "command": "yarn android-build-APK && yarn open-folder-apk",
+      "detail": "Chuyển Prod, build APK ProdRelease (R8/ProGuard), tự đặt tên theo ngày và mở Finder.",
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "icon": {
+        "id": "zap",
+        "color": "terminal.ansiGreen"
+      }
+    },
+    {
+      "label": "📦 [BUILD AAB] Prod Release (Google Play + Mở Finder)",
+      "type": "shell",
+      "command": "yarn android-build-AAB && yarn open-folder-aab",
+      "detail": "Chuyển Prod, build file AAB ProdRelease chuẩn phát hành Google Play và mở Finder.",
+      "problemMatcher": [],
+      "group": "build",
+      "icon": {
+        "id": "package",
+        "color": "terminal.ansiBlue"
+      }
+    },
+    {
+      "label": "✅ [VERIFY] Kiểm tra toàn bộ (Typecheck + ESLint + Jest)",
+      "type": "shell",
+      "command": "yarn verify",
+      "detail": "Chạy tsc --noEmit, eslint --max-warnings 0 và toàn bộ bộ test Jest.",
+      "problemMatcher": [],
+      "group": "test"
+    },
+    {
+      "label": "📄 [GEN] Tạo Screen mới (src/screens)",
+      "type": "shell",
+      "command": "yarn gen:screen ${input:screenName}",
+      "detail": "Sinh Screen + Styles chuẩn Design System và tự đăng ký Navigation, Types, i18n.",
+      "problemMatcher": []
+    },
+    {
+      "label": "🧩 [GEN] Tạo Feature-Sliced Module (src/features)",
+      "type": "shell",
+      "command": "yarn gen:feature ${input:featureName}",
+      "detail": "Sinh trọn bộ api/, screens/, index.ts và tự đăng ký Route, Types, Deep Link, i18n.",
+      "problemMatcher": []
+    },
+    {
+      "label": "🛠️ [SETUP] iOS Pod Install",
+      "type": "shell",
+      "command": "yarn pod",
+      "detail": "Chạy bundle exec pod install trong thư mục ios/.",
+      "problemMatcher": []
+    },
+    {
+      "label": "🧹 [CLEAN] Clean Android & iOS (An toàn)",
+      "type": "shell",
+      "command": "yarn clean:android && yarn clean:ios",
+      "detail": "Dọn Gradle cache, xóa ios/build & ios/Pods rồi cài lại Pod.",
+      "problemMatcher": []
+    },
+    {
+      "label": "🏷️ [RELEASE] Bump Version & Build Number",
+      "type": "shell",
+      "command": "yarn version:bump ${input:versionName} ${input:buildNumber}",
+      "detail": "Đồng bộ versionName và buildNumber cho Android, iOS, package.json và src/env.",
+      "problemMatcher": []
+    },
+    {
+      "label": "💻 [IDE] Mở Xcode Workspace",
+      "type": "shell",
+      "command": "yarn openXcode",
+      "detail": "Mở nhanh ios/template.xcworkspace trong Xcode.",
+      "problemMatcher": []
+    },
+    {
+      "label": "💻 [IDE] Mở Android Studio",
+      "type": "shell",
+      "command": "yarn openAndroidStudio",
+      "detail": "Mở nhanh thư mục android/ trong Android Studio.",
+      "problemMatcher": []
+    },
+    {
+      "label": "⚠️ [CLEAN] Hard Reset (Pods + node_modules + Cache)",
+      "type": "shell",
+      "command": "yarn clean:hard",
+      "detail": "Xóa sạch DerivedData, CocoaPods cache, node_modules, Podfile.lock rồi cài lại từ đầu.",
+      "problemMatcher": []
+    },
+    {
+      "label": "⚙️ [TEMPLATE] Init Project (Đổi tên App / Bundle ID)",
+      "type": "shell",
+      "command": "yarn init:project",
+      "detail": "Đổi tên App, Bundle ID, Application ID, Deep Link Scheme và khóa Secure MMKV.",
+      "problemMatcher": []
+    },
+    {
+      "label": "🛡️ [STORE] Compliance Check (App Store & Google Play)",
+      "type": "shell",
+      "command": "yarn compliance",
+      "detail": "Tự động clone app-store-compliance (nếu chưa có) và quét rủi ro bị Apple / Google từ chối.",
+      "problemMatcher": [],
+      "group": "test",
+      "icon": {
+        "id": "shield",
+        "color": "terminal.ansiCyan"
+      }
+    },
+    {
+      "label": "🔄 [STORE] Update Compliance Rules & Scan",
+      "type": "shell",
+      "command": "yarn compliance:update",
+      "detail": "Cập nhật rule pack mới nhất từ app-store-compliance và quét lại toàn bộ dự án.",
+      "problemMatcher": []
+    },
+    {
+      "label": "📅 [STORE] Kiểm tra Regulatory Deadlines",
+      "type": "shell",
+      "command": "yarn compliance:deadlines",
+      "detail": "Xem chi tiết các mốc pháp lý App Store / Google Play sắp đến hạn theo từng khu vực.",
+      "problemMatcher": []
+    },
+    {
+      "label": "🤖 [STORE] Cài Compliance Guard vào AI Tools (All)",
+      "type": "shell",
+      "command": "yarn compliance:install-ai",
+      "detail": "Tự động clone playbook (nếu thiếu) và cài hook + skill vào toàn bộ AI coding tools trên máy.",
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "featureName",
+      "type": "promptString",
+      "description": "Nhập tên Feature domain mới (vd: Wallet, Booking, Loyalty)"
+    },
+    {
+      "id": "screenName",
+      "type": "promptString",
+      "description": "Nhập tên màn hình mới (vd: OrderDetail, UserProfile)"
+    },
+    {
+      "id": "envTarget",
+      "type": "pickString",
+      "description": "Chọn môi trường muốn chuyển sang",
+      "options": ["dev", "staging", "production"],
+      "default": "dev"
+    },
+    {
+      "id": "versionName",
+      "type": "promptString",
+      "description": "Nhập Version Name mới (vd: 1.1.0)",
+      "default": "1.0.1"
+    },
+    {
+      "id": "buildNumber",
+      "type": "promptString",
+      "description": "Nhập Build Number (số nguyên dương, vd: 2)",
+      "default": "2"
+    }
+  ]
+}

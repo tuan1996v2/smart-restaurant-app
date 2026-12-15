@@ -1,0 +1,138 @@
+{
+    "markerFiles": [
+    "src/navigation/AppNavigation.tsx",
+    "src/navigation/types.ts",
+    "src/navigation/linking.ts",
+    "src/screens/home/HomeScreen.tsx",
+    "src/screens/componentGallery/ComponentGalleryScreen.tsx"
+  ],
+  "modules": {
+    "camera": {
+      "name": "Pro Camera & Video Recorder",
+      "description": "Chụp ảnh, quay video với Expo Camera + RN Video v7 + Media Library",
+      "dirs": [
+        "src/screens/camera",
+        "src/components/ui/recordingTimer",
+        "src/components/ui/blurContainer",
+        "src/components/ui/iconButton"
+      ],
+      "packages": [
+        "react-native-video",
+        "expo-media-library",
+        "expo-blur"
+      ],
+      "androidPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
+      "i18nKeys": []
+    },
+    "qr-scan": {
+      "name": "QR & Barcode Scanner",
+      "description": "Quét mã QR / Barcode live và từ thư viện ảnh qua expo-camera",
+      "dirs": [
+        "src/screens/qrScan",
+        "src/components/ui/cameraViewfinder"
+      ],
+      "packages": [
+        "expo-camera",
+        "expo-image-picker"
+      ],
+      "androidPermissions": [],
+      "i18nKeys": ["qr_scan"]
+    },
+    "social-feed": {
+      "name": "Social Feed & Stories (120 FPS Demo)",
+      "description": "Feed FlashList 2 + Stories Carousel + SuperGallery zoom ảnh",
+      "dirs": [
+        "src/screens/detail",
+        "src/components/ui/superGallery"
+      ],
+      "packages": [
+        "react-native-gesture-image-viewer"
+      ],
+      "androidPermissions": [],
+      "i18nKeys": []
+    },
+    "chat": {
+      "name": "Chat Demo & Stress Simulator",
+      "description": "Chat 1-1 / nhóm và công cụ giả lập >150 tin nhắn/phút với ChatToastManager",
+      "dirs": [
+        "src/screens/chatDemo",
+        "src/screens/chatSimulator"
+      ],
+      "packages": [],
+      "androidPermissions": [],
+      "i18nKeys": []
+    },
+    "otp": {
+      "name": "Premium OTP Verification",
+      "description": "4 phong cách nhập OTP (Classic, Apple, Dashed, Revolt) + Countdown tối ưu",
+      "dirs": [
+        "src/screens/otp",
+        "src/components/ui/OTP",
+        "src/components/ui/countdown"
+      ],
+      "packages": [],
+      "androidPermissions": [],
+      "i18nKeys": ["otp"]
+    },
+    "swipeable": {
+      "name": "Swipeable List Demo",
+      "description": "Danh sách vuốt native mượt mà với Gesture Handler + Reanimated",
+      "dirs": [
+        "src/screens/swipeable",
+        "src/components/ui/swipeItem"
+      ],
+      "packages": [],
+      "androidPermissions": [],
+      "i18nKeys": []
+    },
+    "register-form": {
+      "name": "Multi-Field Form Validation",
+      "description": "Form mẫu dùng react-hook-form + Zod schema validation",
+      "dirs": [
+        "src/screens/register"
+      ],
+      "packages": [
+        "react-hook-form",
+        "@hookform/resolvers",
+        "zod"
+      ],
+      "androidPermissions": [],
+      "i18nKeys": []
+    },
+    "network-simulator": {
+      "name": "Network API Simulator",
+      "description": "Màn hình giả lập 12 kịch bản mạng để test Requests Inspector",
+      "dirs": [
+        "src/screens/networkSimulator"
+      ],
+      "packages": [],
+      "androidPermissions": [],
+      "i18nKeys": []
+    },
+    "component-gallery": {
+      "name": "Interactive Component Gallery",
+      "description": "Màn hình tra cứu và demo trực tiếp các UI Kit component",
+      "dirs": [
+        "src/screens/componentGallery"
+      ],
+      "packages": [],
+      "androidPermissions": [],
+      "i18nKeys": []
+    },
+    "map": {
+      "name": "Interactive Map (Leaflet + OSRM)",
+      "description": "Bản đồ miễn phí 100% dùng WebView + Leaflet + Photon/Nominatim + OSRM + GPS",
+      "dirs": [
+        "src/screens/map"
+      ],
+      "packages": [],
+      "androidPermissions": [
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION"
+      ],
+      "i18nKeys": []
+    }
+  }
+}

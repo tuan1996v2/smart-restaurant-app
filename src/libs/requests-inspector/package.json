@@ -1,0 +1,34 @@
+{
+  "name": "react-native-requests-inspector",
+  "version": "1.0.0",
+  "description": "High-performance In-App Network Inspector for React Native, cloning requests_inspector Flutter by tuan1996v2",
+  "main": "index.tsx",
+  "types": "index.tsx",
+  "scripts": {
+    "lint": "eslint . --ext .ts,.tsx"
+  },
+  "keywords": [
+    "react-native",
+    "requests-inspector",
+    "network-logger",
+    "axios-interceptor",
+    "curl",
+    "debugging",
+    "in-app-inspector"
+  ],
+  "author": "tuan1996v2",
+  "license": "MIT",
+  "dependencies": {
+    "zustand": "^5.0.0"
+  },
+  "peerDependencies": {
+    "axios": "^1.0.0",
+    "react": ">=18.0.0",
+    "react-native": ">=0.70.0"
+  },
+  "peerDependenciesMeta": {
+    "axios": {
+      "optional": true
+    }
+  }
+}
