@@ -169,6 +169,13 @@
       "problemMatcher": []
     },
     {
+      "label": "🔥 [FIREBASE] Tự động tạo Project & Cấu hình Firebase",
+      "type": "shell",
+      "command": "yarn setup:firebase",
+      "detail": "Tự động tạo Firebase Project, đăng ký Android/iOS apps (dev/staging/prod), tải config và deploy Remote Config.",
+      "problemMatcher": []
+    },
+    {
       "label": "🛡️ [STORE] Compliance Check (App Store & Google Play)",
       "type": "shell",
       "command": "yarn compliance",

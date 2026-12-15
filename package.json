@@ -60,6 +60,7 @@
     "modules:list": "node scripts/pruneModules.js --list",
     "modules:prune": "node scripts/pruneModules.js",
     "init:project": "node scripts/initProject.js",
+    "setup:firebase": "node scripts/setupFirebase.js",
     "compliance": "node scripts/complianceCheck.js",
     "compliance:update": "node scripts/complianceCheck.js --update",
     "compliance:deadlines": "node scripts/complianceCheck.js --deadlines",

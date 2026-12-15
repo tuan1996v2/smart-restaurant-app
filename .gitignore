@@ -80,6 +80,7 @@ lint_output.txt
 package-lock.json
 
 # Firebase secret configs (use *.example templates instead)
+.firebaserc
 android/app/google-services.json
 ios/GoogleService-Info.plist
 src/env/config/**/google-services.json

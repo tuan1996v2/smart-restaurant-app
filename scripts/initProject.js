@@ -56,6 +56,9 @@ async function main() {
   }
 
   const slug = displayName
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
@@ -86,16 +89,16 @@ async function main() {
     content
       .replace(/applicationId "[^"]+"/, `applicationId "${bundleId}"`)
       .replace(
-        /resValue "string", "app_name", "Template Dev"/,
-        `resValue "string", "app_name", "${displayName} Dev"`,
+        /(dev\s*\{[\s\S]*?resValue\s+"string",\s+"app_name",\s*)"[^"]+"/,
+        `$1"${displayName} Dev"`,
       )
       .replace(
-        /resValue "string", "app_name", "Template Staging"/,
-        `resValue "string", "app_name", "${displayName} Staging"`,
+        /(staging\s*\{[\s\S]*?resValue\s+"string",\s+"app_name",\s*)"[^"]+"/,
+        `$1"${displayName} Staging"`,
       )
       .replace(
-        /resValue "string", "app_name", "Template"/,
-        `resValue "string", "app_name", "${displayName}"`,
+        /(prod\s*\{[\s\S]*?resValue\s+"string",\s+"app_name",\s*)"[^"]+"/,
+        `$1"${displayName}"`,
       ),
   );
 
@@ -134,14 +137,40 @@ async function main() {
   );
 
   replaceInFile('src/navigation/linking.ts', content =>
-    content.replace(/template:\/\//g, `${cleanScheme}://`),
+    content.replace(/prefixes:\s*\[\s*'[^']+:\/\/'/, `prefixes: ['${cleanScheme}://'`),
+  );
+
+  replaceInFile('src/firebase/remoteConfigService.ts', content =>
+    content.replace(
+      /(storeUrlAndroid:\s*'https:\/\/play\.google\.com\/store\/apps\/details\?id=)[^']+'/,
+      `$1${bundleId}'`,
+    ),
+  );
+
+  replaceInFile('remote_config.json', content =>
+    content.replace(
+      /(https:\/\/play\.google\.com\/store\/apps\/details\?id=)[^"\\]+/g,
+      `$1${bundleId}`,
+    ),
+  );
+
+  replaceInFile('__tests__/remoteConfig.test.ts', content =>
+    content.replace(
+      /(storeUrlAndroid:\s*'https:\/\/play\.google\.com\/store\/apps\/details\?id=)[^']+'/,
+      `$1${bundleId}'`,
+    ),
+  );
+
+  replaceInFile('src/screens/settings/SettingsScreen.tsx', content =>
+    content.replace(/(Application\.applicationId\s*\|\|\s*)'[^']+'/, `$1'${bundleId}'`),
   );
 
   console.log('\n🎉 Hoàn tất cập nhật cấu hình dự án!');
   console.log('💡 Bước tiếp theo:');
   console.log(
-    '   1. Copy google-services.json & GoogleService-Info.plist thật từ Firebase vào src/env/config/',
+    '   1. Đăng nhập & tự động khởi tạo Firebase (Project + Android/iOS configs + Remote Config):',
   );
+  console.log('      firebase login && yarn setup:firebase');
   console.log('   2. (Tùy chọn) Gỡ module không dùng: yarn modules:prune');
   console.log('   3. Chạy: yarn install && cd ios && pod install\n');
 }

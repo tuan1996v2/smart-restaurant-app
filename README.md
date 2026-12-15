@@ -317,19 +317,25 @@ yarn android
 > - Android sử dụng sẵn **3 Product Flavors** (`dev` suffix `.dev`, `staging` suffix `.staging`, `prod`) giúp cài song song cả 3 bản trên cùng 1 máy. iOS có sẵn 3 file `ios/Config/{Dev,Staging,Prod}.xcconfig`.
 > - Khi cần tăng version release cho cả 2 nền tảng cùng lúc, chỉ cần chạy: `yarn version:bump 1.2.0 15`.
 
-### 4️⃣ Khởi tạo dự án thật từ Template (3 lệnh xong ngay)
+### 4️⃣ Khởi tạo dự án thật từ Template (4 lệnh xong ngay — hoặc nhờ AI làm hết!)
 
 ```bash
 # Bước 1: Đổi tên App, Bundle ID, Application ID & Deep Link Scheme
 yarn init:project
 
-# Bước 2: Xem và gỡ các module demo nặng không dùng tới (Camera, QR, Chat, Social...)
+# Bước 2: Đăng nhập & tự động khởi tạo toàn bộ Firebase (Project + 6 Apps Dev/Stg/Prod + Google Configs + Remote Config)
+firebase login
+yarn setup:firebase
+
+# Bước 3: Xem và gỡ các module demo nặng không dùng tới (Camera, QR, Chat, Social...)
 yarn modules:list
 yarn modules:prune --remove=camera,qr-scan   # hoặc --core-only để giữ đúng phần lõi
 
-# Bước 3: Cài lại deps & Pods sau khi prune
+# Bước 4: Cài lại deps & Pods sau khi prune
 yarn install && yarn pod
 ```
+
+> 🤖 **Mẹo Zero-Touch với AI:** Template tích hợp sẵn skill [`.agents/skills/firebase-bootstrap/SKILL.md`](./.agents/skills/firebase-bootstrap/SKILL.md). Người dùng mới chỉ cần chạy `firebase login`, sau đó nhắn AI: *"Khởi tạo dự án tên X, bundleId Y và setup toàn bộ Firebase giúp tôi"* — AI sẽ tự động làm toàn bộ từ A đến Z!
 
 ### 5️⃣ Bật phím tắt chạy nhanh toàn bộ Scripts (`Shift + Cmd + R` trên VS Code / Cursor)
 
