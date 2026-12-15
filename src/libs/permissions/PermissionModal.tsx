@@ -18,7 +18,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { BlurContainer } from '@/components/ui/blurContainer/BlurContainer';
 import { useThemeStore } from '@/store/useThemeStore';
 import { ThemeTokens } from '@/theme/Colors';
 import { ms, vs } from '@/theme/Responsive';
@@ -215,10 +214,7 @@ export const PermissionModal = forwardRef<PermissionModalRef>((_, ref) => {
         </Animated.View>
 
         <Animated.View style={[styles.sheetWrap, bottomWrapStyle, animatedSheetStyle]}>
-          <BlurContainer
-            intensity={75}
-            tint={mode === 'dark' ? 'dark' : 'light'}
-            style={styles.glassCard}>
+          <View style={styles.glassCard}>
             <View style={styles.glassInnerHighlight}>
               <View style={styles.handle} />
               <View style={styles.iconWrapper}>
@@ -248,7 +244,7 @@ export const PermissionModal = forwardRef<PermissionModalRef>((_, ref) => {
                 </Pressable>
               </View>
             </View>
-          </BlurContainer>
+          </View>
         </Animated.View>
       </View>
     </Modal>

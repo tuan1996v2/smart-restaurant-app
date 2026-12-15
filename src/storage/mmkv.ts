@@ -7,9 +7,10 @@ export const STORAGE_KEYS = {
   LANGUAGE: 'app.language',
   FEATURE_FLAGS: 'app.feature_flags',
   DEV_OVERLAYS: 'app.dev_overlays',
+  GUEST_ORDER: 'app.guest_order',
 } as const;
 
-const DEFAULT_SECURE_KEY = 'tu-n-core-secure-storage-v1';
+const DEFAULT_SECURE_KEY = 'smart-restaurant-app-secure-storage-v1';
 
 let publicInstance: MMKV | null = null;
 let secureInstance: MMKV | null = null;

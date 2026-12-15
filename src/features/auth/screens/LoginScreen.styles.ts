@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import type { AppTheme } from '@/theme/Colors';
-import { vs } from '@/theme/Responsive';
+import { ms, s, vs } from '@/theme/Responsive';
 import { Radius, Shadows, Spacing } from '@/theme/Tokens';
 
 export const createLoginStyles = (theme: AppTheme) =>
@@ -28,7 +28,7 @@ export const createLoginStyles = (theme: AppTheme) =>
       marginBottom: vs(20),
     },
     primaryButton: {
-      marginTop: vs(8),
+      marginTop: vs(12),
     },
     secondaryButton: {
       marginTop: vs(14),
@@ -43,13 +43,20 @@ export const createLoginStyles = (theme: AppTheme) =>
     },
     sessionValue: {
       maxWidth: '65%',
+      textAlign: 'right',
     },
-    hintBox: {
+    quickFillSection: {
       marginTop: vs(20),
-      padding: Spacing.md,
+      padding: ms(14),
       borderRadius: Radius.md,
       backgroundColor: theme.actionBg,
       borderWidth: 1,
       borderColor: theme.actionBorder,
+      gap: vs(10),
+    },
+    quickFillRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: s(8),
     },
   });

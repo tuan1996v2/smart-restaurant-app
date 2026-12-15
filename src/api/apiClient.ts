@@ -9,6 +9,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { attachRequestsInspector } from '@/libs/requests-inspector';
 import { observability } from '@/libs/observability';
 import { ENDPOINTS } from './endpoints';
+import type { ApiResponse } from './types';
 
 export class ApiError extends Error {
   status: number;
@@ -31,6 +32,23 @@ export class ApiError extends Error {
     this.isNetworkError = Boolean(params.isNetworkError);
   }
 }
+
+export const unwrapApiResponse = <T>(payload: ApiResponse<T>): T => {
+  if (!payload || typeof payload !== 'object') {
+    throw new ApiError({
+      message: 'Phản hồi từ máy chủ không hợp lệ.',
+      status: 500,
+    });
+  }
+  if (!payload.success) {
+    throw new ApiError({
+      message: payload.message || 'Yêu cầu thất bại.',
+      status: 400,
+      details: payload,
+    });
+  }
+  return payload.data;
+};
 
 export const normalizeApiError = (error: unknown): ApiError => {
   if (error instanceof ApiError) return error;

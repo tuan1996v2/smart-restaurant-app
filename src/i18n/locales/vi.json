@@ -8,215 +8,207 @@
     "close": "Đóng",
     "see_all": "Xem tất cả",
     "success": "Thành công",
-    "version": "Phiên bản {{version}} • Phát triển bởi Tuấn Os",
+    "version": "Phiên bản {{version}} • Smart Restaurant",
     "privacy_policy": "Chính sách bảo mật",
     "screen": "Màn hình",
     "speed_switching": "Chuyển màn hình: {{time}} ms"
   },
-  "home": {
-    "welcome": "Chào mừng, {{name}}!",
-    "greeting": "Xin chào, Tuan!",
-    "explore_today": "Khám phá hôm nay thôi nào",
-    "search_placeholder": "Bạn đang tìm gì...",
-    "featured_features": "Tính năng nổi bật",
-    "system_utilities": "Tiện ích hệ thống",
-    "categories": {
-      "featured": "Nổi Bật & Cốt Lõi",
-      "devtools": "Công cụ phát triển & Giám sát",
-      "performance": "Demo Hiệu Năng & Nghiệp Vụ",
-      "hardware": "Phần Cứng & Media",
-      "uikit": "Phản Hồi & Giám Sát Lỗi"
-    },
-    "banners": {
-      "explore_world": "Khám phá thế giới",
-      "explore_world_sub": "Những điểm đến tuyệt vời đang chờ bạn",
-      "hot_deal": "Ưu đãi hot nhất tuần",
-      "hot_deal_sub": "Giảm đến 50% cho thành viên mới",
-      "new_feature": "Tính năng mới",
-      "new_feature_sub": "Trải nghiệm Social Feed ngay hôm nay",
-      "nature_scenery": "Phong cảnh thiên nhiên",
-      "nature_scenery_sub": "Những góc ảnh đẹp nhất 2025"
-    },
-    "features": {
-      "social_media_feed": "Social Media Feed",
-      "experience_modern": "Trải nghiệm cuộn dọc hiện đại",
-      "performance_list": "Danh sách hiệu năng cao",
-      "using_flashlist": "Sử dụng FlashList cho hiệu quả cao nhất",
-      "try_now": "Thử ngay",
-      "discover": "Khám phá",
-      "network": {
-        "title": "Network Inspector",
-        "subtitle": "Giả lập API & soi request log"
-      },
-      "chat_demo": {
-        "title": "Hội Thoại & Tin Nhắn",
-        "subtitle": "Chat 1-1, nhóm & tối ưu render"
-      },
-      "qr": {
-        "title": "Quét Mã QR & Barcode",
-        "subtitle": "Camera Vision quét siêu tốc"
-      },
-      "otp": {
-        "title": "Xác Thực OTP",
-        "subtitle": "SMS Auto-fill & Zero Re-render"
-      },
-      "camera": {
-        "title": "Camera & Ghi Hình",
-        "subtitle": "Chụp ảnh, quay video chất lượng cao"
-      },
-      "video": {
-        "title": "Trình Phát Video",
-        "subtitle": "RN Video v7 Nitro & AppVideoPlayer"
-      },
-      "social_feed": {
-        "title": "Bảng Tin Xã Hội",
-        "subtitle": "FlashList 120 FPS mượt mà"
-      },
-      "swipe": {
-        "title": "Thao Tác Vuốt (Swipe)",
-        "subtitle": "Gesture vuốt xoá native mượt mà"
-      },
-      "chat_simulator": {
-        "title": "Kịch Bản Chat",
-        "subtitle": "Tự động gửi nhận tin nhắn test"
-      },
-      "flight_recorder": {
-        "title": "Flight Recorder",
-        "subtitle": "Nhật ký crash & breadcrumbs offline"
-      },
-      "settings": {
-        "title": "Cài Đặt & Bảo Mật",
-        "subtitle": "Sinh trắc học, Dọn Cache & Tải file %"
-      },
-      "auth": {
-        "title": "Xác Thực (Auth)",
-        "subtitle": "Feature-Sliced + Secure MMKV AES"
-      },
-      "webview": {
-        "title": "Trình Duyệt Nội Bộ",
-        "subtitle": "WebView + ProgressBar 0 re-render"
-      },
-      "map": {
-        "title": "Bản Đồ & Chỉ Đường",
-        "subtitle": "Leaflet OSM, Photon & OSRM 100% Free"
-      },
-      "error_boundary": {
-        "title": "Error Boundary",
-        "subtitle": "Kích nổ crash test phục hồi JS"
-      },
-      "permission": {
-        "title": "Hộp Thoại Xin Quyền",
-        "subtitle": "Rationale Modal chuẩn UX hệ thống"
-      },
-      "register": {
-        "title": "Biểu Mẫu & Nhập Liệu",
-        "subtitle": "Input tối ưu, đa trường nhập liệu"
-      },
-      "theme": {
-        "title": "Giao Diện Sáng / Tối",
-        "light": "Chế độ Sáng",
-        "dark": "Chế độ Tối"
-      },
-      "modal": {
-        "title": "Cửa Sổ Nổi (Modal)",
-        "subtitle": "Kính mờ & hoạt ảnh mượt"
-      },
-      "bottom_sheet": {
-        "title": "Bottom Sheet & Atoms",
-        "subtitle": "Kéo thả 120 FPS + Switch, Tag, Avatar"
-      },
-      "language": {
-        "title": "Đa Ngôn Ngữ (i18n)",
-        "subtitle": "Tiếng Việt / English"
-      },
-      "loading": {
-        "title": "Trạng Thái Chờ",
-        "subtitle": "Global loading toàn cục"
-      },
-      "alert": {
-        "title": "Hộp Thoại Xác Nhận",
-        "subtitle": "Alert store tuỳ biến giao diện"
-      },
-      "notification": {
-        "title": "Thông Báo Tức Thì",
-        "subtitle": "Toast message động, tự đóng"
-      },
-      "gallery": {
-        "title": "Thư Viện Component",
-        "subtitle": "Xem và test toàn bộ UI Kit"
-      }
-    },
-    "actions": {
-      "saving_data": "Đang lưu dữ liệu...",
-      "delete_chat_title": "Xóa hội thoại",
-      "delete_chat_confirm": "Bạn có chắc chắn muốn xóa toàn bộ tin nhắn?",
-      "delete_now": "Xóa ngay",
-      "deleted_success": "Đã xóa!",
-      "switched_to_vi": "Đã đổi sang Tiếng Việt",
-      "switched_to_en": "Đã chuyển sang Tiếng Anh",
-      "welcome_back": "Chào mừng bạn quay lại!"
-    }
+  "restaurant": {
+    "app_title": "Smart Restaurant",
+    "app_subtitle": "Đặt món tại bàn & Vận hành nhà hàng",
+    "guest_section_title": "Khách tại bàn",
+    "guest_section_desc": "Chọn bàn, xem thực đơn, đặt món và theo dõi đơn hàng trực tiếp.",
+    "no_login_required": "Không cần đăng nhập",
+    "current_table": "Bàn đang chọn",
+    "open_menu": "Xem thực đơn",
+    "select_table_cta": "Chọn bàn & Gọi món",
+    "staff_section_title": "Nhân viên nội bộ",
+    "staff_section_desc": "Đăng nhập bằng tài khoản Bếp, Thu ngân, Quản lý hoặc Chủ nhà hàng.",
+    "staff_login_cta": "Đăng nhập nhân viên",
+    "staff_register_cta": "Đăng ký mới",
+    "waiter_staff_hint": "Tài khoản của bạn hiện đang chờ phân quyền hoặc không có quyền Bếp/Thu ngân/Quản trị."
   },
-  "qr_scan": {
-    "permission_required": "Yêu cầu quyền Camera",
-    "permission_subtext": "Ứng dụng cần quyền truy cập camera để quét mã vạch và mã QR.",
-    "grant_permission": "Cấp quyền",
-    "title": "Trình quét mã vạch",
-    "scanning": "Đang quét...",
-    "ready": "Sẵn sàng quét",
-    "start_scan": "Bắt đầu quét",
-    "stop_scan": "Dừng quét",
-    "flash_on": "Đèn Flash: BẬT",
-    "flash_off": "Đèn Flash: TẮT",
-    "bulk_mode_on": "Quét hàng loạt: BẬT",
-    "bulk_mode_off": "Quét hàng loạt: TẮT",
-    "open_settings": "Mở cài đặt",
-    "scan_gallery": "Quét từ thư viện",
-    "last_scanned": "Lần quét cuối",
-    "clear": "Xóa",
-    "type": "Loại:",
-    "data": "Dữ liệu:",
-    "size": "Kích thước:",
-    "history": "Lịch sử quét",
-    "footer_hint": "Hướng camera về phía mã vạch hoặc mã QR",
-    "messages": {
-      "permission_granted": "Đã cấp quyền camera!",
-      "permission_denied_title": "Quyền bị từ chối",
-      "permission_denied_msg": "Cần quyền camera để quét mã vạch và mã QR.",
-      "try_again": "Thử lại",
-      "no_qr_found": "Không tìm thấy mã QR",
-      "no_qr_found_msg": "Không tìm thấy mã QR nào trong ảnh đã chọn.",
-      "scan_error": "Lỗi khi quét ảnh"
-    }
+  "auth": {
+    "title": "Đăng nhập nhân viên",
+    "subtitle": "Xác thực JWT nội bộ",
+    "staff_login_heading": "Đăng nhập hệ thống",
+    "staff_login_desc": "Sử dụng tài khoản được cấp để truy cập màn hình Bếp, Thu ngân hoặc Quản lý.",
+    "username_label": "Tên đăng nhập",
+    "username_placeholder": "Nhập username (vd: chef_hung)",
+    "password_label": "Mật khẩu",
+    "password_placeholder": "Nhập mật khẩu",
+    "fullname_label": "Họ và tên",
+    "role_label": "Vai trò",
+    "login_button": "Đăng nhập",
+    "logout_button": "Đăng xuất",
+    "logging_in": "Đang đăng nhập...",
+    "login_success": "Đăng nhập thành công.",
+    "logout_success": "Đã đăng xuất.",
+    "username_required": "Vui lòng nhập tên đăng nhập.",
+    "password_min": "Mật khẩu cần tối thiểu 6 ký tự.",
+    "active_session": "Phiên đang hoạt động",
+    "active_session_desc": "Token JWT đã được mã hóa an toàn trong Secure MMKV.",
+    "dev_quick_fill": "TÀI KHOẢN TEST NHANH (MẬT KHẨU: 123456)",
+    "register_cta": "Đăng ký tài khoản nhân viên mới",
+    "profile_and_password": "Hồ sơ & Đổi mật khẩu",
+    "register_title": "Đăng ký nhân viên",
+    "register_subtitle": "Bước 1/2: Nhập thông tin tài khoản",
+    "otp_step_subtitle": "Bước 2/2: Xác nhận mã OTP",
+    "register_heading": "Tạo tài khoản mới",
+    "register_desc": "Tài khoản mới mặc định ở vai trò Nhân viên chờ phân quyền (STAFF).",
+    "fullname_placeholder": "Nhập họ và tên",
+    "fullname_required": "Vui lòng nhập họ và tên.",
+    "confirm_password_label": "Xác nhận mật khẩu",
+    "confirm_password_placeholder": "Nhập lại mật khẩu",
+    "password_mismatch": "Mật khẩu xác nhận không khớp.",
+    "continue_to_otp": "Tiếp tục & Nhận mã OTP",
+    "otp_label": "Mã xác thực OTP (6 số)",
+    "otp_dev_hint": "Điền nhanh 123456",
+    "otp_resend": "Gửi lại OTP",
+    "otp_resend_in": "Gửi lại sau",
+    "otp_sent_toast": "Đã gửi mã OTP xác nhận (mẫu dev: 123456).",
+    "otp_invalid": "Vui lòng nhập đủ 6 chữ số OTP.",
+    "otp_verify_title": "XÁC THỰC OTP",
+    "otp_verify_desc": "Nhập mã OTP 6 chữ số để hoàn tất xác thực cho {{target}}.",
+    "otp_6_digits_hint": "Nhập 6 chữ số xác thực",
+    "confirm_register": "Xác nhận & Đăng ký",
+    "registering": "Đang tạo tài khoản...",
+    "register_success": "Đăng ký tài khoản thành công.",
+    "profile_title": "Hồ sơ cá nhân",
+    "profile_tile_desc": "Cập nhật họ tên & số điện thoại",
+    "updating_profile": "Đang cập nhật hồ sơ...",
+    "profile_updated": "Cập nhật hồ sơ thành công.",
+    "save_profile": "Lưu thông tin",
+    "security_section": "Bảo mật & Mật khẩu",
+    "change_password_title": "Đổi mật khẩu",
+    "change_password_tile_desc": "Đổi mật khẩu kèm xác thực OTP",
+    "change_password_desc": "Nhập mật khẩu hiện tại, mật khẩu mới và mã OTP để xác nhận.",
+    "change_password_hint": "Áp dụng cho tất cả tài khoản nhân viên đã đăng nhập.",
+    "old_password_label": "Mật khẩu hiện tại",
+    "old_password_placeholder": "Nhập mật khẩu cũ",
+    "new_password_label": "Mật khẩu mới",
+    "new_password_placeholder": "Tối thiểu 6 ký tự",
+    "confirm_new_password_label": "Xác nhận mật khẩu mới",
+    "old_password_required": "Vui lòng nhập mật khẩu hiện tại.",
+    "new_password_min": "Mật khẩu mới cần tối thiểu 6 ký tự.",
+    "changing_password": "Đang đổi mật khẩu...",
+    "change_password_success": "Đổi mật khẩu thành công.",
+    "change_password_button": "Xác nhận đổi mật khẩu"
   },
-  "otp": {
-    "resend_code": "Gửi lại mã",
-    "resend_after": "Gửi lại sau:",
-    "demo_title": "Minh họa OTP",
-    "demo_subtitle": "4 phong cách cao cấp, tối ưu hiệu năng cho React Native.",
-    "footer": "Được xây dựng bằng input-otp-native",
-    "styles": {
-      "stripe": {
-        "title": "Phong cách Cổ điển",
-        "desc": "Thiết kế tối giản với các ô nhập liền kề."
-      },
-      "apple": {
-        "title": "Phong cách Apple",
-        "desc": "Ô nhập bo góc cao cấp phong cách iOS có đổ bóng."
-      },
-      "dashed": {
-        "title": "Phong cách Gạch chân",
-        "desc": "Các chỉ báo gạch chân đơn giản và hiệu quả."
-      },
-      "revolt": {
-        "title": "Phong cách Revolt",
-        "desc": "Thiết kế hiện đại với màu nền nhẹ và khoảng cách."
-      }
-    },
-    "alerts": {
-      "code_completed": "Mã hoàn thành: {{code}}",
-      "style_code": "Mã {{style}}: {{code}}"
-    }
+  "guest": {
+    "tables_title": "Chọn bàn ăn",
+    "tables_subtitle": "Lọc theo khu vực & trạng thái",
+    "search_table_placeholder": "Tìm mã bàn, tên bàn...",
+    "filter_all": "Tất cả",
+    "table_available": "Bàn trống",
+    "table_occupied": "Đang có khách",
+    "empty_tables_title": "Không tìm thấy bàn",
+    "empty_tables_desc": "Thử đổi từ khóa hoặc bộ lọc khu vực khác.",
+    "reload": "Tải lại",
+    "menu_title": "Thực đơn",
+    "no_table_selected": "Chưa chọn bàn",
+    "view_order_short": "Đơn hiện tại",
+    "search_menu_placeholder": "Tìm món ăn, mã món...",
+    "empty_menu_title": "Không có món phù hợp",
+    "empty_menu_desc": "Thử chọn danh mục khác hoặc xóa từ khóa tìm kiếm.",
+    "cart_count": "{{count}} món đã chọn",
+    "open_cart": "Giỏ hàng",
+    "cart_title": "Giỏ hàng",
+    "empty_cart_title": "Giỏ hàng đang trống",
+    "empty_cart_desc": "Quay lại thực đơn để chọn món ăn yêu thích.",
+    "back_to_menu": "Quay lại thực đơn",
+    "select_table_first": "Vui lòng chọn bàn trước khi đặt món.",
+    "submitting_order": "Đang gửi đơn xuống bếp...",
+    "order_submit_success": "Đã gửi đơn đặt món thành công.",
+    "adding_to_order": "Gọi thêm cho đơn #{{id}}",
+    "new_order_for": "Tạo đơn mới cho",
+    "change_table": "Đổi bàn",
+    "remove_item": "Xóa",
+    "item_note_label": "Ghi chú món",
+    "item_note_placeholder": "Ví dụ: ít cay, không hành...",
+    "subtotal_label": "Tạm tính",
+    "add_more_items": "Gọi thêm món",
+    "place_order": "Đặt món",
+    "order_detail_title": "Chi tiết đơn hàng",
+    "order_not_found": "Không tìm thấy đơn hàng",
+    "order_not_found_desc": "Vui lòng kiểm tra lại hoặc tải lại dữ liệu.",
+    "table_label": "Bàn ăn",
+    "created_at": "Thời gian tạo",
+    "total_amount": "Tổng cộng",
+    "ordered_items_title": "Danh sách món ({{count}})",
+    "note_prefix": "Ghi chú: {{note}}",
+    "back_home": "Về trang chủ"
+  },
+  "kitchen": {
+    "title": "Màn hình Bếp",
+    "subtitle": "Theo dõi đơn mở & tiến độ chế biến",
+    "table_fallback": "Bàn #{{id}}",
+    "collapse": "Thu gọn",
+    "view_items": "Xem món",
+    "no_items": "Đơn hàng chưa có món nào.",
+    "status_updated": "Đã chuyển trạng thái sang {{status}}.",
+    "empty_title": "Không có đơn đang phục vụ",
+    "empty_desc": "Tất cả đơn hàng hiện tại đã được hoàn tất."
+  },
+  "cashier": {
+    "title": "Thu ngân",
+    "subtitle": "Thanh toán đơn hàng & Lịch sử giao dịch",
+    "tab_pending": "Chờ thanh toán",
+    "tab_history": "Lịch sử thanh toán",
+    "method_cash": "Tiền mặt",
+    "method_transfer": "Chuyển khoản QR",
+    "method_card": "Thẻ",
+    "view_detail": "Chi tiết",
+    "checkout_button": "Thanh toán",
+    "subtotal_vat": "Tạm tính: {{subtotal}} • VAT: {{vat}}",
+    "discount_value": "Giảm giá: {{discount}}",
+    "empty_pending_title": "Không có đơn chờ thanh toán",
+    "empty_pending_desc": "Các đơn hàng đang phục vụ sẽ hiển thị tại đây.",
+    "empty_history_title": "Chưa có giao dịch",
+    "empty_history_desc": "Chưa ghi nhận giao dịch nào phù hợp bộ lọc.",
+    "checkout_sheet_title": "Thanh toán hóa đơn",
+    "payment_method_label": "Phương thức thanh toán",
+    "vat_label": "VAT (%)",
+    "discount_label": "Giảm giá (VND)",
+    "final_amount": "Khách cần trả",
+    "confirm_checkout": "Xác nhận thanh toán",
+    "processing_payment": "Đang xử lý thanh toán...",
+    "checkout_success": "Thanh toán thành công {{amount}}."
+  },
+  "admin": {
+    "report_title": "Báo cáo doanh thu",
+    "report_subtitle": "Thống kê theo phương thức thanh toán",
+    "total_revenue": "Tổng doanh thu",
+    "total_orders": "Tổng số đơn",
+    "revenue_by_method": "Chi tiết theo phương thức",
+    "orders_count": "{{count}} đơn hàng",
+    "empty_report_title": "Chưa có dữ liệu doanh thu",
+    "empty_report_desc": "Doanh thu sẽ hiển thị sau khi có đơn thanh toán.",
+    "staff_title": "Quản lý nhân viên",
+    "staff_subtitle": "Tìm kiếm, tạo tài khoản & phân quyền",
+    "add_staff_short": "+ Thêm NV",
+    "search_staff_placeholder": "Tìm tên, username...",
+    "active": "Hoạt động",
+    "inactive": "Ngưng hoạt động",
+    "change_role": "Đổi quyền",
+    "edit_profile": "Sửa hồ sơ",
+    "edit_profile_title": "Cập nhật thông tin nhân viên",
+    "delete_staff_button": "Xóa",
+    "delete_staff_title": "Xác nhận xóa tài khoản",
+    "delete_staff_confirm": "Bạn có chắc muốn xóa tài khoản {{name}}?",
+    "deleting_staff": "Đang xóa tài khoản...",
+    "staff_deleted": "Đã xóa tài khoản nhân viên.",
+    "change_role_title": "Cập nhật vai trò",
+    "updating_role": "Đang cập nhật quyền...",
+    "role_updated": "Đã cập nhật quyền nhân viên.",
+    "create_staff_title": "Thêm nhân viên mới",
+    "phone_label": "Số điện thoại",
+    "create_staff_button": "Tạo tài khoản",
+    "create_staff_invalid": "Vui lòng nhập username, họ tên và mật khẩu >= 6 ký tự.",
+    "creating_staff": "Đang tạo tài khoản...",
+    "staff_created": "Đã tạo tài khoản nhân viên mới.",
+    "empty_staff_title": "Không tìm thấy nhân viên",
+    "empty_staff_desc": "Thử đổi từ khóa hoặc vai trò lọc khác."
   },
   "diagnostics": {
     "title": "Nhật Ký Hoạt Động & Lỗi",

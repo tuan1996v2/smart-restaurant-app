@@ -79,7 +79,7 @@ android {
 
     namespace "com.template"
     defaultConfig {
-        applicationId "com.tuanos.tuancore"
+        applicationId "com.smartrestaurant.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
@@ -92,19 +92,19 @@ android {
             applicationIdSuffix ".dev"
             versionNameSuffix "-dev"
             manifestPlaceholders = [usesCleartextTraffic: "true"]
-            resValue "string", "app_name", "Tuấn Core Dev"
+            resValue "string", "app_name", "Smart Restaurant Dev"
         }
         staging {
             dimension "env"
             applicationIdSuffix ".staging"
             versionNameSuffix "-staging"
             manifestPlaceholders = [usesCleartextTraffic: "false"]
-            resValue "string", "app_name", "Tuấn Core Staging"
+            resValue "string", "app_name", "Smart Restaurant Staging"
         }
         prod {
             dimension "env"
             manifestPlaceholders = [usesCleartextTraffic: "false"]
-            resValue "string", "app_name", "Tuấn Core"
+            resValue "string", "app_name", "Smart Restaurant"
         }
     }
     signingConfigs {

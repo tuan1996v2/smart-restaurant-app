@@ -1,23 +1,33 @@
 import React, { useCallback, useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import AppScreen from '@/components/ui/appScreen/AppScreen';
 import AppHeader from '@/components/ui/appHeader/AppHeader';
 import AppText from '@/components/ui/appText/AppText';
 import AppTextInput from '@/components/ui/appTextInput/AppTextInput';
 import AppButton from '@/components/ui/appButton/AppButton';
+import AppTag from '@/components/ui/appTag/AppTag';
 import { useStyles } from '@/theme/useStyles';
 import { useThemeStore } from '@/store/useThemeStore';
 import { ThemeTokens } from '@/theme/Colors';
 import { useAuthStore } from '@/store/useAuthStore';
-import { useAlertStore } from '@/components/ui/alert/useAlertStore';
+import { toast } from '@/components/ui/alert/useAlertStore';
 import { GlobalLoading } from '@/store/useLoadingStore';
-import { isValidEmail } from '@/utils/validators';
 import { normalizeApiError } from '@/api/apiClient';
+import NavigationService from '@/navigation/NavigationService';
 import analytics from '@/utils/analytics';
 import { authApi } from '../api/authApi';
 import { createLoginStyles } from './LoginScreen.styles';
 
+const DEV_STAFF_ACCOUNTS = [
+  { label: 'Chủ (admin)', username: 'admin' },
+  { label: 'Quản lý', username: 'manager_hoa' },
+  { label: 'Bếp', username: 'chef_hung' },
+  { label: 'Thu ngân', username: 'cashier_lan' },
+] as const;
+
 const LoginScreen: React.FC = () => {
+  const { t } = useTranslation();
   const styles = useStyles(createLoginStyles);
   const mode = useThemeStore(state => state.mode);
   const theme = ThemeTokens[mode];
@@ -26,86 +36,83 @@ const LoginScreen: React.FC = () => {
   const user = useAuthStore(state => state.user);
   const setSession = useAuthStore(state => state.setSession);
   const clearSession = useAuthStore(state => state.clearSession);
-  const showToast = useAlertStore(state => state.showToast);
 
-  const [email, setEmail] = useState('dev@superapp.vn');
-  const [password, setPassword] = useState('SuperApp123');
-  const [emailError, setEmailError] = useState<string | undefined>();
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [usernameError, setUsernameError] = useState<string | undefined>();
   const [passwordError, setPasswordError] = useState<string | undefined>();
 
   const validate = useCallback((): boolean => {
     let ok = true;
-    if (!isValidEmail(email)) {
-      setEmailError('Email không đúng định dạng.');
+    if (!username.trim()) {
+      setUsernameError(t('auth.username_required'));
       ok = false;
     } else {
-      setEmailError(undefined);
+      setUsernameError(undefined);
     }
 
     if (password.trim().length < 6) {
-      setPasswordError('Mật khẩu cần tối thiểu 6 ký tự.');
+      setPasswordError(t('auth.password_min'));
       ok = false;
     } else {
       setPasswordError(undefined);
     }
     return ok;
-  }, [email, password]);
+  }, [password, t, username]);
 
-  const handleLoginApi = useCallback(async () => {
+  const handleLogin = useCallback(async () => {
     if (!validate()) return;
-    GlobalLoading.show('Đang đăng nhập...');
+    GlobalLoading.show(t('auth.logging_in'));
     try {
-      const response = await authApi.login({ email: email.trim(), password });
+      const response = await authApi.login({
+        username: username.trim(),
+        password,
+      });
       setSession({
         accessToken: response.accessToken,
-        refreshToken: response.refreshToken,
-        user: response.user,
+        user: {
+          id: response.username,
+          userId: response.userId,
+          username: response.username,
+          fullName: response.fullName,
+          phone: response.phone,
+          role: response.role,
+        },
       });
-      analytics.setUserId(response.user.id);
-      analytics.trackEvent('auth_login_success', { method: 'api' });
-      showToast('Đăng nhập thành công (đã mã hóa token vào Secure MMKV).', 'success');
+      analytics.trackEvent('auth_login_success', { role: response.role });
+      toast.success(t('auth.login_success'));
+      NavigationService.replace('HomeScreen');
     } catch (error) {
       const apiError = normalizeApiError(error);
       analytics.trackEvent('auth_login_failed', { status: apiError.status });
-      showToast(apiError.message, 'error');
+      toast.error(apiError.message);
     } finally {
       GlobalLoading.hide();
     }
-  }, [email, password, setSession, showToast, validate]);
-
-  const handleDemoSession = useCallback(() => {
-    if (!validate()) return;
-    const demoUser = {
-      id: 'usr_demo_001',
-      name: 'Super App Engineer',
-      email: email.trim(),
-    };
-    setSession({
-      accessToken: 'demo_encrypted_access_token_v1',
-      refreshToken: 'demo_encrypted_refresh_token_v1',
-      user: demoUser,
-    });
-    analytics.setUserId(demoUser.id);
-    analytics.trackEvent('auth_login_success', { method: 'demo' });
-    showToast('Đã lưu phiên Demo vào Encrypted MMKV (giữ nguyên sau khi restart app).', 'success');
-  }, [email, setSession, showToast, validate]);
+  }, [password, setSession, t, username, validate]);
 
   const handleLogout = useCallback(() => {
     clearSession();
-    analytics.reset();
     analytics.trackEvent('auth_logout');
-    showToast('Đã xóa phiên khỏi Secure MMKV.', 'success');
-  }, [clearSession, showToast]);
+    toast.success(t('auth.logout_success'));
+  }, [clearSession, t]);
 
-  const handleClearEmail = useCallback(() => {
-    setEmail('');
-    setEmailError(undefined);
+  const handleClearUsername = useCallback(() => {
+    setUsername('');
+    setUsernameError(undefined);
+  }, []);
+
+  const handleQuickFill = useCallback((staffUsername: string) => {
+    setUsername(staffUsername);
+    setPassword('123456');
+    setUsernameError(undefined);
+    setPasswordError(undefined);
   }, []);
 
   return (
     <AppScreen edges={[]} backgroundColor={theme.background}>
       <View style={styles.container}>
-        <AppHeader title="Auth Feature" subtitle="Feature-Sliced + Encrypted MMKV" />
+        <AppHeader title={t('auth.title')} subtitle={t('auth.subtitle')} />
 
         <ScrollView
           contentContainerStyle={styles.scrollContent}
@@ -114,53 +121,60 @@ const LoginScreen: React.FC = () => {
           {isAuthenticated && user ? (
             <View style={styles.card}>
               <AppText variant="h2" style={styles.heading}>
-                Phiên đang hoạt động
+                {t('auth.active_session')}
               </AppText>
               <AppText variant="bodySm" color="secondary" style={styles.description}>
-                Token đã được lưu tự động trong kho mã hóa AES riêng biệt (app-secure-storage).
+                {t('auth.active_session_desc')}
               </AppText>
 
               <View style={styles.sessionRow}>
                 <AppText variant="bodySm" color="secondary">
-                  User ID
+                  {t('auth.username_label')}
                 </AppText>
                 <AppText
                   variant="bodySm"
                   weight="semibold"
                   numberOfLines={1}
                   style={styles.sessionValue}>
-                  {user.id}
+                  {user.username}
                 </AppText>
               </View>
 
               <View style={styles.sessionRow}>
                 <AppText variant="bodySm" color="secondary">
-                  Họ tên
+                  {t('auth.fullname_label')}
                 </AppText>
                 <AppText
                   variant="bodySm"
                   weight="semibold"
                   numberOfLines={1}
                   style={styles.sessionValue}>
-                  {user.name}
+                  {user.fullName}
                 </AppText>
               </View>
 
               <View style={styles.sessionRow}>
                 <AppText variant="bodySm" color="secondary">
-                  Email
+                  {t('auth.role_label')}
                 </AppText>
                 <AppText
                   variant="bodySm"
                   weight="semibold"
                   numberOfLines={1}
                   style={styles.sessionValue}>
-                  {user.email ?? '-'}
+                  {user.role}
                 </AppText>
               </View>
 
               <AppButton
-                title="Đăng xuất"
+                title={t('auth.profile_and_password')}
+                color={theme.info}
+                onPress={() => NavigationService.navigate('ProfileScreen')}
+                style={styles.secondaryButton}
+              />
+
+              <AppButton
+                title={t('auth.logout_button')}
                 color={theme.error}
                 onPress={handleLogout}
                 style={styles.secondaryButton}
@@ -169,60 +183,68 @@ const LoginScreen: React.FC = () => {
           ) : (
             <View style={styles.card}>
               <AppText variant="h2" style={styles.heading}>
-                Đăng nhập tài khoản
+                {t('auth.staff_login_heading')}
               </AppText>
               <AppText variant="bodySm" color="secondary" style={styles.description}>
-                Module mẫu chuẩn Feature-Sliced (src/features/auth) tích hợp Design System,
-                apiClient 401 Queue, Analytics và Encrypted MMKV.
+                {t('auth.staff_login_desc')}
               </AppText>
 
               <AppTextInput
-                label="Email"
+                label={t('auth.username_label')}
                 required
-                value={email}
-                onChangeText={setEmail}
-                onClear={handleClearEmail}
-                error={emailError}
-                keyboardType="email-address"
+                value={username}
+                onChangeText={setUsername}
+                onClear={handleClearUsername}
+                error={usernameError}
                 autoCapitalize="none"
-                placeholder="name@company.com"
+                autoCorrect={false}
+                placeholder={t('auth.username_placeholder')}
               />
 
               <AppTextInput
-                label="Mật khẩu"
+                label={t('auth.password_label')}
                 required
                 value={password}
                 onChangeText={setPassword}
                 error={passwordError}
                 secureTextEntry
-                placeholder="Nhập mật khẩu"
+                placeholder={t('auth.password_placeholder')}
               />
 
               <AppButton
-                title="Đăng nhập (API thật)"
-                onPress={handleLoginApi}
+                title={t('auth.login_button')}
+                onPress={handleLogin}
                 style={styles.primaryButton}
               />
 
               <AppButton
-                title="Tạo phiên Demo (Local)"
+                title={t('auth.register_cta')}
                 color={theme.info}
-                onPress={handleDemoSession}
+                onPress={() => NavigationService.navigate('RegisterScreen')}
                 style={styles.secondaryButton}
               />
             </View>
           )}
 
-          <View style={styles.hintBox}>
-            <AppText variant="caption" color="accent" weight="bold">
-              KIẾN TRÚC FEATURE-SLICED
-            </AppText>
-            <AppText variant="bodySm" color="secondary">
-              Mỗi đội nghiệp vụ trong Super App (auth, payments, booking, wallet...) chỉ cần nhân
-              bản thư mục src/features/&lt;domain&gt; với api/, screens/, components/ và export duy
-              nhất qua index.ts.
-            </AppText>
-          </View>
+          {__DEV__ ? (
+            <View style={styles.quickFillSection}>
+              <AppText variant="caption" color="accent" weight="bold">
+                {t('auth.dev_quick_fill')}
+              </AppText>
+              <View style={styles.quickFillRow}>
+                {DEV_STAFF_ACCOUNTS.map(account => (
+                  <AppTag
+                    key={account.username}
+                    label={account.label}
+                    variant="soft"
+                    tone="primary"
+                    selected={username === account.username}
+                    onPress={() => handleQuickFill(account.username)}
+                  />
+                ))}
+              </View>
+            </View>
+          ) : null}
         </ScrollView>
       </View>
     </AppScreen>

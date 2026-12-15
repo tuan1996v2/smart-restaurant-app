@@ -252,11 +252,6 @@ jest.mock('expo-image', () => {
   return { Image };
 });
 
-jest.mock('expo-blur', () => {
-  const { View } = require('react-native');
-  return { BlurView: View };
-});
-
 jest.mock('expo-linear-gradient', () => {
   const { View } = require('react-native');
   return { LinearGradient: View };
@@ -272,45 +267,6 @@ jest.mock('expo-notifications', () => ({
   AndroidImportance: { HIGH: 4, DEFAULT: 3 },
   SchedulableTriggerInputTypes: { TIME_INTERVAL: 'timeInterval', DATE: 'date' },
 }));
-
-jest.mock('expo-media-library', () => ({
-  requestPermissionsAsync: jest.fn().mockResolvedValue({ granted: true }),
-  saveToLibraryAsync: jest.fn().mockResolvedValue(undefined),
-}));
-
-jest.mock('expo-camera', () => {
-  const { View } = require('react-native');
-  return {
-    CameraView: View,
-    Camera: {
-      scanFromURLAsync: jest.fn().mockResolvedValue([]),
-    },
-    useCameraPermissions: () => [{ granted: true, canAskAgain: true }, jest.fn()],
-    useMicrophonePermissions: () => [{ granted: true, canAskAgain: true }, jest.fn()],
-  };
-});
-
-jest.mock('react-native-video', () => {
-  const { View } = require('react-native');
-  return {
-    VideoView: View,
-    useEvent: jest.fn(),
-    getVideoCacheSizeAsync: jest.fn().mockResolvedValue(0),
-    clearVideoCacheAsync: jest.fn().mockResolvedValue(undefined),
-    useVideoPlayer: () => ({
-      play: jest.fn(),
-      pause: jest.fn(),
-      seekTo: jest.fn(),
-      seekBy: jest.fn(),
-      replaceSourceAsync: jest.fn().mockResolvedValue(undefined),
-      addEventListener: jest.fn(() => ({ remove: jest.fn() })),
-      loop: false,
-      muted: false,
-      volume: 1,
-      rate: 1,
-    }),
-  };
-});
 
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn().mockResolvedValue(undefined),
@@ -338,12 +294,6 @@ jest.mock('expo-application', () => ({
 jest.mock('expo-constants', () => ({
   __esModule: true,
   default: { executionEnvironment: 'bare', expoConfig: { version: '1.0.0' } },
-}));
-
-jest.mock('expo-keep-awake', () => ({
-  useKeepAwake: jest.fn(),
-  activateKeepAwakeAsync: jest.fn().mockResolvedValue(undefined),
-  deactivateKeepAwake: jest.fn().mockResolvedValue(undefined),
 }));
 
 jest.mock('expo-file-system', () => {
@@ -385,15 +335,6 @@ jest.mock('react-native-webview', () => {
   return { WebView: View };
 });
 
-jest.mock('expo-image-picker', () => ({
-  launchImageLibraryAsync: jest.fn().mockResolvedValue({ canceled: true, assets: null }),
-  launchCameraAsync: jest.fn().mockResolvedValue({ canceled: true, assets: null }),
-  requestMediaLibraryPermissionsAsync: jest
-    .fn()
-    .mockResolvedValue({ granted: true, status: 'granted' }),
-  requestCameraPermissionsAsync: jest.fn().mockResolvedValue({ granted: true, status: 'granted' }),
-}));
-
 jest.mock('expo-clipboard', () => ({
   setStringAsync: jest.fn().mockResolvedValue(true),
   getStringAsync: jest.fn().mockResolvedValue(''),
@@ -405,14 +346,6 @@ jest.mock('react-native-reanimated-carousel', () => {
   return {
     Carousel: View,
     Pagination: { Basic: View },
-  };
-});
-
-jest.mock('react-native-gesture-image-viewer', () => {
-  const { View } = require('react-native');
-  return {
-    GestureViewer: View,
-    useGestureViewerState: () => ({ currentIndex: 0, totalCount: 0 }),
   };
 });
 

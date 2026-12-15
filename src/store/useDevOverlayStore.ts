@@ -9,13 +9,7 @@ export type OverlayKey = 'fpsHud' | 'themeSwitch' | 'crashButton' | 'networkButt
 export type ScreenOverlayRule = boolean | OverlayKey[];
 
 // Mặc định tự động ẩn các nút nổi trên các màn hình full-screen / cần tối đa tầm nhìn
-const DEFAULT_SCREEN_HIDDEN_MAP: Partial<Record<ScreenName, ScreenOverlayRule>> = {
-  MapScreen: true,
-  CameraScreen: true,
-  VideoScreen: true,
-  QrScanScreen: true,
-  PhotoScreen: true,
-};
+const DEFAULT_SCREEN_HIDDEN_MAP: Partial<Record<ScreenName, ScreenOverlayRule>> = {};
 
 interface DevOverlayState {
   fpsHud: boolean;

@@ -89,21 +89,87 @@ describe('Super App Core Infrastructure', () => {
     it('calls ENDPOINTS.AUTH.LOGIN with skipAuth flag', async () => {
       const postSpy = jest.spyOn(apiClient, 'post').mockResolvedValueOnce({
         data: {
-          accessToken: 'acc_1',
-          refreshToken: 'ref_1',
-          user: { id: 'u1', name: 'Tester', email: 'test@superapp.vn' },
+          success: true,
+          message: 'Thành công',
+          data: {
+            accessToken: 'acc_1',
+            username: 'chef_hung',
+            fullName: 'Trần Văn Hùng',
+            role: 'CHEF',
+          },
         },
       });
 
-      const res = await authApi.login({ email: 'test@superapp.vn', password: 'secret' });
+      const res = await authApi.login({ username: 'chef_hung', password: 'secret' });
 
       expect(postSpy).toHaveBeenCalledWith(
         ENDPOINTS.AUTH.LOGIN,
-        { email: 'test@superapp.vn', password: 'secret' },
+        { username: 'chef_hung', password: 'secret' },
         { skipAuth: true },
       );
       expect(res.accessToken).toBe('acc_1');
+      expect(res.role).toBe('CHEF');
       postSpy.mockRestore();
+    });
+
+    it('calls ENDPOINTS.AUTH.REGISTER with otp and skipAuth flag', async () => {
+      const postSpy = jest.spyOn(apiClient, 'post').mockResolvedValueOnce({
+        data: {
+          success: true,
+          message: 'Thành công',
+          data: {
+            accessToken: 'acc_reg',
+            userId: 9,
+            username: 'new_staff',
+            fullName: 'Nhân Viên Mới',
+            role: 'STAFF',
+          },
+        },
+      });
+
+      const res = await authApi.register({
+        username: 'new_staff',
+        password: 'password123',
+        fullName: 'Nhân Viên Mới',
+        otp: '123456',
+      });
+
+      expect(postSpy).toHaveBeenCalledWith(
+        ENDPOINTS.AUTH.REGISTER,
+        {
+          username: 'new_staff',
+          password: 'password123',
+          fullName: 'Nhân Viên Mới',
+          otp: '123456',
+        },
+        { skipAuth: true },
+      );
+      expect(res.userId).toBe(9);
+      expect(res.role).toBe('STAFF');
+      postSpy.mockRestore();
+    });
+
+    it('calls ENDPOINTS.USERS.MY_PASSWORD to change password with OTP', async () => {
+      const patchSpy = jest.spyOn(apiClient, 'patch').mockResolvedValueOnce({
+        data: {
+          success: true,
+          message: 'Đổi mật khẩu thành công',
+          data: null,
+        },
+      });
+
+      await authApi.changeMyPassword({
+        oldPassword: 'old_password',
+        newPassword: 'new_password',
+        otp: '123456',
+      });
+
+      expect(patchSpy).toHaveBeenCalledWith(ENDPOINTS.USERS.MY_PASSWORD, {
+        oldPassword: 'old_password',
+        newPassword: 'new_password',
+        otp: '123456',
+      });
+      patchSpy.mockRestore();
     });
   });
 });

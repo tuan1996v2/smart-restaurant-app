@@ -2,37 +2,30 @@ import type { LinkingOptions } from '@react-navigation/native';
 import type { RootStackParamList } from './types';
 
 /**
- * Cấu hình Deep Linking & Universal Links mặc định cho Template.
- * - Custom scheme: `tuancore://detail/123`
- * - Universal Link: `https://tuancore.app/detail/123`
+ * Deep Linking & Universal Links cho Smart Restaurant App.
+ * - Custom scheme: `smartrestaurant://tables`
+ * - Universal Link: `https://smartrestaurant.app/tables`
  */
 export const linking: LinkingOptions<RootStackParamList> = {
-  prefixes: ['tuancore://', 'https://tuancore.app'],
+  prefixes: ['smartrestaurant://', 'https://smartrestaurant.app'],
   config: {
     screens: {
       HomeScreen: '',
       LoginScreen: 'login',
-      // @module:social-feed:start
-      DetailScreen: 'detail/:productId?',
-      // @module:social-feed:end
-      // @module:otp:start
-      OtpDemoScreen: 'otp',
-      // @module:otp:end
-      // @module:qr-scan:start
-      QrScanScreen: 'qr-scan',
-      // @module:qr-scan:end
-      // @module:chat:start
-      ChatDemoScreen: 'chat',
-      // @module:chat:end
-      // @module:network-simulator:start
-      NetworkSimulatorScreen: 'network',
-      // @module:network-simulator:end
+      RegisterScreen: 'register',
+      ChangePasswordScreen: 'change-password',
+      ProfileScreen: 'profile',
+      TableSelectionScreen: 'tables',
+      MenuScreen: 'menu',
+      CartScreen: 'cart',
+      OrderDetailScreen: 'orders/:orderId',
+      KitchenScreen: 'kitchen',
+      CashierScreen: 'cashier',
+      RevenueReportScreen: 'report',
+      StaffManagementScreen: 'staff',
       FlightRecorderScreen: 'diagnostics',
       SettingsScreen: 'settings',
       WebViewScreen: 'webview',
-      // @module:map:start
-      MapScreen: 'map',
-      // @module:map:end
     },
   },
 };

@@ -1,14 +1,17 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import type { Role } from '@/api/types';
 import { secureMmkvStorage, STORAGE_KEYS } from '@/storage/mmkv';
 import { observability } from '@/libs/observability';
 import analytics from '@/utils/analytics';
 
 export interface AuthUser {
   id: string;
-  name: string;
-  email?: string;
-  avatar?: string;
+  userId?: number;
+  username: string;
+  fullName: string;
+  phone?: string | null;
+  role: Role;
 }
 
 interface AuthState {
@@ -17,6 +20,7 @@ interface AuthState {
   user: AuthUser | null;
   isAuthenticated: boolean;
   setSession: (payload: { accessToken: string; refreshToken?: string; user?: AuthUser }) => void;
+  updateUser: (payload: Partial<AuthUser>) => void;
   updateTokens: (payload: { accessToken: string; refreshToken?: string }) => void;
   clearSession: () => void;
 }
@@ -40,6 +44,10 @@ export const useAuthStore = create<AuthState>()(
           isAuthenticated: Boolean(accessToken),
         }));
       },
+      updateUser: payload =>
+        set(state => ({
+          user: state.user ? { ...state.user, ...payload } : null,
+        })),
       updateTokens: ({ accessToken, refreshToken }) =>
         set(state => ({
           accessToken,

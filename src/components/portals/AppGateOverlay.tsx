@@ -5,13 +5,11 @@ import {
   Linking,
   Modal,
   Pressable,
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { BlurContainer } from '@/components/ui/blurContainer/BlurContainer';
 import { BUILD_VERSION } from '@/env';
 import { refreshRemoteConfig } from '@/firebase/remoteConfigService';
 import { useFeatureFlagStore } from '@/store/useFeatureFlagStore';
@@ -109,21 +107,12 @@ const AppGateOverlayContent: React.FC = () => {
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={noop}>
       <View style={styles.backdrop} accessibilityViewIsModal>
-        <BlurContainer
-          intensity={isDark ? 45 : 35}
-          tint={isDark ? 'dark' : 'light'}
-          style={StyleSheet.absoluteFill}
-        />
-
         <View style={styles.ambientOrbTop} pointerEvents="none" />
         <View style={styles.ambientOrbBottom} pointerEvents="none" />
 
         <View style={styles.cardShadow}>
           <View style={styles.cardClip}>
-            <BlurContainer
-              intensity={isDark ? 75 : 85}
-              tint={isDark ? 'dark' : 'light'}
-              style={styles.glassSurface}>
+            <View style={styles.glassSurface}>
               <LinearGradient
                 colors={sheenGradient}
                 start={GRADIENT_START}
@@ -219,7 +208,7 @@ const AppGateOverlayContent: React.FC = () => {
                   </>
                 )}
               </LinearGradient>
-            </BlurContainer>
+            </View>
           </View>
         </View>
       </View>

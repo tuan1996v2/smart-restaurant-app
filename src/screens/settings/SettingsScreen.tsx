@@ -5,7 +5,6 @@ import { Directory, Paths } from 'expo-file-system';
 import { Image as ExpoImage } from 'expo-image';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { useTranslation } from 'react-i18next';
-import { clearVideoCacheAsync, getVideoCacheSizeAsync } from 'react-native-video';
 import { toast } from '@/components/ui/alert/useAlertStore';
 import AppHeader from '@/components/ui/appHeader/AppHeader';
 import AppPress from '@/components/ui/appPress/AppPress';
@@ -65,7 +64,6 @@ const SettingsScreen = memo(() => {
   const [biometricLabel, setBiometricLabel] = useState<string>(t('settings.bio_checking'));
   const [diskFreeBytes, setDiskFreeBytes] = useState(0);
   const [diskTotalBytes, setDiskTotalBytes] = useState(0);
-  const [videoCacheBytes, setVideoCacheBytes] = useState(0);
   const [downloadCacheBytes, setDownloadCacheBytes] = useState(0);
 
   const refreshStorageStats = useCallback(async () => {
@@ -75,12 +73,6 @@ const SettingsScreen = memo(() => {
       setDownloadCacheBytes(getDownloadDirSize());
     } catch {
       // Ignore on unsupported targets
-    }
-    try {
-      const videoBytes = await getVideoCacheSizeAsync();
-      setVideoCacheBytes(videoBytes);
-    } catch {
-      setVideoCacheBytes(0);
     }
   }, []);
 
@@ -165,17 +157,6 @@ const SettingsScreen = memo(() => {
       toast.error(t('settings.cache_clear_error'));
     }
   }, [t]);
-
-  const handleClearVideoCache = useCallback(async () => {
-    try {
-      await clearVideoCacheAsync();
-      await refreshStorageStats();
-      hapticFeedback.success();
-      toast.success(t('settings.cleared_video_cache'));
-    } catch {
-      toast.error(t('settings.cache_clear_error'));
-    }
-  }, [refreshStorageStats, t]);
 
   const handleClearDownloads = useCallback(async () => {
     try {
@@ -398,9 +379,7 @@ const SettingsScreen = memo(() => {
                 <AppText variant="bodySm" weight="semibold">
                   {t('settings.media_cache')}
                 </AppText>
-                <Text style={styles.rowRightText}>
-                  Video {formatBytes(videoCacheBytes)} • Files {formatBytes(downloadCacheBytes)}
-                </Text>
+                <Text style={styles.rowRightText}>Files {formatBytes(downloadCacheBytes)}</Text>
               </View>
 
               <View style={styles.blockPadding}>
@@ -408,11 +387,6 @@ const SettingsScreen = memo(() => {
                   <AppPress onPress={handleClearImageCache} style={styles.outlinePill} haptic>
                     <Text style={styles.outlinePillText} numberOfLines={1}>
                       {t('settings.clear_image_cache')}
-                    </Text>
-                  </AppPress>
-                  <AppPress onPress={handleClearVideoCache} style={styles.outlinePill} haptic>
-                    <Text style={styles.outlinePillText} numberOfLines={1}>
-                      {t('settings.clear_video_cache')}
                     </Text>
                   </AppPress>
                   <AppPress onPress={handleClearDownloads} style={styles.outlinePill} haptic>
@@ -461,7 +435,7 @@ const SettingsScreen = memo(() => {
                     {t('settings.version_label')}
                   </AppText>
                   <AppText variant="caption" color="secondary">
-                    {Application.applicationId || 'com.tuanos.tuancore'}
+                    {Application.applicationId || 'com.smartrestaurant.app'}
                   </AppText>
                 </View>
                 <Text style={styles.rowRightText}>{appVersionDisplay}</Text>

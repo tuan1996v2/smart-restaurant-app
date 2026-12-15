@@ -29,7 +29,7 @@ describe('MMKV Storage & useAuthStore', () => {
     useAuthStore.getState().setSession({
       accessToken: 'token-1',
       refreshToken: 'refresh-1',
-      user: { id: '1', name: 'Tuan' },
+      user: { id: 'admin', username: 'admin', fullName: 'Nguyễn Chủ Nhà Hàng', role: 'ADMIN' },
     });
 
     expect(useAuthStore.getState().isAuthenticated).toBe(true);

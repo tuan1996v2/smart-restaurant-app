@@ -1,34 +1,51 @@
 import type { AxiosRequestConfig } from 'axios';
-import apiClient from '@/api/apiClient';
+import apiClient, { unwrapApiResponse } from '@/api/apiClient';
 import { ENDPOINTS } from '@/api/endpoints';
-import type { AuthUser } from '@/store/useAuthStore';
+import type {
+  ApiResponse,
+  AuthResponse,
+  ChangePasswordRequest,
+  LoginRequest,
+  RegisterRequest,
+  UpdateProfileRequest,
+  UserResponse,
+} from '@/api/types';
 
-export interface LoginPayload {
-  email: string;
-  password: string;
-}
-
-export interface LoginResponse {
-  accessToken: string;
-  refreshToken: string;
-  user: AuthUser;
-}
-
-type PublicRequestConfig = AxiosRequestConfig & { skipAuth?: boolean };
+export type PublicRequestConfig = AxiosRequestConfig & { skipAuth?: boolean };
 
 export const authApi = {
-  login: async (payload: LoginPayload): Promise<LoginResponse> => {
+  login: async (payload: LoginRequest): Promise<AuthResponse> => {
     const config: PublicRequestConfig = { skipAuth: true };
-    const { data } = await apiClient.post<LoginResponse>(ENDPOINTS.AUTH.LOGIN, payload, config);
-    return data;
+    const { data } = await apiClient.post<ApiResponse<AuthResponse>>(
+      ENDPOINTS.AUTH.LOGIN,
+      payload,
+      config,
+    );
+    return unwrapApiResponse(data);
   },
 
-  getProfile: async (): Promise<AuthUser> => {
-    const { data } = await apiClient.get<AuthUser>(ENDPOINTS.USER.PROFILE);
-    return data;
+  register: async (payload: RegisterRequest): Promise<AuthResponse> => {
+    const config: PublicRequestConfig = { skipAuth: true };
+    const { data } = await apiClient.post<ApiResponse<AuthResponse>>(
+      ENDPOINTS.AUTH.REGISTER,
+      payload,
+      config,
+    );
+    return unwrapApiResponse(data);
   },
 
-  logout: async (): Promise<void> => {
-    await apiClient.post(ENDPOINTS.AUTH.LOGOUT);
+  getMyProfile: async (): Promise<UserResponse> => {
+    const { data } = await apiClient.get<ApiResponse<UserResponse>>(ENDPOINTS.USERS.ME);
+    return unwrapApiResponse(data);
+  },
+
+  updateMyProfile: async (payload: UpdateProfileRequest): Promise<UserResponse> => {
+    const { data } = await apiClient.put<ApiResponse<UserResponse>>(ENDPOINTS.USERS.ME, payload);
+    return unwrapApiResponse(data);
+  },
+
+  changeMyPassword: async (payload: ChangePasswordRequest): Promise<void> => {
+    const { data } = await apiClient.patch<ApiResponse<null>>(ENDPOINTS.USERS.MY_PASSWORD, payload);
+    unwrapApiResponse(data);
   },
 };

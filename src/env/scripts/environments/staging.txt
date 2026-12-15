@@ -1,7 +1,7 @@
 export const ENV = 'staging';
-export const BASE_URL = 'https://api-staging.tuancore.app';
-export const DOMAIN_IMAGE = 'https://cdn-staging.tuancore.app/files/view?path=';
-export const PRIVACY_POLICY_URL = 'https://tuancore.app/privacy-policy';
+export const BASE_URL = 'https://api-staging.smartrestaurant.app';
+export const DOMAIN_IMAGE = 'https://cdn-staging.smartrestaurant.app/files/view?path=';
+export const PRIVACY_POLICY_URL = 'https://smartrestaurant.app/privacy-policy';
 
 export const BUILD_NAME = '-staging';
 export const BUILD_VERSION = '1.0.0';

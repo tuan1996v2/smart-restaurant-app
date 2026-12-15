@@ -47,7 +47,7 @@ export const DEFAULT_FORCE_UPDATE_CONFIG: ForceUpdateConfig = {
   message:
     'Phiên bản hiện tại đã cũ. Vui lòng cập nhật lên phiên bản mới nhất để tiếp tục sử dụng.',
   storeUrlIos: 'https://apps.apple.com',
-  storeUrlAndroid: 'https://play.google.com/store/apps/details?id=com.tuanos.tuancore',
+  storeUrlAndroid: 'https://play.google.com/store/apps/details?id=com.smartrestaurant.app',
 };
 
 export const REMOTE_CONFIG_DEFAULTS = {

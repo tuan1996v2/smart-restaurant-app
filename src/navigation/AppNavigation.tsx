@@ -14,138 +14,68 @@ import { navigationRef } from './NavigationService';
 import { linking } from './linking';
 import type { ScreenName } from './types';
 import HomeScreen from '@/screens/home/HomeScreen';
-import MyModalScreen from '@/screens/home/MyModalScreen';
-import { LoginScreen } from '@/features/auth';
-// @module:social-feed:start
-import DetailScreen from '@/screens/detail/DetailScreen';
-import StoryScreen from '@/screens/detail/StoryScreen';
-// @module:social-feed:end
-// @module:swipeable:start
-import SwipeableScreen from '@/screens/swipeable/SwipeableScreen';
-// @module:swipeable:end
-// @module:camera:start
-import { CameraScreen } from '@/screens/camera/screens/CameraScreen';
-import { PhotoScreen } from '@/screens/camera/screens/PhotoScreen';
-import { VideoScreen } from '@/screens/camera/screens/VideoScreen';
-// @module:camera:end
-// @module:qr-scan:start
-import QrScanScreen from '@/screens/qrScan/screen/QrScanScreen';
-// @module:qr-scan:end
-// @module:register-form:start
-import RegisterScreen from '@/screens/register/RegisterScreen';
-// @module:register-form:end
-// @module:otp:start
-import OtpDemoScreen from '@/screens/otp/OtpDemoScreen';
-// @module:otp:end
-// @module:chat:start
-import ChatSimulatorScreen from '@/screens/chatSimulator/ChatSimulatorScreen';
-import ChatDemoScreen from '@/screens/chatDemo/ChatDemoScreen';
-// @module:chat:end
-// @module:network-simulator:start
-import NetworkSimulatorScreen from '@/screens/networkSimulator/NetworkSimulatorScreen';
-// @module:network-simulator:end
-// @module:component-gallery:start
-import ComponentGalleryScreen from '@/screens/componentGallery/ComponentGalleryScreen';
-// @module:component-gallery:end
+import { ChangePasswordScreen, LoginScreen, ProfileScreen, RegisterScreen } from '@/features/auth';
+import { CartScreen, MenuScreen, OrderDetailScreen, TableSelectionScreen } from '@/features/guest';
+import { KitchenScreen } from '@/features/kitchen';
+import { CashierScreen } from '@/features/cashier';
+import { RevenueReportScreen, StaffManagementScreen } from '@/features/admin';
 import FlightRecorderScreen from '@/screens/diagnostics/FlightRecorderScreen';
 import SettingsScreen from '@/screens/settings/SettingsScreen';
 import WebViewScreen from '@/screens/webview/WebViewScreen';
-// @module:map:start
-import MapScreen from '@/screens/map/MapScreen';
-// @module:map:end
 
 const MainStack = {
   HomeScreen: {
     screen: HomeScreen,
-    options: { title: 'Trang chủ', headerShown: false },
+    options: { title: 'Smart Restaurant', headerShown: false },
   },
   LoginScreen: {
     screen: LoginScreen,
     options: { title: 'Đăng nhập', headerShown: false },
   },
-  // @module:social-feed:start
-  DetailScreen: {
-    screen: DetailScreen,
-    options: { title: 'Màn Detail', headerShown: false },
-  },
-  StoryScreen: {
-    screen: StoryScreen,
-    options: {
-      presentation: 'transparentModal' as const,
-      headerShown: false,
-      animation: 'fade' as const,
-    },
-  },
-  // @module:social-feed:end
-  // @module:swipeable:start
-  SwipeableScreen: {
-    screen: SwipeableScreen,
-    options: { title: 'Swipeable List', headerShown: true },
-  },
-  // @module:swipeable:end
-  // @module:camera:start
-  CameraScreen: {
-    screen: CameraScreen,
-    options: { title: 'Camera', headerShown: false },
-  },
-  PhotoScreen: {
-    screen: PhotoScreen,
-    options: { title: 'Photo', headerShown: false },
-  },
-  VideoScreen: {
-    screen: VideoScreen,
-    options: { title: 'Video', headerShown: false },
-  },
-  // @module:camera:end
-  // @module:qr-scan:start
-  QrScanScreen: {
-    screen: QrScanScreen,
-    options: { title: 'QrScanScreen', headerShown: false },
-  },
-  // @module:qr-scan:end
-  // @module:register-form:start
   RegisterScreen: {
     screen: RegisterScreen,
-    options: { title: 'Màn RegisterScreen' },
+    options: { title: 'Đăng ký nhân viên', headerShown: false },
   },
-  // @module:register-form:end
-  MyModalScreen: {
-    screen: MyModalScreen,
-    options: {
-      presentation: 'transparentModal' as const,
-      headerShown: false,
-      contentStyle: { backgroundColor: 'transparent' },
-      animation: 'fade_from_bottom' as const,
-    },
+  ChangePasswordScreen: {
+    screen: ChangePasswordScreen,
+    options: { title: 'Đổi mật khẩu', headerShown: false },
   },
-  // @module:otp:start
-  OtpDemoScreen: {
-    screen: OtpDemoScreen,
-    options: { title: 'OTP Demo', headerShown: false },
+  ProfileScreen: {
+    screen: ProfileScreen,
+    options: { title: 'Hồ sơ cá nhân', headerShown: false },
   },
-  // @module:otp:end
-  // @module:chat:start
-  ChatSimulatorScreen: {
-    screen: ChatSimulatorScreen,
-    options: { title: 'Mô phỏng Chat', headerShown: false },
+  TableSelectionScreen: {
+    screen: TableSelectionScreen,
+    options: { title: 'Chọn bàn', headerShown: false },
   },
-  ChatDemoScreen: {
-    screen: ChatDemoScreen,
-    options: { title: 'Mô phỏng Tin Nhắn', headerShown: false },
+  MenuScreen: {
+    screen: MenuScreen,
+    options: { title: 'Thực đơn', headerShown: false },
   },
-  // @module:chat:end
-  // @module:network-simulator:start
-  NetworkSimulatorScreen: {
-    screen: NetworkSimulatorScreen,
-    options: { title: 'Network Simulator', headerShown: false },
+  CartScreen: {
+    screen: CartScreen,
+    options: { title: 'Giỏ hàng', headerShown: false },
   },
-  // @module:network-simulator:end
-  // @module:component-gallery:start
-  ComponentGalleryScreen: {
-    screen: ComponentGalleryScreen,
-    options: { title: 'Thư Viện Component', headerShown: false },
+  OrderDetailScreen: {
+    screen: OrderDetailScreen,
+    options: { title: 'Chi tiết đơn hàng', headerShown: false },
   },
-  // @module:component-gallery:end
+  KitchenScreen: {
+    screen: KitchenScreen,
+    options: { title: 'Bếp', headerShown: false },
+  },
+  CashierScreen: {
+    screen: CashierScreen,
+    options: { title: 'Thu ngân', headerShown: false },
+  },
+  RevenueReportScreen: {
+    screen: RevenueReportScreen,
+    options: { title: 'Báo cáo doanh thu', headerShown: false },
+  },
+  StaffManagementScreen: {
+    screen: StaffManagementScreen,
+    options: { title: 'Quản lý nhân viên', headerShown: false },
+  },
   FlightRecorderScreen: {
     screen: FlightRecorderScreen,
     options: { title: 'Flight Recorder', headerShown: false },
@@ -158,12 +88,6 @@ const MainStack = {
     screen: WebViewScreen,
     options: { title: 'In-App Browser', headerShown: false },
   },
-  // @module:map:start
-  MapScreen: {
-    screen: MapScreen,
-    options: { title: 'Bản Đồ & Chỉ Đường', headerShown: false },
-  },
-  // @module:map:end
 };
 
 export const RootStack = createNativeStackNavigator({
