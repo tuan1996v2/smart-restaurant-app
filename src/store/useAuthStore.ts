@@ -11,6 +11,7 @@ export interface AuthUser {
   username: string;
   fullName: string;
   phone?: string | null;
+  staffCode?: string | null;
   role: Role;
 }
 

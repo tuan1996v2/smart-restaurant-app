@@ -1,5 +1,6 @@
 import React, { memo, useCallback, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import * as ExpoClipboard from 'expo-clipboard';
 import { useTranslation } from 'react-i18next';
 import AppScreen from '@/components/ui/appScreen/AppScreen';
 import AppHeader from '@/components/ui/appHeader/AppHeader';
@@ -30,6 +31,7 @@ const ProfileScreen: React.FC = () => {
 
   const [fullName, setFullName] = useState(user?.fullName ?? '');
   const [phone, setPhone] = useState(user?.phone ?? '');
+  const [staffCode, setStaffCode] = useState<string>(user?.staffCode ?? '');
   const [roleLabel, setRoleLabel] = useState<string>(user?.role ?? '');
 
   useEffect(() => {
@@ -38,16 +40,24 @@ const ProfileScreen: React.FC = () => {
       .then(profile => {
         setFullName(profile.fullName);
         setPhone(profile.phone ?? '');
+        setStaffCode(profile.staffCode ?? '');
         setRoleLabel(profile.roleLabel || profile.role);
         updateUser({
           userId: profile.id,
           fullName: profile.fullName,
           phone: profile.phone,
+          staffCode: profile.staffCode,
           role: profile.role,
         });
       })
       .catch(() => {});
   }, [updateUser]);
+
+  const handleCopyStaffCode = useCallback(async () => {
+    if (!staffCode) return;
+    await ExpoClipboard.setStringAsync(staffCode);
+    toast.success(t('auth.staff_code_copied', { code: staffCode }));
+  }, [staffCode, t]);
 
   const handleSaveProfile = useCallback(async () => {
     if (!fullName.trim()) {
@@ -93,6 +103,29 @@ const ProfileScreen: React.FC = () => {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
+          {staffCode ? (
+            <View style={styles.staffCodeCard}>
+              <AppText variant="label" color="secondary">
+                {t('auth.staff_code_title')}
+              </AppText>
+              <View style={styles.staffCodeRow}>
+                <AppText variant="display" color="primary" style={styles.staffCodeDigits}>
+                  {staffCode}
+                </AppText>
+                <AppTag
+                  label={t('auth.copy_staff_code')}
+                  tone="primary"
+                  variant="solid"
+                  size="md"
+                  onPress={handleCopyStaffCode}
+                />
+              </View>
+              <AppText variant="caption" color="secondary">
+                {t('auth.staff_code_hint')}
+              </AppText>
+            </View>
+          ) : null}
+
           <View style={styles.card}>
             <View style={styles.rowBetween}>
               <AppText variant="bodySm" color="secondary">

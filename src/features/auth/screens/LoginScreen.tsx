@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import AppScreen from '@/components/ui/appScreen/AppScreen';
@@ -11,12 +11,20 @@ import { useStyles } from '@/theme/useStyles';
 import { useThemeStore } from '@/store/useThemeStore';
 import { ThemeTokens } from '@/theme/Colors';
 import { useAuthStore } from '@/store/useAuthStore';
-import { toast } from '@/components/ui/alert/useAlertStore';
+import { toast, useAlertStore } from '@/components/ui/alert/useAlertStore';
 import { GlobalLoading } from '@/store/useLoadingStore';
 import { normalizeApiError } from '@/api/apiClient';
 import NavigationService from '@/navigation/NavigationService';
 import analytics from '@/utils/analytics';
 import { authApi } from '../api/authApi';
+import {
+  authenticateBiometric,
+  type BiometricCredentials,
+  getBiometricCapability,
+  getSavedBiometricCredentials,
+  isBiometricEnabled,
+  saveBiometricCredentials,
+} from '../utils/biometricAuth';
 import { createLoginStyles } from './LoginScreen.styles';
 
 const DEV_STAFF_ACCOUNTS = [
@@ -41,6 +49,25 @@ const LoginScreen: React.FC = () => {
   const [password, setPassword] = useState('');
   const [usernameError, setUsernameError] = useState<string | undefined>();
   const [passwordError, setPasswordError] = useState<string | undefined>();
+  const [biometricTypeLabel, setBiometricTypeLabel] = useState<string>('Face ID');
+  const [savedCredentials, setSavedCredentials] = useState<BiometricCredentials | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getBiometricCapability().then(capability => {
+      if (!active) return;
+      const label = capability.type === 'face' ? 'Face ID' : t('settings.bio_fingerprint');
+      setBiometricTypeLabel(label);
+      if (capability.hasHardware && capability.enrolled && isBiometricEnabled()) {
+        setSavedCredentials(getSavedBiometricCredentials());
+      } else {
+        setSavedCredentials(null);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, t]);
 
   const validate = useCallback((): boolean => {
     let ok = true;
@@ -60,36 +87,106 @@ const LoginScreen: React.FC = () => {
     return ok;
   }, [password, t, username]);
 
+  const performLogin = useCallback(
+    async (loginUsername: string, loginPassword: string, skipBiometricPrompt = false) => {
+      GlobalLoading.show(t('auth.logging_in'));
+      try {
+        const trimmedUsername = loginUsername.trim();
+        const response = await authApi.login({
+          username: trimmedUsername,
+          password: loginPassword,
+        });
+        setSession({
+          accessToken: response.accessToken,
+          user: {
+            id: response.username,
+            userId: response.userId,
+            username: response.username,
+            fullName: response.fullName,
+            phone: response.phone,
+            staffCode: response.staffCode,
+            role: response.role,
+          },
+        });
+        analytics.trackEvent('auth_login_success', { role: response.role });
+        toast.success(t('auth.login_success'));
+        GlobalLoading.hide();
+
+        if (!skipBiometricPrompt) {
+          const capability = await getBiometricCapability();
+          if (capability.hasHardware && capability.enrolled) {
+            const label = capability.type === 'face' ? 'Face ID' : t('settings.bio_fingerprint');
+            const existing = getSavedBiometricCredentials();
+            const needsPrompt =
+              !isBiometricEnabled() ||
+              existing?.username !== trimmedUsername ||
+              existing?.password !== loginPassword;
+
+            if (needsPrompt) {
+              useAlertStore.getState().showAlert({
+                title: t('auth.biometric_prompt_title', { type: label }),
+                content: t('auth.biometric_prompt_desc', {
+                  type: label,
+                  username: trimmedUsername,
+                }),
+                buttons: [
+                  {
+                    text: t('auth.biometric_later'),
+                    style: 'cancel',
+                    onPress: () => NavigationService.replace('HomeScreen'),
+                  },
+                  {
+                    text: t('auth.biometric_enable_now'),
+                    onPress: async () => {
+                      const ok = await authenticateBiometric(
+                        t('auth.biometric_verify_to_save', { type: label }),
+                        t('common.cancel'),
+                      );
+                      if (ok) {
+                        saveBiometricCredentials({
+                          username: trimmedUsername,
+                          password: loginPassword,
+                        });
+                        toast.success(t('auth.biometric_saved_toast', { type: label }));
+                      }
+                      NavigationService.replace('HomeScreen');
+                    },
+                  },
+                ],
+              });
+              return;
+            }
+          }
+        }
+
+        NavigationService.replace('HomeScreen');
+      } catch (error) {
+        GlobalLoading.hide();
+        const apiError = normalizeApiError(error);
+        analytics.trackEvent('auth_login_failed', { status: apiError.status });
+        toast.error(apiError.message);
+      }
+    },
+    [setSession, t],
+  );
+
   const handleLogin = useCallback(async () => {
     if (!validate()) return;
-    GlobalLoading.show(t('auth.logging_in'));
-    try {
-      const response = await authApi.login({
-        username: username.trim(),
-        password,
-      });
-      setSession({
-        accessToken: response.accessToken,
-        user: {
-          id: response.username,
-          userId: response.userId,
-          username: response.username,
-          fullName: response.fullName,
-          phone: response.phone,
-          role: response.role,
-        },
-      });
-      analytics.trackEvent('auth_login_success', { role: response.role });
-      toast.success(t('auth.login_success'));
-      NavigationService.replace('HomeScreen');
-    } catch (error) {
-      const apiError = normalizeApiError(error);
-      analytics.trackEvent('auth_login_failed', { status: apiError.status });
-      toast.error(apiError.message);
-    } finally {
-      GlobalLoading.hide();
+    await performLogin(username, password, false);
+  }, [password, performLogin, username, validate]);
+
+  const handleBiometricLogin = useCallback(async () => {
+    if (!savedCredentials) return;
+    const verified = await authenticateBiometric(
+      t('auth.biometric_login_prompt', { type: biometricTypeLabel }),
+      t('common.cancel'),
+    );
+    if (!verified) {
+      toast.warning(t('settings.bio_failed'));
+      return;
     }
-  }, [password, setSession, t, username, validate]);
+    await performLogin(savedCredentials.username, savedCredentials.password, true);
+  }, [biometricTypeLabel, performLogin, savedCredentials, t]);
 
   const handleLogout = useCallback(() => {
     clearSession();
@@ -110,7 +207,7 @@ const LoginScreen: React.FC = () => {
   }, []);
 
   return (
-    <AppScreen edges={[]} backgroundColor={theme.background}>
+    <AppScreen edges={['bottom']} backgroundColor={theme.background}>
       <View style={styles.container}>
         <AppHeader title={t('auth.title')} subtitle={t('auth.subtitle')} />
 
@@ -216,6 +313,18 @@ const LoginScreen: React.FC = () => {
                 onPress={handleLogin}
                 style={styles.primaryButton}
               />
+
+              {savedCredentials ? (
+                <AppButton
+                  title={t('auth.biometric_login_button', {
+                    type: biometricTypeLabel,
+                    username: savedCredentials.username,
+                  })}
+                  color={theme.success}
+                  onPress={handleBiometricLogin}
+                  style={styles.secondaryButton}
+                />
+              ) : null}
 
               <AppButton
                 title={t('auth.register_cta')}

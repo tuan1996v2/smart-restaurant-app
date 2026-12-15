@@ -96,6 +96,7 @@ const RegisterScreen: React.FC = () => {
           username: response.username,
           fullName: response.fullName,
           phone: response.phone,
+          staffCode: response.staffCode,
           role: response.role,
         },
       });

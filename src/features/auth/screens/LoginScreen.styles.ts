@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import type { AppTheme } from '@/theme/Colors';
 import { ms, s, vs } from '@/theme/Responsive';
-import { Radius, Shadows, Spacing } from '@/theme/Tokens';
+import { Radius, ScreenLayout, Shadows } from '@/theme/Tokens';
 
 export const createLoginStyles = (theme: AppTheme) =>
   StyleSheet.create({
@@ -10,28 +10,30 @@ export const createLoginStyles = (theme: AppTheme) =>
       backgroundColor: theme.background,
     },
     scrollContent: {
-      padding: Spacing.xl,
-      paddingBottom: vs(40),
+      paddingHorizontal: ScreenLayout.paddingHorizontal,
+      paddingTop: ScreenLayout.paddingTop,
+      paddingBottom: ScreenLayout.paddingBottom,
+      width: '100%',
     },
     card: {
       backgroundColor: theme.card,
       borderRadius: Radius.lg,
-      padding: Spacing.xl,
+      padding: ScreenLayout.cardPadding,
       borderWidth: 1,
       borderColor: theme.border,
       ...Shadows.sm,
     },
     heading: {
-      marginBottom: vs(6),
+      marginBottom: vs(4),
     },
     description: {
-      marginBottom: vs(20),
+      marginBottom: vs(12),
     },
     primaryButton: {
-      marginTop: vs(12),
+      marginTop: vs(8),
     },
     secondaryButton: {
-      marginTop: vs(14),
+      marginTop: vs(8),
     },
     sessionRow: {
       flexDirection: 'row',

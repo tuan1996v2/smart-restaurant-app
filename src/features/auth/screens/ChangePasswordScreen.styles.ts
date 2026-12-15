@@ -1,7 +1,6 @@
 import { StyleSheet } from 'react-native';
 import type { AppTheme } from '@/theme/Colors';
-import { vs } from '@/theme/Responsive';
-import { Radius, Shadows, Spacing } from '@/theme/Tokens';
+import { Radius, ScreenLayout, Shadows } from '@/theme/Tokens';
 
 export const createChangePasswordStyles = (theme: AppTheme) =>
   StyleSheet.create({
@@ -10,17 +9,19 @@ export const createChangePasswordStyles = (theme: AppTheme) =>
       backgroundColor: theme.background,
     },
     scrollContent: {
-      padding: Spacing.xl,
-      paddingBottom: vs(40),
-      gap: vs(16),
+      paddingHorizontal: ScreenLayout.paddingHorizontal,
+      paddingTop: ScreenLayout.paddingTop,
+      paddingBottom: ScreenLayout.paddingBottom,
+      gap: ScreenLayout.gap,
+      width: '100%',
     },
     card: {
       backgroundColor: theme.card,
       borderRadius: Radius.lg,
-      padding: Spacing.xl,
+      padding: ScreenLayout.cardPadding,
       borderWidth: 1,
       borderColor: theme.border,
-      gap: vs(12),
+      gap: ScreenLayout.gap,
       ...Shadows.sm,
     },
     inputCompact: {

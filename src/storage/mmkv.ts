@@ -6,8 +6,9 @@ export const STORAGE_KEYS = {
   AUTH: 'app.auth',
   LANGUAGE: 'app.language',
   FEATURE_FLAGS: 'app.feature_flags',
-  DEV_OVERLAYS: 'app.dev_overlays',
+  DEV_OVERLAYS: 'app.dev_overlays.v3',
   GUEST_ORDER: 'app.guest_order',
+  DEVICE_IDENTITY: 'app.device_identity',
 } as const;
 
 const DEFAULT_SECURE_KEY = 'smart-restaurant-app-secure-storage-v1';

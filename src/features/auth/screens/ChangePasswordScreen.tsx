@@ -16,6 +16,7 @@ import { normalizeApiError } from '@/api/apiClient';
 import NavigationService from '@/navigation/NavigationService';
 import { authApi } from '../api/authApi';
 import OtpCodeField from '../components/OtpCodeField';
+import { syncBiometricPasswordIfSaved } from '../utils/biometricAuth';
 import { createChangePasswordStyles } from './ChangePasswordScreen.styles';
 
 const ChangePasswordScreen: React.FC = () => {
@@ -64,6 +65,9 @@ const ChangePasswordScreen: React.FC = () => {
         newPassword,
         otp: otp.trim(),
       });
+      if (user?.username) {
+        syncBiometricPasswordIfSaved(user.username, newPassword);
+      }
       toast.success(t('auth.change_password_success'));
       NavigationService.back();
     } catch (error) {
@@ -71,7 +75,7 @@ const ChangePasswordScreen: React.FC = () => {
     } finally {
       GlobalLoading.hide();
     }
-  }, [confirmNewPassword, newPassword, oldPassword, otp, t]);
+  }, [confirmNewPassword, newPassword, oldPassword, otp, t, user?.username]);
 
   return (
     <AppScreen edges={['bottom']} backgroundColor={theme.background}>
