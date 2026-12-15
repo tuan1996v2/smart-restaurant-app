@@ -43,7 +43,7 @@ describe('Remote Config 2-key JSON gate (maintenance_config & force_update_confi
     title: 'Yêu cầu cập nhật',
     message: 'Vui lòng cập nhật lên bản mới',
     storeUrlIos: 'https://apps.apple.com/app/id123',
-    storeUrlAndroid: 'https://play.google.com/store/apps/details?id=com.tuanos.tuancore',
+    storeUrlAndroid: 'https://play.google.com/store/apps/details?id=com.smartrestaurant.app',
   };
 
   beforeEach(() => {
