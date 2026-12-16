@@ -21,6 +21,7 @@ import { ThemeTokens } from '@/theme/Colors';
 import { normalizeApiError } from '@/api/apiClient';
 import type { Role, RoleResponse, UserResponse } from '@/api/types';
 import { adminApi } from '../api/adminApi';
+import { FLASHLIST_STABLE_CONFIG, mergeUniqueById } from '@/features/guest/utils/snapshotEquality';
 import { createStaffManagementStyles } from './StaffManagementScreen.styles';
 
 const PAGE_SIZE = 20;
@@ -62,6 +63,8 @@ const StaffManagementScreen: React.FC = () => {
   const { width } = useResponsive();
   const numColumns = width >= 720 ? 2 : 1;
   const hasLoadedRef = useRef(false);
+  const isFirstFilterEffectRef = useRef(true);
+  const isFetchingMoreRef = useRef(false);
 
   const [users, setUsers] = useState<UserResponse[]>([]);
   const [roles, setRoles] = useState<RoleResponse[]>(() => cachedRoles);
@@ -92,9 +95,15 @@ const StaffManagementScreen: React.FC = () => {
 
   const fetchUsers = useCallback(
     async (nextPage: number, modeType: 'initial' | 'refresh' | 'more' | 'silent') => {
-      if (modeType === 'initial') setIsLoading(true);
-      if (modeType === 'refresh') setIsRefreshing(true);
-      if (modeType === 'more') setIsLoadingMore(true);
+      if (modeType === 'more') {
+        if (isFetchingMoreRef.current) return;
+        isFetchingMoreRef.current = true;
+        setIsLoadingMore(true);
+      } else if (modeType === 'initial') {
+        setIsLoading(true);
+      } else if (modeType === 'refresh') {
+        setIsRefreshing(true);
+      }
 
       try {
         const shouldLoadRoles = nextPage === 0 && cachedRoles.length === 0;
@@ -117,13 +126,16 @@ const StaffManagementScreen: React.FC = () => {
         if (nextPage === 0) {
           setUsers(prev => (isSameUsersList(prev, res.content) ? prev : res.content));
         } else {
-          setUsers(prev => [...prev, ...res.content]);
+          setUsers(prev => mergeUniqueById(prev, res.content));
         }
         setPage(res.page);
         setIsLast(res.last);
       } catch (error) {
         toast.error(normalizeApiError(error).message);
       } finally {
+        if (modeType === 'more') {
+          isFetchingMoreRef.current = false;
+        }
         setIsLoading(false);
         setIsRefreshing(false);
         setIsLoadingMore(false);
@@ -133,7 +145,15 @@ const StaffManagementScreen: React.FC = () => {
   );
 
   useEffect(() => {
-    fetchUsers(0, hasLoadedRef.current ? 'silent' : 'initial');
+    if (isFirstFilterEffectRef.current) {
+      isFirstFilterEffectRef.current = false;
+      fetchUsers(0, hasLoadedRef.current ? 'silent' : 'initial');
+      return;
+    }
+    const timer = setTimeout(() => {
+      fetchUsers(0, 'silent');
+    }, 250);
+    return () => clearTimeout(timer);
   }, [fetchUsers]);
 
   const handleOpenEditRole = useCallback((user: UserResponse) => {
@@ -360,6 +380,11 @@ const StaffManagementScreen: React.FC = () => {
   );
 
   const keyExtractor = useCallback((item: UserResponse) => String(item.id), []);
+  const getItemType = useCallback((item: UserResponse) => item.role, []);
+  const handleLoadMore = useCallback(() => {
+    if (isLoading || isRefreshing || isLoadingMore || isLast || isFetchingMoreRef.current) return;
+    fetchUsers(page + 1, 'more');
+  }, [fetchUsers, isLast, isLoading, isLoadingMore, isRefreshing, page]);
 
   return (
     <AppScreen edges={['bottom']} backgroundColor={theme.background}>
@@ -417,14 +442,12 @@ const StaffManagementScreen: React.FC = () => {
           key={numColumns}
           keyExtractor={keyExtractor}
           renderItem={renderItem}
+          getItemType={getItemType}
+          maintainVisibleContentPosition={FLASHLIST_STABLE_CONFIG}
           drawDistance={600}
           scrollEventThrottle={8}
           contentContainerStyle={styles.listContent}
-          onEndReached={() => {
-            if (!isLoading && !isRefreshing && !isLoadingMore && !isLast) {
-              fetchUsers(page + 1, 'more');
-            }
-          }}
+          onEndReached={handleLoadMore}
           onEndReachedThreshold={0.35}
           refreshControl={
             <RefreshControl

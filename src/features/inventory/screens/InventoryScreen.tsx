@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useMemo, useState } from 'react';
+import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useFocusEffect } from '@react-navigation/native';
@@ -19,6 +19,7 @@ import { useResponsive } from '@/theme/Responsive';
 import { useStyles } from '@/theme/useStyles';
 import { normalizeApiError } from '@/api/apiClient';
 import type { IngredientRequest, IngredientResponse } from '@/api/types';
+import { FLASHLIST_STABLE_CONFIG } from '@/features/guest/utils/snapshotEquality';
 import { inventoryApi } from '../api/inventoryApi';
 import IngredientCard from '../components/IngredientCard';
 import AdjustStockSheet from '../components/AdjustStockSheet';
@@ -26,6 +27,25 @@ import IngredientFormSheet from '../components/IngredientFormSheet';
 import { createInventoryStyles } from './InventoryScreen.styles';
 
 type InventoryTab = 'ALL' | 'LOW_STOCK';
+
+const isSameIngredientList = (a: IngredientResponse[], b: IngredientResponse[]): boolean => {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (
+      a[i].id !== b[i].id ||
+      a[i].name !== b[i].name ||
+      a[i].quantity !== b[i].quantity ||
+      a[i].minThreshold !== b[i].minThreshold ||
+      a[i].costPrice !== b[i].costPrice ||
+      a[i].lowStock !== b[i].lowStock ||
+      a[i].unit !== b[i].unit
+    ) {
+      return false;
+    }
+  }
+  return true;
+};
 
 const InventoryScreen: React.FC = () => {
   const { t } = useTranslation();
@@ -48,6 +68,7 @@ const InventoryScreen: React.FC = () => {
   const [adjustingItem, setAdjustingItem] = useState<IngredientResponse | null>(null);
   const [showFormSheet, setShowFormSheet] = useState(false);
   const [editingItem, setEditingItem] = useState<IngredientResponse | null>(null);
+  const hasLoadedRef = useRef(false);
 
   const loadInventory = useCallback(
     async (fetchMode: 'initial' | 'refresh' | 'silent' = 'initial') => {
@@ -59,8 +80,9 @@ const InventoryScreen: React.FC = () => {
           inventoryApi.getAll(),
           inventoryApi.getLowStock(),
         ]);
-        setAllItems(allRes);
-        setLowStockItems(lowRes);
+        hasLoadedRef.current = true;
+        setAllItems(prev => (isSameIngredientList(prev, allRes) ? prev : allRes));
+        setLowStockItems(prev => (isSameIngredientList(prev, lowRes) ? prev : lowRes));
       } catch (error) {
         toast.error(normalizeApiError(error).message);
       } finally {
@@ -73,8 +95,8 @@ const InventoryScreen: React.FC = () => {
 
   useFocusEffect(
     useCallback(() => {
-      loadInventory(allItems.length === 0 ? 'initial' : 'silent');
-    }, [allItems.length, loadInventory]),
+      loadInventory(hasLoadedRef.current ? 'silent' : 'initial');
+    }, [loadInventory]),
   );
 
   const filteredItems = useMemo(() => {
@@ -247,6 +269,7 @@ const InventoryScreen: React.FC = () => {
           keyExtractor={keyExtractor}
           renderItem={renderItem}
           getItemType={getItemType}
+          maintainVisibleContentPosition={FLASHLIST_STABLE_CONFIG}
           drawDistance={600}
           scrollEventThrottle={8}
           contentContainerStyle={styles.listContent}

@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useState } from 'react';
+import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import type { StaticScreenProps } from '@react-navigation/native';
@@ -21,11 +21,11 @@ import type { CategoryResponse, MenuItemResponse } from '@/api/types';
 import NavigationService from '@/navigation/NavigationService';
 import useRenderLog from '@/hooks/useRenderLog';
 import { guestApi } from '../api/guestApi';
+import { FLASHLIST_STABLE_CONFIG, mergeUniqueById } from '../utils/snapshotEquality';
 import { useGuestOrderStore } from '../store/useGuestOrderStore';
 import { createMenuStyles } from './MenuScreen.styles';
 
 const PAGE_SIZE = 20;
-const FLASHLIST_STABLE_CONFIG = { disabled: true } as const;
 
 let cachedCategories: CategoryResponse[] = [];
 let cachedDefaultMenu: { content: MenuItemResponse[]; page: number; last: boolean } | null = null;
@@ -81,6 +81,7 @@ const MenuScreen: React.FC<Props> = ({ route }) => {
     isRefreshing: false,
     isLoadingMore: false,
   }));
+  const isFetchingMoreRef = useRef(false);
 
   useRenderLog('MenuScreen');
 
@@ -90,6 +91,11 @@ const MenuScreen: React.FC<Props> = ({ route }) => {
       modeType: 'initial' | 'refresh' | 'more' | 'silent',
       alsoFetchCategories = false,
     ) => {
+      if (modeType === 'more') {
+        if (isFetchingMoreRef.current) return;
+        isFetchingMoreRef.current = true;
+        setMenuData(prev => ({ ...prev, isLoadingMore: true }));
+      }
       const trimmedKeyword = keyword.trim();
       const isDefaultQuery =
         nextPage === 0 && trimmedKeyword === '' && selectedCategoryId === undefined;
@@ -101,8 +107,6 @@ const MenuScreen: React.FC<Props> = ({ route }) => {
         }));
       } else if (modeType === 'refresh') {
         setMenuData(prev => ({ ...prev, isRefreshing: true }));
-      } else if (modeType === 'more') {
-        setMenuData(prev => ({ ...prev, isLoadingMore: true }));
       }
 
       try {
@@ -132,7 +136,8 @@ const MenuScreen: React.FC<Props> = ({ route }) => {
         }
 
         setMenuData(prev => {
-          const nextItems = nextPage === 0 ? result.content : [...prev.items, ...result.content];
+          const nextItems =
+            nextPage === 0 ? result.content : mergeUniqueById(prev.items, result.content);
           if (
             nextPage === 0 &&
             !prev.isLoading &&
@@ -160,6 +165,10 @@ const MenuScreen: React.FC<Props> = ({ route }) => {
             ? { ...prev, isLoading: false, isRefreshing: false, isLoadingMore: false }
             : prev,
         );
+      } finally {
+        if (modeType === 'more') {
+          isFetchingMoreRef.current = false;
+        }
       }
     },
     [keyword, selectedCategoryId],
@@ -179,7 +188,7 @@ const MenuScreen: React.FC<Props> = ({ route }) => {
   const { items, page, isLast, isLoading, isRefreshing, isLoadingMore } = menuData;
 
   const handleLoadMore = useCallback(() => {
-    if (isLoading || isRefreshing || isLoadingMore || isLast) return;
+    if (isLoading || isRefreshing || isLoadingMore || isLast || isFetchingMoreRef.current) return;
     fetchMenu(page + 1, 'more', false);
   }, [fetchMenu, isLast, isLoading, isLoadingMore, isRefreshing, page]);
 

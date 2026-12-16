@@ -26,7 +26,12 @@ import useRenderLog from '@/hooks/useRenderLog';
 import { useRealtimeReload } from '@/features/realtime';
 import { guestApi } from '../api/guestApi';
 import { useGuestOrderStore } from '../store/useGuestOrderStore';
-import { isSameFloorsList, isSameTablesList } from '../utils/snapshotEquality';
+import {
+  FLASHLIST_STABLE_CONFIG,
+  isSameFloorsList,
+  isSameTablesList,
+  mergeUniqueById,
+} from '../utils/snapshotEquality';
 import { createTableSelectionStyles } from './TableSelectionScreen.styles';
 
 let cachedFloors: FloorResponse[] = [];
@@ -37,7 +42,6 @@ let cachedDefaultTables: {
 } | null = null;
 
 const ALL_AREA_KEY = '__ALL__';
-const FLASHLIST_STABLE_CONFIG = { disabled: true } as const;
 
 const STATUS_OPTIONS = [
   { labelKey: 'guest.filter_all', value: undefined, tone: 'primary' as const },
@@ -52,6 +56,7 @@ const PAGE_SIZE = 20;
 const TableSelectionScreen: React.FC = () => {
   const { t } = useTranslation();
   const hasLoadedRef = useRef(Boolean(cachedDefaultTables));
+  const isFetchingMoreRef = useRef(false);
   const styles = useStyles(createTableSelectionStyles);
   const mode = useThemeStore(state => state.mode);
   const theme = ThemeTokens[mode];
@@ -92,9 +97,15 @@ const TableSelectionScreen: React.FC = () => {
         setIsLoading(false);
         return;
       }
-      if (modeType === 'initial') setIsLoading(true);
-      if (modeType === 'refresh') setIsRefreshing(true);
-      if (modeType === 'more') setIsLoadingMore(true);
+      if (modeType === 'more') {
+        if (isFetchingMoreRef.current) return;
+        isFetchingMoreRef.current = true;
+        setIsLoadingMore(true);
+      } else if (modeType === 'initial') {
+        setIsLoading(true);
+      } else if (modeType === 'refresh') {
+        setIsRefreshing(true);
+      }
 
       try {
         const shouldFetchFloors = nextPage === 0;
@@ -127,7 +138,7 @@ const TableSelectionScreen: React.FC = () => {
             isSameTablesList(prev, tableResult.content) ? prev : tableResult.content,
           );
         } else {
-          setTables(prev => [...prev, ...tableResult.content]);
+          setTables(prev => mergeUniqueById(prev, tableResult.content));
         }
         setPage(tableResult.page);
         setIsLast(tableResult.last);
@@ -135,6 +146,9 @@ const TableSelectionScreen: React.FC = () => {
       } catch (error) {
         toast.error(normalizeApiError(error).message);
       } finally {
+        if (modeType === 'more') {
+          isFetchingMoreRef.current = false;
+        }
         setIsLoading(false);
         setIsRefreshing(false);
         setIsLoadingMore(false);
@@ -168,7 +182,7 @@ const TableSelectionScreen: React.FC = () => {
   }, [fetchScreenData]);
 
   const handleLoadMore = useCallback(() => {
-    if (isLoading || isRefreshing || isLoadingMore || isLast) return;
+    if (isLoading || isRefreshing || isLoadingMore || isLast || isFetchingMoreRef.current) return;
     fetchScreenData(page + 1, 'more');
   }, [fetchScreenData, isLast, isLoading, isLoadingMore, isRefreshing, page]);
 

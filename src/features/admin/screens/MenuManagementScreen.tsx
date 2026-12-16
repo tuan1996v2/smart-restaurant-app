@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useState } from 'react';
+import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useFocusEffect } from '@react-navigation/native';
@@ -26,6 +26,7 @@ import type {
   MenuItemStatus,
 } from '@/api/types';
 import { guestApi } from '@/features/guest/api/guestApi';
+import { FLASHLIST_STABLE_CONFIG, mergeUniqueById } from '@/features/guest/utils/snapshotEquality';
 import { adminApi } from '../api/adminApi';
 import MenuManageItemRow from '../components/menuManagement/MenuManageItemRow';
 import MenuFormSheet from '../components/menuManagement/MenuFormSheet';
@@ -65,11 +66,21 @@ const MenuManagementScreen: React.FC = () => {
   const [showCatSheet, setShowCatSheet] = useState(false);
   const [editingCat, setEditingCat] = useState<CategoryResponse | null>(null);
 
+  const hasLoadedRef = useRef(false);
+  const isFirstFilterEffectRef = useRef(true);
+  const isFetchingMoreRef = useRef(false);
+
   const loadData = useCallback(
     async (nextPage: number, modeType: 'initial' | 'refresh' | 'more' | 'silent') => {
-      if (modeType === 'initial') setIsLoading(true);
-      if (modeType === 'refresh') setIsRefreshing(true);
-      if (modeType === 'more') setIsLoadingMore(true);
+      if (modeType === 'more') {
+        if (isFetchingMoreRef.current) return;
+        isFetchingMoreRef.current = true;
+        setIsLoadingMore(true);
+      } else if (modeType === 'initial') {
+        setIsLoading(true);
+      } else if (modeType === 'refresh') {
+        setIsRefreshing(true);
+      }
 
       try {
         const [cats, menuPage] = await Promise.all([
@@ -82,15 +93,21 @@ const MenuManagementScreen: React.FC = () => {
             size: PAGE_SIZE,
           }),
         ]);
+        hasLoadedRef.current = true;
         if (cats) {
           setCategories(cats);
         }
-        setItems(prev => (nextPage === 0 ? menuPage.content : [...prev, ...menuPage.content]));
+        setItems(prev =>
+          nextPage === 0 ? menuPage.content : mergeUniqueById(prev, menuPage.content),
+        );
         setPage(menuPage.page);
         setIsLast(menuPage.last);
       } catch (error) {
         toast.error(normalizeApiError(error).message);
       } finally {
+        if (modeType === 'more') {
+          isFetchingMoreRef.current = false;
+        }
         setIsLoading(false);
         setIsRefreshing(false);
         setIsLoadingMore(false);
@@ -101,11 +118,15 @@ const MenuManagementScreen: React.FC = () => {
 
   useFocusEffect(
     useCallback(() => {
-      loadData(0, items.length === 0 ? 'initial' : 'silent');
-    }, [items.length, loadData]),
+      loadData(0, hasLoadedRef.current ? 'silent' : 'initial');
+    }, [loadData]),
   );
 
   useEffect(() => {
+    if (isFirstFilterEffectRef.current) {
+      isFirstFilterEffectRef.current = false;
+      return;
+    }
     const timer = setTimeout(() => {
       loadData(0, 'silent');
     }, 250);
@@ -302,6 +323,7 @@ const MenuManagementScreen: React.FC = () => {
 
   const keyExtractor = useCallback((item: { id: number }) => String(item.id), []);
   const getItemType = useCallback((item: MenuItemResponse) => item.status, []);
+  const getCategoryItemType = useCallback(() => 'category', []);
 
   return (
     <AppScreen edges={['bottom']} backgroundColor={theme.background}>
@@ -427,6 +449,7 @@ const MenuManagementScreen: React.FC = () => {
             renderItem={renderMenuItem}
             getItemType={getItemType}
             extraData={updatingStatusId}
+            maintainVisibleContentPosition={{ disabled: true }}
             drawDistance={600}
             scrollEventThrottle={8}
             contentContainerStyle={styles.listContent}
@@ -472,6 +495,8 @@ const MenuManagementScreen: React.FC = () => {
             key={`mm-cats-${numColumns}`}
             keyExtractor={keyExtractor}
             renderItem={renderCategoryItem}
+            getItemType={getCategoryItemType}
+            maintainVisibleContentPosition={FLASHLIST_STABLE_CONFIG}
             drawDistance={600}
             scrollEventThrottle={8}
             contentContainerStyle={styles.listContent}

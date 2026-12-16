@@ -23,7 +23,11 @@ import { formatCurrency, formatDate } from '@/utils/formatters';
 import { normalizeApiError } from '@/api/apiClient';
 import type { OrderResponse, PaymentMethod, PaymentResponse, VietQrResponse } from '@/api/types';
 import NavigationService from '@/navigation/NavigationService';
-import { isSameOrderSnapshot } from '@/features/guest/utils/snapshotEquality';
+import {
+  FLASHLIST_STABLE_CONFIG,
+  isSameOrderSnapshot,
+  mergeUniqueById,
+} from '@/features/guest/utils/snapshotEquality';
 import { cashierApi } from '../api/cashierApi';
 import { createCashierStyles } from './CashierScreen.styles';
 
@@ -91,6 +95,8 @@ const CashierScreen: React.FC = () => {
   const [activeTab, setActiveTab] = useState<CashierTab>('pending');
   const hasLoadedOrdersRef = useRef(false);
   const hasLoadedPaymentsRef = useRef(false);
+  const isFetchingMoreOrdersRef = useRef(false);
+  const isFetchingMorePaymentsRef = useRef(false);
 
   const [ordersState, setOrdersState] = useState<PagedListState<OrderResponse>>(() =>
     createInitialPagedState<OrderResponse>(true),
@@ -111,19 +117,21 @@ const CashierScreen: React.FC = () => {
 
   const fetchOpenOrders = useCallback(
     async (nextPage: number, modeType: 'initial' | 'refresh' | 'more' | 'silent') => {
-      if (modeType === 'initial') {
+      if (modeType === 'more') {
+        if (isFetchingMoreOrdersRef.current) return;
+        isFetchingMoreOrdersRef.current = true;
+        setOrdersState(prev => (prev.loadingMore ? prev : { ...prev, loadingMore: true }));
+      } else if (modeType === 'initial') {
         setOrdersState(prev => (prev.loading ? prev : { ...prev, loading: true }));
       } else if (modeType === 'refresh') {
         setOrdersState(prev => (prev.refreshing ? prev : { ...prev, refreshing: true }));
-      } else if (modeType === 'more') {
-        setOrdersState(prev => (prev.loadingMore ? prev : { ...prev, loadingMore: true }));
       }
 
       try {
         const res = await cashierApi.getOpenOrders(nextPage, PAGE_SIZE);
         hasLoadedOrdersRef.current = true;
         setOrdersState(prev => {
-          const nextItems = nextPage === 0 ? res.content : [...prev.items, ...res.content];
+          const nextItems = nextPage === 0 ? res.content : mergeUniqueById(prev.items, res.content);
           const itemsUnchanged = nextPage === 0 && isSameOrdersList(prev.items, nextItems);
           if (
             itemsUnchanged &&
@@ -151,6 +159,10 @@ const CashierScreen: React.FC = () => {
             ? { ...prev, loading: false, refreshing: false, loadingMore: false }
             : prev,
         );
+      } finally {
+        if (modeType === 'more') {
+          isFetchingMoreOrdersRef.current = false;
+        }
       }
     },
     [],
@@ -158,12 +170,14 @@ const CashierScreen: React.FC = () => {
 
   const fetchPayments = useCallback(
     async (nextPage: number, modeType: 'initial' | 'refresh' | 'more' | 'silent') => {
-      if (modeType === 'initial') {
+      if (modeType === 'more') {
+        if (isFetchingMorePaymentsRef.current) return;
+        isFetchingMorePaymentsRef.current = true;
+        setPaymentsState(prev => (prev.loadingMore ? prev : { ...prev, loadingMore: true }));
+      } else if (modeType === 'initial') {
         setPaymentsState(prev => (prev.loading ? prev : { ...prev, loading: true }));
       } else if (modeType === 'refresh') {
         setPaymentsState(prev => (prev.refreshing ? prev : { ...prev, refreshing: true }));
-      } else if (modeType === 'more') {
-        setPaymentsState(prev => (prev.loadingMore ? prev : { ...prev, loadingMore: true }));
       }
 
       try {
@@ -174,7 +188,7 @@ const CashierScreen: React.FC = () => {
         });
         hasLoadedPaymentsRef.current = true;
         setPaymentsState(prev => {
-          const nextItems = nextPage === 0 ? res.content : [...prev.items, ...res.content];
+          const nextItems = nextPage === 0 ? res.content : mergeUniqueById(prev.items, res.content);
           const itemsUnchanged = nextPage === 0 && isSamePaymentsList(prev.items, nextItems);
           if (
             itemsUnchanged &&
@@ -202,6 +216,10 @@ const CashierScreen: React.FC = () => {
             ? { ...prev, loading: false, refreshing: false, loadingMore: false }
             : prev,
         );
+      } finally {
+        if (modeType === 'more') {
+          isFetchingMorePaymentsRef.current = false;
+        }
       }
     },
     [methodFilter],
@@ -452,6 +470,51 @@ const CashierScreen: React.FC = () => {
 
   const orderKeyExtractor = useCallback((item: OrderResponse) => String(item.id), []);
   const paymentKeyExtractor = useCallback((item: PaymentResponse) => String(item.id), []);
+  const getOrderItemType = useCallback(
+    (item: OrderResponse) => (item.paymentRequested ? 'requested' : 'open'),
+    [],
+  );
+  const getPaymentItemType = useCallback((item: PaymentResponse) => item.method, []);
+
+  const handleLoadMoreOrders = useCallback(() => {
+    if (
+      ordersState.loading ||
+      ordersState.refreshing ||
+      ordersState.loadingMore ||
+      ordersState.last ||
+      isFetchingMoreOrdersRef.current
+    ) {
+      return;
+    }
+    fetchOpenOrders(ordersState.page + 1, 'more');
+  }, [
+    fetchOpenOrders,
+    ordersState.last,
+    ordersState.loading,
+    ordersState.loadingMore,
+    ordersState.page,
+    ordersState.refreshing,
+  ]);
+
+  const handleLoadMorePayments = useCallback(() => {
+    if (
+      paymentsState.loading ||
+      paymentsState.refreshing ||
+      paymentsState.loadingMore ||
+      paymentsState.last ||
+      isFetchingMorePaymentsRef.current
+    ) {
+      return;
+    }
+    fetchPayments(paymentsState.page + 1, 'more');
+  }, [
+    fetchPayments,
+    paymentsState.last,
+    paymentsState.loading,
+    paymentsState.loadingMore,
+    paymentsState.page,
+    paymentsState.refreshing,
+  ]);
 
   return (
     <AppScreen edges={['bottom']} backgroundColor={theme.background}>
@@ -508,19 +571,12 @@ const CashierScreen: React.FC = () => {
             key={`pending-${numColumns}`}
             keyExtractor={orderKeyExtractor}
             renderItem={renderOrderItem}
+            getItemType={getOrderItemType}
+            maintainVisibleContentPosition={FLASHLIST_STABLE_CONFIG}
             drawDistance={600}
             scrollEventThrottle={8}
             contentContainerStyle={styles.listContent}
-            onEndReached={() => {
-              if (
-                !ordersState.loading &&
-                !ordersState.refreshing &&
-                !ordersState.loadingMore &&
-                !ordersState.last
-              ) {
-                fetchOpenOrders(ordersState.page + 1, 'more');
-              }
-            }}
+            onEndReached={handleLoadMoreOrders}
             onEndReachedThreshold={0.35}
             refreshControl={
               <RefreshControl
@@ -558,19 +614,12 @@ const CashierScreen: React.FC = () => {
             key={`history-${numColumns}`}
             keyExtractor={paymentKeyExtractor}
             renderItem={renderPaymentItem}
+            getItemType={getPaymentItemType}
+            maintainVisibleContentPosition={FLASHLIST_STABLE_CONFIG}
             drawDistance={600}
             scrollEventThrottle={8}
             contentContainerStyle={styles.listContent}
-            onEndReached={() => {
-              if (
-                !paymentsState.loading &&
-                !paymentsState.refreshing &&
-                !paymentsState.loadingMore &&
-                !paymentsState.last
-              ) {
-                fetchPayments(paymentsState.page + 1, 'more');
-              }
-            }}
+            onEndReached={handleLoadMorePayments}
             onEndReachedThreshold={0.35}
             refreshControl={
               <RefreshControl

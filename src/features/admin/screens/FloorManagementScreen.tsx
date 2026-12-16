@@ -2,7 +2,7 @@ import React, { memo, useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useFocusEffect } from '@react-navigation/native';
-import { isSameFloorsList } from '@/features/guest/utils/snapshotEquality';
+import { FLASHLIST_STABLE_CONFIG, isSameFloorsList } from '@/features/guest/utils/snapshotEquality';
 import { useTranslation } from 'react-i18next';
 import AppScreen from '@/components/ui/appScreen/AppScreen';
 import AppHeader from '@/components/ui/appHeader/AppHeader';
@@ -193,6 +193,7 @@ const FloorManagementScreen: React.FC = () => {
   );
 
   const keyExtractor = useCallback((item: FloorResponse) => String(item.id), []);
+  const getItemType = useCallback(() => 'floor', []);
 
   return (
     <AppScreen edges={['bottom']} backgroundColor={theme.background}>
@@ -222,6 +223,10 @@ const FloorManagementScreen: React.FC = () => {
             key={`floors-${numColumns}`}
             keyExtractor={keyExtractor}
             renderItem={renderItem}
+            getItemType={getItemType}
+            maintainVisibleContentPosition={FLASHLIST_STABLE_CONFIG}
+            drawDistance={600}
+            scrollEventThrottle={8}
             contentContainerStyle={styles.listContent}
             refreshControl={
               <RefreshControl

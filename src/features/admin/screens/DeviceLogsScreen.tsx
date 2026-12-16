@@ -18,6 +18,7 @@ import { formatDate } from '@/utils/formatters';
 import { normalizeApiError } from '@/api/apiClient';
 import type { TableDeviceAction, TableDeviceLogResponse } from '@/api/types';
 import { guestApi } from '@/features/guest';
+import { FLASHLIST_STABLE_CONFIG } from '@/features/guest/utils/snapshotEquality';
 import { createDeviceLogsStyles } from './DeviceLogsScreen.styles';
 
 type Props = {
@@ -134,6 +135,7 @@ const DeviceLogsScreen: React.FC<Props> = ({ route }) => {
   );
 
   const keyExtractor = useCallback((item: TableDeviceLogResponse) => String(item.id), []);
+  const getItemType = useCallback(() => 'device-log', []);
 
   return (
     <AppScreen edges={['bottom']} backgroundColor={theme.background}>
@@ -158,6 +160,10 @@ const DeviceLogsScreen: React.FC<Props> = ({ route }) => {
             key={`device-logs-${numColumns}`}
             keyExtractor={keyExtractor}
             renderItem={renderItem}
+            getItemType={getItemType}
+            maintainVisibleContentPosition={FLASHLIST_STABLE_CONFIG}
+            drawDistance={600}
+            scrollEventThrottle={8}
             contentContainerStyle={styles.listContent}
             refreshControl={
               <RefreshControl

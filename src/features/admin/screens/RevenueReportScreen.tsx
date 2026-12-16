@@ -249,7 +249,12 @@ const RevenueReportScreen: React.FC = () => {
                 </AppText>
                 <Svg width={CHART_BAR_WIDTH} height={CHART_HEIGHT}>
                   <Defs>
-                    <SvgLinearGradient id="revBarGrad" x1="0" y1="0" x2="0" y2="1">
+                    <SvgLinearGradient
+                      id={`revBarGrad-${entry.reportDate}`}
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="1">
                       <Stop offset="0" stopColor={theme.primary} stopOpacity="1" />
                       <Stop offset="1" stopColor={theme.accentLight} stopOpacity="0.82" />
                     </SvgLinearGradient>
@@ -268,7 +273,7 @@ const RevenueReportScreen: React.FC = () => {
                     width={CHART_BAR_WIDTH}
                     height={barHeight}
                     rx={6}
-                    fill="url(#revBarGrad)"
+                    fill={`url(#revBarGrad-${entry.reportDate})`}
                   />
                 </Svg>
                 <AppText variant="caption" weight="semibold" numberOfLines={1}>

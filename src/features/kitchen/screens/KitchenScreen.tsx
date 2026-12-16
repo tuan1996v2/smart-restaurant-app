@@ -26,7 +26,11 @@ import type {
   OrderResponse,
 } from '@/api/types';
 import useRenderLog from '@/hooks/useRenderLog';
-import { isSameOrderSnapshot } from '@/features/guest/utils/snapshotEquality';
+import {
+  FLASHLIST_STABLE_CONFIG,
+  isSameOrderSnapshot,
+  mergeUniqueById,
+} from '@/features/guest/utils/snapshotEquality';
 import { useRealtimeReload } from '@/features/realtime';
 import { kitchenApi } from '../api/kitchenApi';
 import {
@@ -41,7 +45,6 @@ import { createKitchenStyles } from './KitchenScreen.styles';
 type KitchenViewMode = 'BATCHES' | 'QUEUE' | 'ORDERS';
 
 const PAGE_SIZE = 20;
-const FLASHLIST_STABLE_CONFIG = { disabled: true } as const;
 
 const isSameBatchesList = (a: KitchenBatchResponse[], b: KitchenBatchResponse[]): boolean => {
   if (a === b) return true;
@@ -106,6 +109,7 @@ const KitchenScreen: React.FC = () => {
     QUEUE: false,
     ORDERS: false,
   });
+  const isFetchingMoreRef = useRef(false);
   const styles = useStyles(createKitchenStyles);
   const mode = useThemeStore(state => state.mode);
   const theme = ThemeTokens[mode];
@@ -195,9 +199,15 @@ const KitchenScreen: React.FC = () => {
 
   const fetchOpenOrders = useCallback(
     async (nextPage: number, modeType: 'initial' | 'refresh' | 'more' | 'silent') => {
-      if (modeType === 'initial') setIsLoading(true);
-      if (modeType === 'refresh') setIsRefreshing(true);
-      if (modeType === 'more') setIsLoadingMore(true);
+      if (modeType === 'more') {
+        if (isFetchingMoreRef.current) return;
+        isFetchingMoreRef.current = true;
+        setIsLoadingMore(true);
+      } else if (modeType === 'initial') {
+        setIsLoading(true);
+      } else if (modeType === 'refresh') {
+        setIsRefreshing(true);
+      }
 
       try {
         const result = await kitchenApi.getOpenOrders(nextPage, PAGE_SIZE);
@@ -218,7 +228,7 @@ const KitchenScreen: React.FC = () => {
         if (nextPage === 0) {
           setOrders(prev => (isSameOrdersList(prev, result.content) ? prev : result.content));
         } else {
-          setOrders(prev => [...prev, ...result.content]);
+          setOrders(prev => mergeUniqueById(prev, result.content));
         }
         setPage(result.page);
         setIsLast(result.last);
@@ -259,6 +269,9 @@ const KitchenScreen: React.FC = () => {
       } catch (error) {
         toast.error(normalizeApiError(error).message);
       } finally {
+        if (modeType === 'more') {
+          isFetchingMoreRef.current = false;
+        }
         setIsLoading(false);
         setIsRefreshing(false);
         setIsLoadingMore(false);
@@ -692,7 +705,13 @@ const KitchenScreen: React.FC = () => {
             scrollEventThrottle={8}
             contentContainerStyle={styles.listContent}
             onEndReached={() => {
-              if (!isLoading && !isRefreshing && !isLoadingMore && !isLast) {
+              if (
+                !isLoading &&
+                !isRefreshing &&
+                !isLoadingMore &&
+                !isLast &&
+                !isFetchingMoreRef.current
+              ) {
                 fetchOpenOrders(page + 1, 'more');
               }
             }}

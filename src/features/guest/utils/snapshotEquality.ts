@@ -1,5 +1,14 @@
 import type { FloorResponse, MenuItemResponse, OrderResponse, TableResponse } from '@/api/types';
 
+export const FLASHLIST_STABLE_CONFIG = { disabled: true } as const;
+
+export const mergeUniqueById = <T extends { id: number }>(prev: T[], next: T[]): T[] => {
+  if (next.length === 0) return prev;
+  const seen = new Set(prev.map(entry => entry.id));
+  const uniqueNext = next.filter(entry => !seen.has(entry.id));
+  return uniqueNext.length > 0 ? [...prev, ...uniqueNext] : prev;
+};
+
 export const isSameTableSnapshot = (
   a: TableResponse | null | undefined,
   b: TableResponse | null | undefined,
