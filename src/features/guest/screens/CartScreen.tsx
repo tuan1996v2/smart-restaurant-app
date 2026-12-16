@@ -208,6 +208,7 @@ const CartScreen: React.FC<Props> = ({ route }) => {
         </AppText>
         <View style={styles.qtyControl}>
           <AppPress
+            disableAnimation
             onPress={() => updateQuantity(entry.menuItem.id, -1)}
             style={[styles.qtyButton, isTablet && styles.qtyButtonTablet]}>
             <AppText variant="h2" color="primary">
@@ -218,6 +219,7 @@ const CartScreen: React.FC<Props> = ({ route }) => {
             {entry.quantity}
           </AppText>
           <AppPress
+            disableAnimation
             onPress={() => updateQuantity(entry.menuItem.id, 1)}
             style={[styles.qtyButton, isTablet && styles.qtyButtonTablet]}>
             <AppText variant="h2" color="primary">

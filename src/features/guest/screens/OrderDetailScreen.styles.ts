@@ -47,7 +47,7 @@ export const createOrderDetailStyles = (theme: AppTheme) =>
       paddingBottom: ScreenLayout.paddingBottom,
     },
     landscapeRightPanel: {
-      width: 268,
+      width: ms(230),
       flexGrow: 0,
       flexShrink: 0,
       backgroundColor: theme.card,
@@ -97,7 +97,7 @@ export const createOrderDetailStyles = (theme: AppTheme) =>
     },
     itemsSearchLandscapeWrap: {
       flex: 1,
-      minWidth: 180,
+      minWidth: ms(154),
     },
     itemsFilterChipsWrap: {
       flexShrink: 0,
@@ -174,7 +174,7 @@ export const createOrderDetailStyles = (theme: AppTheme) =>
     itemCard: {
       flexDirection: 'row',
       alignItems: 'center',
-      height: 94,
+      height: ms(82),
       backgroundColor: theme.card,
       borderRadius: Radius.md,
       paddingHorizontal: ms(10),
@@ -185,7 +185,7 @@ export const createOrderDetailStyles = (theme: AppTheme) =>
       ...Shadows.sm,
     },
     itemCardTablet: {
-      height: 108,
+      height: ms(94),
     },
     itemCardReady: {
       borderColor: theme.primary,
@@ -196,15 +196,15 @@ export const createOrderDetailStyles = (theme: AppTheme) =>
       opacity: 0.78,
     },
     itemThumb: {
-      width: 66,
-      height: 66,
+      width: ms(56),
+      height: ms(56),
       borderRadius: Radius.md,
       backgroundColor: theme.inputBg,
       flexShrink: 0,
     },
     itemThumbTablet: {
-      width: 76,
-      height: 76,
+      width: ms(64),
+      height: ms(64),
     },
     itemContent: {
       flex: 1,

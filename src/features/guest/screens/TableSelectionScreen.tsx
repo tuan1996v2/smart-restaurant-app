@@ -1,7 +1,7 @@
-import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
-import { useIsFocused } from '@react-navigation/native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import AppScreen from '@/components/ui/appScreen/AppScreen';
 import AppHeader from '@/components/ui/appHeader/AppHeader';
@@ -10,11 +10,10 @@ import AppPress from '@/components/ui/appPress/AppPress';
 import AppButton from '@/components/ui/appButton/AppButton';
 import AppTag from '@/components/ui/appTag/AppTag';
 import AppInputSearch from '@/components/ui/appTextInput/AppInputSearch';
-import AppTextInput from '@/components/ui/appTextInput/AppTextInput';
-import AppBottomSheet from '@/components/ui/bottomSheet/AppBottomSheet';
 import EmptyState from '@/components/ui/emptyState/EmptyState';
+import TableCard from '../components/tables/TableCard';
+import CreateTableSheet from '../components/tables/CreateTableSheet';
 import { toast } from '@/components/ui/alert/useAlertStore';
-import { GlobalLoading } from '@/store/useLoadingStore';
 import { useStyles } from '@/theme/useStyles';
 import { useResponsive } from '@/theme/Responsive';
 import { useThemeStore } from '@/store/useThemeStore';
@@ -23,11 +22,21 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { normalizeApiError } from '@/api/apiClient';
 import type { FloorResponse, TableResponse, TableStatus } from '@/api/types';
 import NavigationService from '@/navigation/NavigationService';
+import useRenderLog from '@/hooks/useRenderLog';
 import { guestApi } from '../api/guestApi';
 import { useGuestOrderStore } from '../store/useGuestOrderStore';
+import { isSameFloorsList, isSameTablesList } from '../utils/snapshotEquality';
 import { createTableSelectionStyles } from './TableSelectionScreen.styles';
 
+let cachedFloors: FloorResponse[] = [];
+let cachedDefaultTables: {
+  content: TableResponse[];
+  page: number;
+  last: boolean;
+} | null = null;
+
 const ALL_AREA_KEY = '__ALL__';
+const FLASHLIST_STABLE_CONFIG = { disabled: true } as const;
 
 const STATUS_OPTIONS = [
   { labelKey: 'guest.filter_all', value: undefined, tone: 'primary' as const },
@@ -39,102 +48,9 @@ const STATUS_OPTIONS = [
 
 const PAGE_SIZE = 20;
 
-interface TableCardProps {
-  table: TableResponse;
-  isBoundHere: boolean;
-  isTablet: boolean;
-  onSelect: (table: TableResponse) => void;
-  styles: ReturnType<typeof createTableSelectionStyles>;
-}
-
-const TableCard = memo<TableCardProps>(({ table, isBoundHere, isTablet, onSelect, styles }) => {
-  const { t } = useTranslation();
-  const tone =
-    table.status === 'AVAILABLE'
-      ? 'success'
-      : table.status === 'OCCUPIED'
-      ? 'warning'
-      : table.status === 'LOCKED'
-      ? 'error'
-      : 'neutral';
-
-  return (
-    <View style={styles.cardWrapper}>
-      <AppPress
-        disableAnimation
-        onPress={() => onSelect(table)}
-        style={[
-          styles.tableCard,
-          table.status === 'AVAILABLE' && styles.tableCardAvailable,
-          table.status === 'OCCUPIED' && styles.tableCardOccupied,
-          table.status === 'LOCKED' && styles.tableCardLocked,
-          isBoundHere && styles.tableCardSelected,
-        ]}>
-        <View style={styles.cardHeader}>
-          <View style={styles.codePill}>
-            <AppText
-              variant="caption"
-              color="primary"
-              weight="bold"
-              numberOfLines={1}
-              style={styles.codeText}>
-              {table.code}
-            </AppText>
-          </View>
-          <AppTag label={table.statusLabel} tone={tone} variant="soft" size="sm" />
-        </View>
-
-        <View style={styles.cardBody}>
-          <AppText variant={isTablet ? 'h3' : 'subtitle'} weight="bold" numberOfLines={2}>
-            {table.name}
-          </AppText>
-          {table.paymentRequested || isBoundHere ? (
-            <View style={styles.badgeRow}>
-              {table.paymentRequested ? (
-                <AppTag
-                  label={t('table_detail.payment_badge')}
-                  tone="error"
-                  variant="soft"
-                  size="sm"
-                />
-              ) : null}
-              {isBoundHere ? (
-                <AppTag
-                  label={t('table_detail.bound_here_badge')}
-                  tone="primary"
-                  variant="soft"
-                  size="sm"
-                />
-              ) : null}
-            </View>
-          ) : null}
-          {table.deviceBound ? (
-            <AppText variant="caption" color="secondary" numberOfLines={1}>
-              {t('table_detail.device_compact_prefix', {
-                name: table.boundDeviceName || t('table_detail.device_bound_badge'),
-              })}
-            </AppText>
-          ) : null}
-        </View>
-
-        <View style={styles.cardMeta}>
-          <AppText variant="caption" color="secondary" numberOfLines={1} style={styles.areaText}>
-            {table.area}
-          </AppText>
-          <View style={styles.capacityPill}>
-            <AppText variant="caption" color="primary" weight="bold">
-              {t('table_detail.seats_count', { count: table.capacity })}
-            </AppText>
-          </View>
-        </View>
-      </AppPress>
-    </View>
-  );
-});
-
 const TableSelectionScreen: React.FC = () => {
   const { t } = useTranslation();
-  const isFocused = useIsFocused();
+  const hasLoadedRef = useRef(Boolean(cachedDefaultTables));
   const styles = useStyles(createTableSelectionStyles);
   const mode = useThemeStore(state => state.mode);
   const theme = ThemeTokens[mode];
@@ -148,41 +64,29 @@ const TableSelectionScreen: React.FC = () => {
   const isManagerOrAdmin = userRole === 'ADMIN' || userRole === 'MANAGER';
   const canBindIpad = userRole === 'ADMIN' || userRole === 'MANAGER' || userRole === 'WAITER';
 
-  const [floors, setFloors] = useState<FloorResponse[]>([]);
-  const [tables, setTables] = useState<TableResponse[]>([]);
+  const [floors, setFloors] = useState<FloorResponse[]>(() => cachedFloors);
+  const [tables, setTables] = useState<TableResponse[]>(() => cachedDefaultTables?.content ?? []);
   const [keyword, setKeyword] = useState('');
   const [selectedArea, setSelectedArea] = useState<string>(ALL_AREA_KEY);
   const [selectedStatus, setSelectedStatus] = useState<TableStatus | undefined>(undefined);
-  const [page, setPage] = useState(0);
-  const [isLast, setIsLast] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [page, setPage] = useState(() => cachedDefaultTables?.page ?? 0);
+  const [isLast, setIsLast] = useState(() => cachedDefaultTables?.last ?? false);
+  const [isLoading, setIsLoading] = useState(() => !cachedDefaultTables);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-
-  // Create Table Sheet (ADMIN / MANAGER)
   const [showCreateSheet, setShowCreateSheet] = useState(false);
-  const [newCode, setNewCode] = useState('');
-  const [newName, setNewName] = useState('');
-  const [newArea, setNewArea] = useState('');
-  const [newCapacity, setNewCapacity] = useState('4');
+
+  useRenderLog('TableSelectionScreen');
 
   const areaOptions = useMemo(() => {
     const names = floors.map(floor => floor.name);
     return [ALL_AREA_KEY, ...names];
   }, [floors]);
 
-  const fetchFloors = useCallback(async () => {
-    if (!isAuthenticated) return;
-    try {
-      const data = await guestApi.getFloors();
-      setFloors(data);
-    } catch {
-      // Non-blocking: floor list still keeps "All"
-    }
-  }, [isAuthenticated]);
+  const isDefaultFilter = !keyword.trim() && selectedArea === ALL_AREA_KEY && !selectedStatus;
 
-  const fetchTables = useCallback(
-    async (nextPage: number, modeType: 'initial' | 'refresh' | 'more') => {
+  const fetchScreenData = useCallback(
+    async (nextPage: number, modeType: 'initial' | 'refresh' | 'more' | 'silent') => {
       if (!isAuthenticated) {
         setIsLoading(false);
         return;
@@ -192,16 +96,41 @@ const TableSelectionScreen: React.FC = () => {
       if (modeType === 'more') setIsLoadingMore(true);
 
       try {
-        const result = await guestApi.searchTables({
-          keyword: keyword.trim() || undefined,
-          area: selectedArea === ALL_AREA_KEY ? undefined : selectedArea,
-          status: selectedStatus,
-          page: nextPage,
-          size: PAGE_SIZE,
-        });
-        setTables(prev => (nextPage === 0 ? result.content : [...prev, ...result.content]));
-        setPage(result.page);
-        setIsLast(result.last);
+        const shouldFetchFloors = nextPage === 0;
+        const [floorList, tableResult] = await Promise.all([
+          shouldFetchFloors ? guestApi.getFloors().catch(() => null) : Promise.resolve(null),
+          guestApi.searchTables({
+            keyword: keyword.trim() || undefined,
+            area: selectedArea === ALL_AREA_KEY ? undefined : selectedArea,
+            status: selectedStatus,
+            page: nextPage,
+            size: PAGE_SIZE,
+          }),
+        ]);
+
+        if (floorList) {
+          cachedFloors = floorList;
+          setFloors(prev => (isSameFloorsList(prev, floorList) ? prev : floorList));
+        }
+
+        if (nextPage === 0 && isDefaultFilter) {
+          cachedDefaultTables = {
+            content: tableResult.content,
+            page: tableResult.page,
+            last: tableResult.last,
+          };
+        }
+
+        if (nextPage === 0) {
+          setTables(prev =>
+            isSameTablesList(prev, tableResult.content) ? prev : tableResult.content,
+          );
+        } else {
+          setTables(prev => [...prev, ...tableResult.content]);
+        }
+        setPage(tableResult.page);
+        setIsLast(tableResult.last);
+        hasLoadedRef.current = true;
       } catch (error) {
         toast.error(normalizeApiError(error).message);
       } finally {
@@ -210,61 +139,30 @@ const TableSelectionScreen: React.FC = () => {
         setIsLoadingMore(false);
       }
     },
-    [isAuthenticated, keyword, selectedArea, selectedStatus],
+    [isAuthenticated, isDefaultFilter, keyword, selectedArea, selectedStatus],
   );
 
-  useEffect(() => {
-    if (isFocused) {
-      fetchFloors();
-      fetchTables(0, 'initial');
-    }
-  }, [fetchFloors, fetchTables, isFocused]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchScreenData(0, hasLoadedRef.current ? 'silent' : 'initial');
+    }, [fetchScreenData]),
+  );
 
   const handleRefresh = useCallback(() => {
-    fetchFloors();
-    fetchTables(0, 'refresh');
-  }, [fetchFloors, fetchTables]);
+    fetchScreenData(0, 'refresh');
+  }, [fetchScreenData]);
 
   const handleLoadMore = useCallback(() => {
     if (isLoading || isRefreshing || isLoadingMore || isLast) return;
-    fetchTables(page + 1, 'more');
-  }, [fetchTables, isLast, isLoading, isLoadingMore, isRefreshing, page]);
+    fetchScreenData(page + 1, 'more');
+  }, [fetchScreenData, isLast, isLoading, isLoadingMore, isRefreshing, page]);
 
   const handleOpenTableDetail = useCallback((table: TableResponse) => {
     NavigationService.navigate('TableDetailScreen', { tableId: table.id });
   }, []);
 
-  const handleOpenCreateSheet = useCallback(() => {
-    setNewCode('');
-    setNewName('');
-    setNewArea(floors[0]?.name ?? 'Tầng 1');
-    setNewCapacity('4');
-    setShowCreateSheet(true);
-  }, [floors]);
-
-  const handleCreateTable = useCallback(async () => {
-    const code = newCode.trim().toUpperCase();
-    const name = newName.trim();
-    const area = newArea.trim();
-    const capacity = Number.parseInt(newCapacity.trim(), 10);
-
-    if (!code || !name || !area || !Number.isFinite(capacity) || capacity < 1) {
-      toast.warning(t('table_detail.table_form_invalid'));
-      return;
-    }
-
-    GlobalLoading.show(t('table_detail.creating_table'));
-    try {
-      await guestApi.createTable({ code, name, area, capacity });
-      toast.success(t('table_detail.created_table_success'));
-      setShowCreateSheet(false);
-      handleRefresh();
-    } catch (error) {
-      toast.error(normalizeApiError(error).message);
-    } finally {
-      GlobalLoading.hide();
-    }
-  }, [handleRefresh, newArea, newCapacity, newCode, newName, t]);
+  const handleOpenCreateSheet = useCallback(() => setShowCreateSheet(true), []);
+  const handleCloseCreateSheet = useCallback(() => setShowCreateSheet(false), []);
 
   const renderItem = useCallback(
     ({ item }: { item: TableResponse }) => (
@@ -279,6 +177,8 @@ const TableSelectionScreen: React.FC = () => {
     [boundTableId, handleOpenTableDetail, isTablet, styles],
   );
 
+  const getItemType = useCallback(() => 'table', []);
+
   const keyExtractor = useCallback((item: TableResponse) => String(item.id), []);
 
   const tableListNode = (
@@ -288,6 +188,8 @@ const TableSelectionScreen: React.FC = () => {
       key={`tables-${numColumns}-${isTabletLandscape ? 'land' : 'port'}`}
       keyExtractor={keyExtractor}
       renderItem={renderItem}
+      getItemType={getItemType}
+      maintainVisibleContentPosition={FLASHLIST_STABLE_CONFIG}
       drawDistance={600}
       scrollEventThrottle={8}
       contentContainerStyle={isTabletLandscape ? styles.landscapeListContent : styles.listContent}
@@ -394,6 +296,7 @@ const TableSelectionScreen: React.FC = () => {
                     return (
                       <AppPress
                         key={area}
+                        disableAnimation
                         onPress={() => setSelectedArea(area)}
                         style={[styles.sidebarButton, active && styles.sidebarButtonActive]}>
                         <AppText
@@ -424,6 +327,7 @@ const TableSelectionScreen: React.FC = () => {
                     return (
                       <AppPress
                         key={option.labelKey}
+                        disableAnimation
                         onPress={() => setSelectedStatus(option.value)}
                         style={[styles.sidebarButton, active && styles.sidebarButtonActive]}>
                         <AppText
@@ -444,25 +348,11 @@ const TableSelectionScreen: React.FC = () => {
         ) : (
           <>
             <View style={styles.filterSection}>
-              <View style={styles.searchRow}>
-                <View style={styles.searchInputWrap}>
-                  <AppInputSearch
-                    value={keyword}
-                    onChangeText={setKeyword}
-                    placeholder={t('guest.search_table_placeholder')}
-                  />
-                </View>
-                <AppTag
-                  label={t('guest.table_available')}
-                  tone="success"
-                  variant="soft"
-                  size={isTablet ? 'lg' : 'md'}
-                  selected={selectedStatus === 'AVAILABLE'}
-                  onPress={() =>
-                    setSelectedStatus(prev => (prev === 'AVAILABLE' ? undefined : 'AVAILABLE'))
-                  }
-                />
-              </View>
+              <AppInputSearch
+                value={keyword}
+                onChangeText={setKeyword}
+                placeholder={t('guest.search_table_placeholder')}
+              />
 
               <ScrollView
                 horizontal
@@ -512,96 +402,14 @@ const TableSelectionScreen: React.FC = () => {
           </>
         )}
 
-        <AppBottomSheet
+        <CreateTableSheet
           visible={showCreateSheet}
-          onClose={() => setShowCreateSheet(false)}
-          title={t('table_detail.add_table_title')}
-          snapPoints={[isTabletLandscape ? 0.86 : 0.72]}>
-          <View style={styles.sheetContent}>
-            <View style={styles.sheetDualRow}>
-              <AppTextInput
-                label={t('table_detail.table_code_label')}
-                value={newCode}
-                onChangeText={setNewCode}
-                placeholder="101, 201, V01..."
-                autoCapitalize="characters"
-                containerStyle={styles.sheetCodeCol}
-              />
-              <AppTextInput
-                label={t('table_detail.capacity_label')}
-                value={newCapacity}
-                onChangeText={setNewCapacity}
-                keyboardType="number-pad"
-                placeholder="4"
-                containerStyle={styles.sheetCapacityCol}
-              />
-            </View>
-
-            {isTabletLandscape ? (
-              <View style={styles.sheetDualRow}>
-                <AppTextInput
-                  label={t('table_detail.table_name_label')}
-                  value={newName}
-                  onChangeText={setNewName}
-                  placeholder="Bàn 05 - Tầng 1"
-                  containerStyle={styles.sheetEqualCol}
-                />
-                <AppTextInput
-                  label={t('table_detail.area_input_label')}
-                  value={newArea}
-                  onChangeText={setNewArea}
-                  placeholder="Tầng 1"
-                  containerStyle={styles.sheetEqualCol}
-                />
-              </View>
-            ) : (
-              <>
-                <AppTextInput
-                  label={t('table_detail.table_name_label')}
-                  value={newName}
-                  onChangeText={setNewName}
-                  placeholder="Bàn 05 - Tầng 1"
-                  containerStyle={styles.sheetInputCompact}
-                />
-                <AppTextInput
-                  label={t('table_detail.area_input_label')}
-                  value={newArea}
-                  onChangeText={setNewArea}
-                  placeholder="Tầng 1"
-                  containerStyle={styles.sheetInputCompact}
-                />
-              </>
-            )}
-
-            <View>
-              <AppText variant="label" color="secondary" style={styles.sheetSectionLabel}>
-                {t('guest.area_filter_label')}
-              </AppText>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.horizontalChipRow}>
-                {floors.map(floor => (
-                  <AppTag
-                    key={floor.id}
-                    label={floor.name}
-                    size="sm"
-                    variant="soft"
-                    tone="primary"
-                    selected={newArea === floor.name}
-                    onPress={() => setNewArea(floor.name)}
-                  />
-                ))}
-              </ScrollView>
-            </View>
-
-            <AppButton
-              title={t('table_detail.add_table_cta')}
-              size="lg"
-              onPress={handleCreateTable}
-            />
-          </View>
-        </AppBottomSheet>
+          floors={floors}
+          isTabletLandscape={isTabletLandscape}
+          onClose={handleCloseCreateSheet}
+          onCreated={handleRefresh}
+          styles={styles}
+        />
       </View>
     </AppScreen>
   );

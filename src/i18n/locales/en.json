@@ -255,6 +255,8 @@
     "revoking_device": "Revoking device...",
     "revoked_device_success": "Revoked device from table.",
     "device_compact_prefix": "iPad: {{name}}",
+    "device_here_suffix": "iPad: {{name}} (This device)",
+    "unbound_compact": "No iPad bound",
     "table_count_showing": "Showing {{count}} tables",
     "quick_actions_title": "Service Actions",
     "status_change_hint": "Tap to switch table status",

@@ -23,7 +23,7 @@ export const createTableDetailStyles = (theme: AppTheme) =>
       gap: ScreenLayout.rowGap,
     },
     landscapeLeftPanel: {
-      width: 392,
+      width: ms(336),
       flexGrow: 0,
       flexShrink: 0,
     },
@@ -209,14 +209,6 @@ export const createTableDetailStyles = (theme: AppTheme) =>
       minWidth: 0,
       gap: vs(2),
     },
-    paymentBanner: {
-      backgroundColor: `${theme.warning}18`,
-      borderColor: `${theme.warning}60`,
-      borderWidth: 1,
-      borderRadius: Radius.lg,
-      padding: ms(12),
-      gap: vs(2),
-    },
     lockedBanner: {
       backgroundColor: `${theme.error}14`,
       borderColor: `${theme.error}50`,
@@ -278,8 +270,8 @@ export const createTableDetailStyles = (theme: AppTheme) =>
       gap: s(10),
     },
     itemThumb: {
-      width: 54,
-      height: 54,
+      width: ms(48),
+      height: ms(48),
       borderRadius: Radius.md,
       backgroundColor: theme.inputBg,
       flexShrink: 0,

@@ -1,8 +1,7 @@
-import React, { memo, useEffect, useState } from 'react';
+import React, { memo, useCallback, useState } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import AppImage from '@/components/ui/appImage/AppImage';
 import AppText from '@/components/ui/appText/AppText';
-import { useThemeStore } from '@/store/useThemeStore';
 import { useStyles } from '@/theme/useStyles';
 import { createDishThumbnailStyles } from './DishThumbnail.styles';
 
@@ -20,14 +19,15 @@ const DishThumbnail: React.FC<DishThumbnailProps> = ({
   style,
 }) => {
   const styles = useStyles(createDishThumbnailStyles);
-  useThemeStore(state => state.mode);
-  const [hasError, setHasError] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
-  useEffect(() => {
-    setHasError(false);
+  const handleError = useCallback(() => {
+    if (imageUrl) {
+      setFailedUrl(imageUrl);
+    }
   }, [imageUrl]);
 
-  if (!imageUrl || hasError) {
+  if (!imageUrl || failedUrl === imageUrl) {
     return (
       <View style={[styles.placeholder, style]}>
         <AppText variant={compact ? 'caption' : 'label'} color="secondary" numberOfLines={1}>
@@ -41,9 +41,11 @@ const DishThumbnail: React.FC<DishThumbnailProps> = ({
     <AppImage
       source={imageUrl}
       showSkeleton={false}
+      animationDuration={0}
+      decodeFormat="rgb"
       contentFit="cover"
       recyclingKey={imageUrl}
-      onError={() => setHasError(true)}
+      onError={handleError}
       style={[styles.image, style]}
     />
   );

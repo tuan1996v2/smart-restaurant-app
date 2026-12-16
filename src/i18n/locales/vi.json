@@ -255,6 +255,8 @@
     "revoking_device": "Đang thu hồi thiết bị...",
     "revoked_device_success": "Đã thu hồi thiết bị khỏi bàn.",
     "device_compact_prefix": "iPad: {{name}}",
+    "device_here_suffix": "iPad: {{name}} (Máy này)",
+    "unbound_compact": "Chưa gắn iPad",
     "table_count_showing": "Hiển thị {{count}} bàn",
     "quick_actions_title": "Thao tác phục vụ",
     "status_change_hint": "Chạm để đổi trạng thái bàn",

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { MenuItemResponse, TableDeviceBindingResponse, TableResponse } from '@/api/types';
 import { mmkvStorage, STORAGE_KEYS } from '@/storage/mmkv';
+import { isSameTableSnapshot } from '../utils/snapshotEquality';
 
 export interface CartItem {
   menuItem: MenuItemResponse;
@@ -135,11 +136,20 @@ export const useGuestOrderStore = create<GuestOrderState>()(
         }),
 
       syncBoundTable: table =>
-        set(state => ({
-          boundTable: table,
-          activeOrderId:
-            table.activeOrderId !== undefined ? table.activeOrderId : state.activeOrderId,
-        })),
+        set(state => {
+          const nextActiveOrderId =
+            table.activeOrderId !== undefined ? table.activeOrderId : state.activeOrderId;
+          if (
+            isSameTableSnapshot(state.boundTable, table) &&
+            state.activeOrderId === nextActiveOrderId
+          ) {
+            return state;
+          }
+          return {
+            boundTable: table,
+            activeOrderId: nextActiveOrderId,
+          };
+        }),
 
       setActiveOrderId: orderId => set({ activeOrderId: orderId }),
 

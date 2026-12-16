@@ -1,8 +1,7 @@
-import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
-import type { StaticScreenProps } from '@react-navigation/native';
-import { useIsFocused } from '@react-navigation/native';
+import { useFocusEffect, type StaticScreenProps } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import AppScreen from '@/components/ui/appScreen/AppScreen';
 import AppHeader from '@/components/ui/appHeader/AppHeader';
@@ -10,29 +9,29 @@ import AppPress from '@/components/ui/appPress/AppPress';
 import AppText from '@/components/ui/appText/AppText';
 import AppButton from '@/components/ui/appButton/AppButton';
 import AppTag from '@/components/ui/appTag/AppTag';
-import AppInputSearch from '@/components/ui/appTextInput/AppInputSearch';
 import EmptyState from '@/components/ui/emptyState/EmptyState';
+import OrderDetailItemCard from '../components/order/OrderDetailItemCard';
+import OrderSummaryCard from '../components/order/OrderSummaryCard';
+import OrderFilterHeader, { type OrderItemFilter } from '../components/order/OrderFilterHeader';
 import { toast } from '@/components/ui/alert/useAlertStore';
 import { GlobalLoading } from '@/store/useLoadingStore';
 import { useStyles } from '@/theme/useStyles';
 import { useResponsive } from '@/theme/Responsive';
 import { useThemeStore } from '@/store/useThemeStore';
 import { ThemeTokens } from '@/theme/Colors';
-import { formatCurrency, formatDate } from '@/utils/formatters';
 import { normalizeApiError } from '@/api/apiClient';
 import type { KitchenItemStatus, OrderItemResponse, OrderResponse } from '@/api/types';
 import NavigationService from '@/navigation/NavigationService';
+import useRenderLog from '@/hooks/useRenderLog';
 import { guestApi } from '../api/guestApi';
 import { useGuestOrderStore } from '../store/useGuestOrderStore';
-import DishThumbnail from '../components/DishThumbnail';
+import { isSameOrderSnapshot } from '../utils/snapshotEquality';
 import { createOrderDetailStyles } from './OrderDetailScreen.styles';
 
 type Props = StaticScreenProps<{
   orderId: number;
   staffMode?: boolean;
 }>;
-
-type OrderItemFilter = 'ALL' | 'UNSERVED' | 'SERVED';
 
 const FLASHLIST_STABLE_CONFIG = { disabled: true } as const;
 
@@ -43,108 +42,9 @@ const KITCHEN_PROGRESS_PRIORITY: Record<KitchenItemStatus, number> = {
   SERVED: 3,
 };
 
-const getKitchenTone = (status?: KitchenItemStatus) => {
-  switch (status) {
-    case 'SERVED':
-      return 'success' as const;
-    case 'READY':
-      return 'primary' as const;
-    case 'COOKING':
-      return 'warning' as const;
-    default:
-      return 'neutral' as const;
-  }
-};
-
-interface OrderDetailItemCardProps {
-  item: OrderItemResponse;
-  index: number;
-  isLandscapeGrid: boolean;
-  isTablet: boolean;
-  notePrefix: (note: string) => string;
-  styles: ReturnType<typeof createOrderDetailStyles>;
-}
-
-const OrderDetailItemCard = memo<OrderDetailItemCardProps>(
-  ({ item, index, isLandscapeGrid, isTablet, notePrefix, styles }) => {
-    const status = item.kitchenStatus ?? 'PENDING';
-    const wrapperStyle = isLandscapeGrid
-      ? index % 2 === 0
-        ? styles.itemColLeft
-        : styles.itemColRight
-      : styles.itemRowWrapper;
-
-    return (
-      <View style={wrapperStyle}>
-        <View
-          style={[
-            styles.itemCard,
-            isTablet && styles.itemCardTablet,
-            status === 'READY' && styles.itemCardReady,
-            status === 'SERVED' && styles.itemCardServed,
-          ]}>
-          <DishThumbnail
-            imageUrl={item.imageUrl}
-            fallbackLabel={item.itemName}
-            compact
-            style={isTablet ? [styles.itemThumb, styles.itemThumbTablet] : styles.itemThumb}
-          />
-          <View style={styles.itemContent}>
-            <View style={styles.itemTopGroup}>
-              <AppText
-                variant={isTablet ? 'subtitle' : 'body'}
-                weight="bold"
-                numberOfLines={2}
-                style={styles.itemNameText}>
-                <AppText variant={isTablet ? 'subtitle' : 'body'} weight="bold" color="primary">
-                  {item.quantity}x{' '}
-                </AppText>
-                {item.itemName}
-              </AppText>
-              {item.note ? (
-                <AppText variant="caption" color="warning" numberOfLines={1}>
-                  {notePrefix(item.note)}
-                </AppText>
-              ) : null}
-            </View>
-
-            <View style={styles.itemBottomRow}>
-              <View style={styles.itemPriceRow}>
-                <AppText
-                  variant={isTablet ? 'subtitle' : 'body'}
-                  weight="bold"
-                  color="primary"
-                  numberOfLines={1}>
-                  {formatCurrency(item.lineTotal)}
-                </AppText>
-                {item.quantity > 1 ? (
-                  <AppText variant="caption" color="secondary" numberOfLines={1}>
-                    ({formatCurrency(item.unitPrice)})
-                  </AppText>
-                ) : null}
-              </View>
-              {item.kitchenStatusLabel ? (
-                <View style={styles.itemStatusWrap}>
-                  <AppTag
-                    label={item.kitchenStatusLabel}
-                    tone={getKitchenTone(status)}
-                    variant="soft"
-                    size="sm"
-                  />
-                </View>
-              ) : null}
-            </View>
-          </View>
-        </View>
-      </View>
-    );
-  },
-);
-
 const OrderDetailScreen: React.FC<Props> = ({ route }) => {
   const { orderId, staffMode = false } = route.params;
   const { t } = useTranslation();
-  const isFocused = useIsFocused();
   const styles = useStyles(createOrderDetailStyles);
   const mode = useThemeStore(state => state.mode);
   const theme = ThemeTokens[mode];
@@ -161,17 +61,21 @@ const OrderDetailScreen: React.FC<Props> = ({ route }) => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [itemFilter, setItemFilter] = useState<OrderItemFilter>('ALL');
   const [itemKeyword, setItemKeyword] = useState('');
+  const hasLoadedRef = useRef(false);
+
+  useRenderLog('OrderDetailScreen');
 
   const loadOrder = useCallback(
-    async (refresh = false) => {
-      if (refresh) {
+    async (fetchMode: 'initial' | 'refresh' | 'silent' = 'initial') => {
+      if (fetchMode === 'refresh') {
         setIsRefreshing(true);
-      } else {
+      } else if (fetchMode === 'initial') {
         setIsLoading(true);
       }
       try {
         const data = await guestApi.getOrderDetail(orderId);
-        setOrder(data);
+        hasLoadedRef.current = true;
+        setOrder(prev => (isSameOrderSnapshot(prev, data) ? prev : data));
         if (data.status !== 'OPEN') {
           if (staffMode) {
             clearStaffOrder();
@@ -189,11 +93,11 @@ const OrderDetailScreen: React.FC<Props> = ({ route }) => {
     [boundTableId, clearActiveOrder, clearStaffOrder, orderId, staffMode],
   );
 
-  useEffect(() => {
-    if (isFocused) {
-      loadOrder(false);
-    }
-  }, [isFocused, loadOrder]);
+  useFocusEffect(
+    useCallback(() => {
+      loadOrder(hasLoadedRef.current ? 'silent' : 'initial');
+    }, [loadOrder]),
+  );
 
   const itemProgress = useMemo(() => {
     const items = order?.items ?? [];
@@ -294,135 +198,6 @@ const OrderDetailScreen: React.FC<Props> = ({ route }) => {
     );
   }, [boundTable, order, staffMode, statusTone, styles]);
 
-  const summaryCardNode = order ? (
-    <View style={isTabletLandscape ? styles.summaryEmbedded : styles.summaryCard}>
-      <View style={styles.summaryMetaBlock}>
-        <View style={styles.rowBetween}>
-          <AppText variant={isTablet ? 'subtitle' : 'body'} weight="bold" numberOfLines={1}>
-            {order.orderCode}
-          </AppText>
-          {order.status !== 'OPEN' ? (
-            <AppTag label={order.statusLabel} tone={statusTone} variant="soft" size="sm" />
-          ) : null}
-        </View>
-        {order.createdAt ? (
-          <AppText variant="caption" color="secondary">
-            {formatDate(order.createdAt, 'DD/MM/YYYY HH:mm')}
-          </AppText>
-        ) : null}
-      </View>
-
-      {order.paymentRequested && order.status === 'OPEN' ? (
-        <View style={styles.paymentRequestedBanner}>
-          <AppText variant="caption" weight="bold" color="warning">
-            {t('guest.payment_requested_banner_title')}
-          </AppText>
-          <AppText variant="caption" color="secondary">
-            {t('guest.payment_requested_banner_desc')}
-          </AppText>
-        </View>
-      ) : null}
-
-      <View style={styles.summaryTotalBox}>
-        <AppText variant="bodySm" weight="semibold" color="secondary">
-          {t('guest.total_amount')}
-        </AppText>
-        <AppText variant={isTablet ? 'h2' : 'h3'} weight="bold" color="primary" numberOfLines={1}>
-          {formatCurrency(order.totalAmount)}
-        </AppText>
-      </View>
-    </View>
-  ) : null;
-
-  const isSegmentedExpanded = !(isTabletLandscape && Boolean(order && order.items.length >= 6));
-
-  const filterChipsRow = order ? (
-    <View style={styles.filterSegmentedBar}>
-      {(
-        [
-          {
-            key: 'ALL',
-            label: t('table_detail.items_filter_all', { count: itemProgress.totalEntries }),
-            activeColor: 'primary',
-          },
-          {
-            key: 'UNSERVED',
-            label: t('table_detail.items_filter_unserved', { count: itemProgress.unservedCount }),
-            activeColor: 'warning',
-          },
-          {
-            key: 'SERVED',
-            label: t('table_detail.items_filter_served', { count: itemProgress.servedCount }),
-            activeColor: 'success',
-          },
-        ] as const
-      ).map(tab => {
-        const selected = itemFilter === tab.key;
-        return (
-          <AppPress
-            key={tab.key}
-            onPress={() => setItemFilter(tab.key)}
-            style={[
-              styles.filterSegmentBtn,
-              isSegmentedExpanded && styles.filterSegmentBtnFlex,
-              selected && styles.filterSegmentBtnActive,
-            ]}>
-            <AppText
-              variant="caption"
-              weight={selected ? 'bold' : 'semibold'}
-              color={selected ? tab.activeColor : 'secondary'}
-              numberOfLines={1}>
-              {tab.label}
-            </AppText>
-          </AppPress>
-        );
-      })}
-    </View>
-  ) : null;
-
-  const itemsHeaderControls = order ? (
-    <View style={styles.itemsHeaderCard}>
-      <View style={styles.rowBetween}>
-        <AppText variant={isTablet ? 'h3' : 'subtitle'} weight="bold">
-          {t('guest.ordered_items_title', { count: order.items.length })}
-        </AppText>
-        <AppTag
-          label={t('table_detail.served_summary', {
-            served: itemProgress.served,
-            total: itemProgress.total,
-          })}
-          tone={itemProgress.served === itemProgress.total ? 'success' : 'warning'}
-          variant="soft"
-          size="sm"
-        />
-      </View>
-
-      {isTabletLandscape && order.items.length >= 6 ? (
-        <View style={styles.itemsFilterRowLandscape}>
-          <View style={styles.itemsSearchLandscapeWrap}>
-            <AppInputSearch
-              value={itemKeyword}
-              onChangeText={setItemKeyword}
-              placeholder={t('table_detail.search_ordered_placeholder')}
-            />
-          </View>
-          <View style={styles.itemsFilterChipsWrap}>{filterChipsRow}</View>
-        </View>
-      ) : (
-        <>
-          {order.items.length >= 6 ? (
-            <AppInputSearch
-              value={itemKeyword}
-              onChangeText={setItemKeyword}
-              placeholder={t('table_detail.search_ordered_placeholder')}
-            />
-          ) : null}
-          {order.items.length > 0 ? filterChipsRow : null}
-        </>
-      )}
-    </View>
-  ) : null;
-
   const renderItem = useCallback(
     ({ item, index }: { item: OrderItemResponse; index: number }) => (
       <OrderDetailItemCard
@@ -435,6 +210,11 @@ const OrderDetailScreen: React.FC<Props> = ({ route }) => {
       />
     ),
     [formatNoteLabel, isTablet, numColumns, styles],
+  );
+
+  const getItemType = useCallback(
+    (item: OrderItemResponse) => (item.note ? 'with_note' : 'plain'),
+    [],
   );
 
   const keyExtractor = useCallback((item: OrderItemResponse) => String(item.id), []);
@@ -450,6 +230,24 @@ const OrderDetailScreen: React.FC<Props> = ({ route }) => {
       }}
     />
   );
+
+  const filterHeaderNode = order ? (
+    <OrderFilterHeader
+      totalItemsCount={order.items.length}
+      servedQty={itemProgress.served}
+      totalQty={itemProgress.total}
+      totalEntries={itemProgress.totalEntries}
+      unservedCount={itemProgress.unservedCount}
+      servedCount={itemProgress.servedCount}
+      itemFilter={itemFilter}
+      itemKeyword={itemKeyword}
+      isTablet={isTablet}
+      isTabletLandscape={isTabletLandscape}
+      onChangeFilter={setItemFilter}
+      onChangeKeyword={setItemKeyword}
+      styles={styles}
+    />
+  ) : null;
 
   return (
     <AppScreen edges={['bottom']} backgroundColor={theme.background}>
@@ -469,18 +267,19 @@ const OrderDetailScreen: React.FC<Props> = ({ route }) => {
             title={t('guest.order_not_found')}
             description={t('guest.order_not_found_desc')}
             actionLabel={t('guest.reload')}
-            onAction={() => loadOrder(false)}
+            onAction={() => loadOrder('initial')}
           />
         ) : isTabletLandscape ? (
           <View style={styles.landscapeShell}>
             <View style={styles.landscapeLeft}>
-              {itemsHeaderControls}
+              {filterHeaderNode}
               <FlashList
                 data={filteredSortedItems}
                 numColumns={numColumns}
                 key={`od-land-${numColumns}`}
                 keyExtractor={keyExtractor}
                 renderItem={renderItem}
+                getItemType={getItemType}
                 maintainVisibleContentPosition={FLASHLIST_STABLE_CONFIG}
                 drawDistance={600}
                 scrollEventThrottle={8}
@@ -488,7 +287,7 @@ const OrderDetailScreen: React.FC<Props> = ({ route }) => {
                 refreshControl={
                   <RefreshControl
                     refreshing={isRefreshing}
-                    onRefresh={() => loadOrder(true)}
+                    onRefresh={() => loadOrder('refresh')}
                     tintColor={theme.primary}
                   />
                 }
@@ -497,7 +296,12 @@ const OrderDetailScreen: React.FC<Props> = ({ route }) => {
             </View>
 
             <View style={styles.landscapeRightPanel}>
-              {summaryCardNode}
+              <OrderSummaryCard
+                order={order}
+                isTablet={isTablet}
+                isTabletLandscape
+                styles={styles}
+              />
               <View style={styles.landscapeActions}>
                 {order.status === 'OPEN' ? (
                   <AppButton
@@ -514,7 +318,7 @@ const OrderDetailScreen: React.FC<Props> = ({ route }) => {
                     onPress={handleRequestPayment}
                   />
                 ) : null}
-                <AppPress onPress={handleBackHome} style={styles.minimalHomeBtn}>
+                <AppPress disableAnimation onPress={handleBackHome} style={styles.minimalHomeBtn}>
                   <AppText variant="bodySm" weight="semibold" color="secondary">
                     {t('guest.back_home')}
                   </AppText>
@@ -529,6 +333,7 @@ const OrderDetailScreen: React.FC<Props> = ({ route }) => {
               key="od-phone"
               keyExtractor={keyExtractor}
               renderItem={renderItem}
+              getItemType={getItemType}
               maintainVisibleContentPosition={FLASHLIST_STABLE_CONFIG}
               drawDistance={600}
               scrollEventThrottle={8}
@@ -536,14 +341,19 @@ const OrderDetailScreen: React.FC<Props> = ({ route }) => {
               refreshControl={
                 <RefreshControl
                   refreshing={isRefreshing}
-                  onRefresh={() => loadOrder(true)}
+                  onRefresh={() => loadOrder('refresh')}
                   tintColor={theme.primary}
                 />
               }
               ListHeaderComponent={
                 <View style={styles.phoneListHeader}>
-                  {summaryCardNode}
-                  {itemsHeaderControls}
+                  <OrderSummaryCard
+                    order={order}
+                    isTablet={isTablet}
+                    isTabletLandscape={false}
+                    styles={styles}
+                  />
+                  {filterHeaderNode}
                 </View>
               }
               ListEmptyComponent={emptyItemsNode}
@@ -568,7 +378,7 @@ const OrderDetailScreen: React.FC<Props> = ({ route }) => {
                     style={styles.footerBtn}
                   />
                 ) : null}
-                <AppPress onPress={handleBackHome} style={styles.footerHomeBtn}>
+                <AppPress disableAnimation onPress={handleBackHome} style={styles.footerHomeBtn}>
                   <AppText variant="bodySm" weight="semibold" color="secondary">
                     {t('guest.back_home')}
                   </AppText>

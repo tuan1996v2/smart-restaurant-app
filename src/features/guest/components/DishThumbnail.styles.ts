@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import type { AppTheme } from '@/theme/Colors';
+import { ms } from '@/theme/Responsive';
 
 export const createDishThumbnailStyles = (theme: AppTheme) =>
   StyleSheet.create({
@@ -7,7 +8,7 @@ export const createDishThumbnailStyles = (theme: AppTheme) =>
       backgroundColor: theme.inputBg,
       alignItems: 'center',
       justifyContent: 'center',
-      padding: 8,
+      padding: ms(8),
     },
     image: {
       width: '100%',

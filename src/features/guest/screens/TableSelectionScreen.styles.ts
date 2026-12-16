@@ -18,7 +18,7 @@ export const createTableSelectionStyles = (theme: AppTheme) =>
       gap: ScreenLayout.rowGap,
     },
     landscapeSidebar: {
-      width: 232,
+      width: ms(198),
       flexGrow: 0,
       flexShrink: 0,
       backgroundColor: theme.card,
@@ -61,15 +61,6 @@ export const createTableSelectionStyles = (theme: AppTheme) =>
       backgroundColor: theme.background,
       width: '100%',
     },
-    searchRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: s(6),
-    },
-    searchInputWrap: {
-      flex: 1,
-      minWidth: 0,
-    },
     horizontalChipRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -102,7 +93,7 @@ export const createTableSelectionStyles = (theme: AppTheme) =>
       borderWidth: 1.5,
       borderColor: theme.border,
       gap: vs(6),
-      minHeight: vs(104),
+      minHeight: vs(106),
       justifyContent: 'space-between',
       ...Shadows.sm,
     },
@@ -114,6 +105,10 @@ export const createTableSelectionStyles = (theme: AppTheme) =>
       backgroundColor: `${theme.warning}0A`,
       borderColor: `${theme.warning}60`,
     },
+    tableCardPaymentRequested: {
+      backgroundColor: `${theme.error}0C`,
+      borderColor: `${theme.error}75`,
+    },
     tableCardLocked: {
       backgroundColor: `${theme.error}08`,
       borderColor: `${theme.error}50`,
@@ -123,11 +118,6 @@ export const createTableSelectionStyles = (theme: AppTheme) =>
       borderColor: theme.primary,
       borderWidth: 2,
       backgroundColor: theme.actionBg,
-    },
-    badgeRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: s(4),
     },
     cardHeader: {
       flexDirection: 'row',

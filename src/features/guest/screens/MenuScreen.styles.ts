@@ -30,7 +30,7 @@ export const createMenuStyles = (theme: AppTheme) =>
       paddingHorizontal: ms(2),
     },
     landscapeSearchWrap: {
-      width: 248,
+      width: ms(214),
       flexShrink: 0,
     },
     landscapeCategoriesWrap: {
@@ -38,7 +38,7 @@ export const createMenuStyles = (theme: AppTheme) =>
       minWidth: 0,
     },
     cartSidebar: {
-      width: 296,
+      width: ms(254),
       flexGrow: 0,
       flexShrink: 0,
       backgroundColor: theme.card,
@@ -77,8 +77,8 @@ export const createMenuStyles = (theme: AppTheme) =>
       gap: s(8),
     },
     cartSidebarThumb: {
-      width: 46,
-      height: 46,
+      width: ms(42),
+      height: ms(42),
       borderRadius: Radius.md,
       backgroundColor: theme.card,
       overflow: 'hidden',
@@ -128,7 +128,7 @@ export const createMenuStyles = (theme: AppTheme) =>
     },
     itemCard: {
       flex: 1,
-      height: 238,
+      height: ms(204),
       backgroundColor: theme.inputBg,
       borderRadius: Radius.xl,
       borderWidth: 1,
@@ -138,7 +138,7 @@ export const createMenuStyles = (theme: AppTheme) =>
       ...Shadows.sm,
     },
     itemCardPhone: {
-      height: 224,
+      height: ms(206),
     },
     itemCardSoldOut: {
       opacity: 0.72,
@@ -155,7 +155,7 @@ export const createMenuStyles = (theme: AppTheme) =>
       top: 0,
       left: 0,
       right: 0,
-      height: 82,
+      height: vs(72),
     },
     topOverlayRow: {
       flexDirection: 'row',
@@ -208,7 +208,7 @@ export const createMenuStyles = (theme: AppTheme) =>
       justifyContent: 'space-between',
       alignItems: 'center',
       gap: s(8),
-      height: 40,
+      height: vs(36),
       paddingTop: vs(4),
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: 'rgba(148, 163, 184, 0.25)',
@@ -217,7 +217,7 @@ export const createMenuStyles = (theme: AppTheme) =>
       flexShrink: 0,
     },
     actionSlot: {
-      height: 34,
+      height: ms(32),
       justifyContent: 'center',
       alignItems: 'flex-end',
       flexShrink: 0,
@@ -225,16 +225,16 @@ export const createMenuStyles = (theme: AppTheme) =>
     qtyControl: {
       flexDirection: 'row',
       alignItems: 'center',
-      height: 34,
+      height: ms(32),
       gap: s(6),
       flexShrink: 0,
     },
     qtyValueText: {
-      minWidth: 20,
+      minWidth: s(18),
       textAlign: 'center',
     },
     addPillButton: {
-      height: 34,
+      height: ms(32),
       paddingHorizontal: s(12),
       borderRadius: Radius.md,
       backgroundColor: theme.primary,
@@ -243,15 +243,15 @@ export const createMenuStyles = (theme: AppTheme) =>
       flexShrink: 0,
     },
     addPillButtonTablet: {
-      height: 34,
+      height: ms(32),
       paddingHorizontal: s(14),
     },
     addPillDisabled: {
       backgroundColor: theme.disabled,
     },
     qtyButton: {
-      width: 34,
-      height: 34,
+      width: ms(32),
+      height: ms(32),
       borderRadius: Radius.md,
       backgroundColor: theme.card,
       borderWidth: 1,
@@ -260,8 +260,8 @@ export const createMenuStyles = (theme: AppTheme) =>
       justifyContent: 'center',
     },
     qtyButtonTablet: {
-      width: 34,
-      height: 34,
+      width: ms(32),
+      height: ms(32),
     },
     qtyButtonPrimary: {
       backgroundColor: theme.primary,
@@ -291,7 +291,7 @@ export const createMenuStyles = (theme: AppTheme) =>
       gap: vs(2),
     },
     cartButton: {
-      minWidth: 144,
+      minWidth: ms(132),
     },
     footerLoader: {
       paddingVertical: vs(16),

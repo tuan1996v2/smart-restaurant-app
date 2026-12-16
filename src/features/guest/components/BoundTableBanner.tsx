@@ -46,14 +46,17 @@ const BoundTableBanner: React.FC<BoundTableBannerProps> = ({
   const isDark = mode === 'dark';
 
   const isLocked = table.status === 'LOCKED';
-  const statusTone =
-    table.status === 'AVAILABLE'
-      ? 'success'
-      : table.status === 'OCCUPIED'
-      ? 'warning'
-      : isLocked
-      ? 'error'
-      : 'neutral';
+  const isPaymentRequested = Boolean(table.paymentRequested);
+  const statusLabel = isPaymentRequested ? t('table_detail.payment_badge') : table.statusLabel;
+  const statusTone = isPaymentRequested
+    ? 'error'
+    : table.status === 'AVAILABLE'
+    ? 'success'
+    : table.status === 'OCCUPIED'
+    ? 'warning'
+    : isLocked
+    ? 'error'
+    : 'neutral';
 
   if (compact) {
     return (
@@ -69,7 +72,7 @@ const BoundTableBanner: React.FC<BoundTableBannerProps> = ({
               {table.name}
             </AppText>
             <AppText variant="caption" color="secondary" numberOfLines={1}>
-              {table.area} • {table.statusLabel}
+              {table.area} • {statusLabel}
             </AppText>
           </View>
         </View>
@@ -114,7 +117,7 @@ const BoundTableBanner: React.FC<BoundTableBannerProps> = ({
               {t('device_bind.table_badge_caption')}
             </Text>
           </View>
-          <AppTag label={table.statusLabel} tone={statusTone} variant="soft" size="md" />
+          <AppTag label={statusLabel} tone={statusTone} variant="soft" size="md" />
         </View>
 
         <View style={styles.posterCodeCenter}>
@@ -161,7 +164,7 @@ const BoundTableBanner: React.FC<BoundTableBannerProps> = ({
           {table.area} • {t('table_detail.seats_count', { count: table.capacity })}
         </AppText>
         <View style={styles.statusRow}>
-          <AppTag label={table.statusLabel} tone={statusTone} variant="soft" size="sm" />
+          <AppTag label={statusLabel} tone={statusTone} variant="soft" size="sm" />
           {table.boundDeviceName ? (
             <AppTag label={table.boundDeviceName} tone="primary" variant="outline" size="sm" />
           ) : null}
