@@ -1,5 +1,5 @@
 ---
-name: rn-best-performance-dev
+name: smart-restaurant-dev
 description: Use when developing, maintaining, refactoring, or adding features, screens, components, APIs, or modules in the Smart Restaurant App (React Native 0.88.1, iPad Landscape-first & Mobile, 120 FPS).
 ---
 
@@ -7,12 +7,12 @@ description: Use when developing, maintaining, refactoring, or adding features, 
 
 Chuẩn hóa kiến trúc, quy tắc lập trình, hiệu năng tối đa và phong cách thiết kế **iPad Landscape-first + iOS Glass UI** cho dự án **Smart Restaurant App** (React Native 0.88.1, React 19.3 + React Compiler, Expo Modules SDK 58, TypeScript Strict Mode, Zustand 5 + MMKV v4, Reanimated 4.8, FlashList 2).
 
-**REQUIRED BACKGROUND:** Trước khi bắt đầu BẤT KỲ tác vụ nào trong dự án này, bạn **BẮT BUỘC** phải đọc và tuân thủ 2 skill sau:
+**REQUIRED BACKGROUND:**
 
-1. **`using-superpowers`** — Quy tắc tìm và kích hoạt skill phù hợp trước MỌI hành động (kể cả đặt câu hỏi làm rõ). Nếu có skill liên quan, PHẢI dùng, không được bỏ qua.
-2. **`karpathy-guidelines`** — Quy tắc lập trình tối giản: Think Before Coding (nêu rõ assumption, hỏi khi chưa rõ), Simplicity First (code tối thiểu, không thêm gì không được yêu cầu), Surgical Changes (chỉ sửa đúng chỗ cần sửa, match existing style), Goal-Driven Execution (định nghĩa success criteria rõ ràng, verify trước khi kết luận).
+1. **`karpathy-guidelines` (Mặc định cho MỌI tác vụ):** Bắt buộc tuân thủ trong mọi task — Think Before Coding (nêu rõ assumption, hỏi khi chưa rõ), Simplicity First (code tối thiểu, không thêm gì không được yêu cầu), Surgical Changes (chỉ sửa đúng chỗ cần sửa, match existing style), Goal-Driven Execution (định nghĩa success criteria rõ ràng, verify trước khi kết luận).
+2. **`using-superpowers` (Chỉ dùng cho tác vụ lớn):** Chỉ kích hoạt khi bắt đầu xây dựng một tính năng lớn nhiều luồng nghiệp vụ hoặc kiến trúc mới cần chia nhỏ từng bước để kiểm soát.
 
-> **Không tuân thủ 2 skill trên = vi phạm quy trình dự án.**
+> **Không tuân thủ `karpathy-guidelines` = vi phạm quy trình dự án.**
 
 ---
 
