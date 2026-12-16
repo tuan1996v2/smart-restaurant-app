@@ -2,14 +2,15 @@ import { Platform } from 'react-native';
 import Reactotron from 'reactotron-react-native';
 import { getOrCreateDeviceIdentity } from './src/utils/deviceIdentity';
 
-const resolveReactotronDeviceName = () => {
+const resolveReactotronDeviceName = (): string => {
   try {
     const { deviceName } = getOrCreateDeviceIdentity();
     if (Platform.OS === 'ios') {
       const osLabel = Platform.isPad ? 'iPadOS' : 'iOS';
       return `${deviceName} (${osLabel} ${Platform.Version})`;
     }
-    const androidModel = Platform.constants?.Model;
+    const androidConstants = Platform.constants as { Model?: string } | undefined;
+    const androidModel = androidConstants?.Model;
     return androidModel
       ? `${deviceName} (${androidModel})`
       : `${deviceName} (Android ${Platform.Version})`;

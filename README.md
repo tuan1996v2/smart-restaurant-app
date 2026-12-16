@@ -99,7 +99,7 @@ smart-restaurant-app/
 ├── .vscode/tasks.json              # Task chạy nhanh Metro & build song song iPhone + iPad Simulator
 ├── docs/screenshots/               # Bộ 18 ảnh chụp thực tế iPad & iPhone
 ├── scripts/                        # env switcher, version bump, screen/feature generator, compliance
-├── ReactotronConfig.js             # Cấu hình Reactotron tự hiển thị tên thiết bị + HĐH (iPad #XXXX...)
+├── ReactotronConfig.ts             # Cấu hình Reactotron tự hiển thị tên thiết bị + HĐH (iPad #XXXX...)
 ├── src/
 │   ├── api/                        # apiClient.ts (Bearer, 401 Refresh Queue, X-Device-Token), endpoints.ts, types.ts
 │   ├── assets/icon/                # Hệ thống SVG Icon (react-native-svg)
