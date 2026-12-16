@@ -9,6 +9,7 @@ import { CrashTestFloatingButton } from '@/components/portals/CrashTestFloatingB
 import CustomAlert from '@/components/ui/alert/CustomAlert';
 import ToastContainer from '@/components/ui/toast/ToastContainer';
 import GlobalLoadingComponent from '@/components/ui/loading/GlobalLoadingComponent';
+import { RealtimeBridge } from '@/features/realtime';
 import { setupFCM } from '@/firebase/fcmService';
 import { setupFirebaseAnalytics } from '@/firebase/analyticsService';
 import { setupRemoteConfig } from '@/firebase/remoteConfigService';
@@ -84,6 +85,7 @@ export default function AppProvider(props: Props) {
             {__DEV__ || IS_DEV ? <ButtonSwitchTheme /> : null}
             {__DEV__ || IS_DEV ? <CrashTestFloatingButton /> : null}
             <OfflineBanner />
+            <RealtimeBridge />
             <AppGateOverlay />
             <GlobalLoadingComponent />
             <ToastContainer />

@@ -334,3 +334,82 @@ export interface RevenueByMethodResponse {
   totalOrders: number;
   totalRevenue: number;
 }
+
+export interface DailyRevenueResponse {
+  reportDate: string;
+  totalOrders: number;
+  totalRevenue: number;
+}
+
+export interface TopMenuItemResponse {
+  menuItemId: number;
+  itemName: string;
+  totalQuantity: number;
+  totalRevenue: number;
+}
+
+export interface VietQrResponse {
+  orderId: number;
+  orderCode: string;
+  subtotal: number;
+  vatAmount: number;
+  discountAmount: number;
+  finalAmount: number;
+  bankId: string;
+  accountNo: string;
+  accountName: string;
+  addInfo: string;
+  qrCodeUrl: string;
+}
+
+export interface MenuItemRequest {
+  categoryId: number;
+  code: string;
+  name: string;
+  price: number;
+  imageUrl?: string;
+  description?: string;
+  status?: MenuItemStatus;
+}
+
+export interface CategoryRequest {
+  name: string;
+  sortOrder: number;
+  active: boolean;
+}
+
+export interface IngredientResponse {
+  id: number;
+  code: string;
+  name: string;
+  unit: string;
+  quantity: number;
+  minThreshold: number;
+  costPrice: number;
+  lowStock: boolean;
+}
+
+export interface IngredientRequest {
+  code: string;
+  name: string;
+  unit: string;
+  quantity: number;
+  minThreshold: number;
+  costPrice: number;
+}
+
+export interface AdjustStockRequest {
+  delta: number;
+  reason?: string;
+}
+
+export type RealtimeChannel = 'ALL' | 'KITCHEN' | 'CASHIER';
+
+export type RealtimeEventName =
+  | 'CONNECTED'
+  | 'ORDER_CREATED'
+  | 'ORDER_ITEM_ADDED'
+  | 'ORDER_ITEM_CANCELLED'
+  | 'ORDER_CANCELLED'
+  | 'PAYMENT_REQUESTED'
+  | 'PAYMENT_COMPLETED';

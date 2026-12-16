@@ -20,16 +20,21 @@ export const ENDPOINTS = {
     BY_ID: (id: number) => `/api/floors/${id}`,
   },
   MENU: {
+    BASE: '/api/menu',
     CATEGORIES: '/api/menu/categories',
+    CATEGORY_BY_ID: (id: number) => `/api/menu/categories/${id}`,
     LIST: '/api/menu',
     BY_CATEGORY: '/api/menu/by-category',
     SEARCH: '/api/menu/search',
     DETAIL: (id: number) => `/api/menu/${id}`,
+    STATUS: (id: number) => `/api/menu/${id}/status`,
   },
   ORDERS: {
     BASE: '/api/orders',
     DETAIL: (id: number) => `/api/orders/${id}`,
     ADD_ITEM: (id: number) => `/api/orders/${id}/items`,
+    CANCEL_ITEM: (orderId: number, itemId: number) => `/api/orders/${orderId}/items/${itemId}`,
+    CANCEL: (id: number) => `/api/orders/${id}/cancel`,
     REQUEST_PAYMENT: (id: number) => `/api/orders/${id}/request-payment`,
   },
   KITCHEN: {
@@ -42,6 +47,18 @@ export const ENDPOINTS = {
     CHECKOUT: '/api/payments/checkout',
     SEARCH: '/api/payments/search',
     REPORT: '/api/payments/report',
+    REPORT_DAILY: '/api/payments/report/daily',
+    REPORT_TOP_ITEMS: '/api/payments/report/top-items',
+    VIETQR: (orderId: number) => `/api/payments/vietqr/${orderId}`,
+  },
+  INVENTORY: {
+    BASE: '/api/inventory',
+    LOW_STOCK: '/api/inventory/low-stock',
+    BY_ID: (id: number) => `/api/inventory/${id}`,
+    ADJUST: (id: number) => `/api/inventory/${id}/adjust`,
+  },
+  REALTIME: {
+    SUBSCRIBE: '/api/realtime/subscribe',
   },
   USERS: {
     SEARCH: '/api/users/search',

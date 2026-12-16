@@ -1,0 +1,38 @@
+import { useCallback, useEffect, useRef } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import type { RealtimeEventName } from '@/api/types';
+import { realtimeBus, type RealtimeMessage } from './realtimeBus';
+
+/**
+ * Subscribe to relevant SSE events only while the screen is focused,
+ * preventing unnecessary background reloads on inactive stack screens.
+ */
+export const useRealtimeReload = (
+  events: readonly RealtimeEventName[],
+  onEvent: (message: RealtimeMessage) => void,
+) => {
+  const onEventRef = useRef(onEvent);
+  const eventsRef = useRef(events);
+  onEventRef.current = onEvent;
+  eventsRef.current = events;
+
+  const isFocusedRef = useRef(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      isFocusedRef.current = true;
+      return () => {
+        isFocusedRef.current = false;
+      };
+    }, []),
+  );
+
+  useEffect(() => {
+    const unsubscribe = realtimeBus.subscribe(message => {
+      if (!isFocusedRef.current) return;
+      if (!eventsRef.current.includes(message.event)) return;
+      onEventRef.current(message);
+    });
+    return unsubscribe;
+  }, []);
+};
