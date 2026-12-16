@@ -27,7 +27,7 @@ Cơ chế đa môi trường (`dev` / `staging` / `production`):
 - **Android (`android/app/build.gradle`)**: 3 product flavors `dev` (`.dev`), `staging` (`.staging`), `prod` (không suffix).
 - **iOS (`ios/Config/{Dev,Staging,Prod}.xcconfig`)**: `PRODUCT_BUNDLE_IDENTIFIER` tương ứng `.dev`, `.staging`, và gốc.
 - **Kho lưu config theo môi trường**: `src/env/config/{development,staging,production}/{google-services.json,GoogleService-Info.plist}` (đã gitignore).
-- **Đồng bộ khi chạy/build**: `scripts/switchEnv.js` tự động copy config từ `src/env/config/<env>/` ra `android/app/google-services.json` và `ios/GoogleService-Info.plist`.
+- **Đồng bộ khi chạy/build**: `scripts/switchEnv.ts` tự động copy config từ `src/env/config/<env>/` ra `android/app/google-services.json` và `ios/GoogleService-Info.plist`.
 
 ---
 
@@ -71,12 +71,12 @@ Nếu user chưa cung cấp `displayName` và `bundleId` (khi vẫn đang giữ 
    *(Thêm `--projectId="<id>"` nếu user chỉ định ID riêng; thêm `--useExisting` nếu user muốn gắn vào một Firebase Project đã tạo sẵn; thêm `--devProjectId="<id>"` nếu tách 2 project; thêm `--appStoreId="<id>"` nếu có).*
    - **Xử lý khi trùng Project ID toàn cầu:** Nếu `setup:firebase` báo Project ID đó đã có người dùng trên hệ thống Google/Firebase toàn cầu, **DỪNG LẠI và báo người dùng chọn một Project ID khác** — tuyệt đối không tự ý chế hay nối thêm ký tự đằng sau.
 
-Script `scripts/setupFirebase.js` sẽ tự động làm toàn bộ:
+Script `scripts/setupFirebase.ts` sẽ tự động làm toàn bộ:
 1. Tạo Firebase Project mới (hoặc dùng project sẵn có) và ghi `.firebaserc`.
 2. Tạo đủ **6 Firebase Apps** (3 Android + 3 iOS cho `.dev`, `.staging`, và bản gốc) — có idempotent check nên chạy lại nhiều lần không lỗi trùng.
 3. Tải đủ 6 file `google-services.json` & `GoogleService-Info.plist` vào `src/env/config/{development,staging,production}/`.
 4. Cập nhật `storeUrlAndroid` (và `storeUrlIos` nếu có `--appStoreId`) trong `remote_config.json`, `src/firebase/remoteConfigService.ts`, `__tests__/remoteConfig.test.ts`, và fallback `SettingsScreen.tsx`.
-5. Chạy `node scripts/switchEnv.js dev` để đồng bộ ngay config `development` ra `android/app/google-services.json` và `ios/GoogleService-Info.plist`.
+5. Chạy `node scripts/switchEnv.ts dev` để đồng bộ ngay config `development` ra `android/app/google-services.json` và `ios/GoogleService-Info.plist`.
 6. Deploy `remote_config.json` lên Firebase (`firebase deploy --only remoteconfig`).
 7. Kiểm tra chéo tất cả 6 file config khớp đúng `project_id` và `package_name` / `BUNDLE_ID`.
 

@@ -12,7 +12,7 @@
     {
       "label": "🔄 [ENV] Đổi môi trường (Dev / Staging / Production)",
       "type": "shell",
-      "command": "node scripts/switchEnv.js ${input:envTarget}",
+      "command": "node scripts/switchEnv.ts ${input:envTarget}",
       "detail": "Cập nhật src/env/index.tsx và đồng bộ Firebase config theo môi trường đã chọn.",
       "problemMatcher": []
     },

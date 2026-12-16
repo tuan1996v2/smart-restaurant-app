@@ -1,21 +1,27 @@
 #!/usr/bin/env node
-/* eslint-disable @typescript-eslint/no-require-imports */
 
 /**
  * Cross-platform Environment Switcher (macOS / Linux / Windows)
- * Usage: node scripts/switchEnv.js <dev|staging|production>
+ * Usage: node scripts/switchEnv.ts <dev|staging|production>
  *
  * Updates src/env/index.tsx and copies optional Firebase config files if present,
  * without mutating git-tracked Android/iOS native files (use Gradle productFlavors & iOS xcconfig).
  */
 
-const fs = require('fs');
-const path = require('path');
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(__dirname, '..');
+interface EnvTarget {
+  file: string;
+  firebaseDirs: string[];
+}
+
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(SCRIPT_DIR, '..');
 const rawEnv = (process.argv[2] || 'dev').toLowerCase();
 
-const ENV_MAP = {
+const ENV_MAP: Record<string, EnvTarget> = {
   dev: { file: 'dev.txt', firebaseDirs: ['development'] },
   development: { file: 'dev.txt', firebaseDirs: ['development'] },
   staging: { file: 'staging.txt', firebaseDirs: ['staging', 'development'] },

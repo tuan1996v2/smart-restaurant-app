@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* eslint-disable @typescript-eslint/no-require-imports */
 
 /**
  * Cross-platform Version & Build Number Bumper (Android + iOS + JS Env + package.json)
@@ -10,13 +9,15 @@
  *   yarn version:bump            (chế độ hỏi đáp tương tác)
  */
 
-const fs = require('fs');
-const path = require('path');
-const readline = require('readline');
+import fs from 'node:fs';
+import path from 'node:path';
+import readline from 'node:readline';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(__dirname, '..');
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(SCRIPT_DIR, '..');
 
-const ask = query => {
+const ask = (query: string): Promise<string> => {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   return new Promise(resolve =>
     rl.question(query, answer => {
@@ -26,9 +27,9 @@ const ask = query => {
   );
 };
 
-const findFiles = (dir, matcher) => {
+const findFiles = (dir: string, matcher: (name: string, fullPath: string) => boolean): string[] => {
   if (!fs.existsSync(dir)) return [];
-  const results = [];
+  const results: string[] = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === 'Pods' || entry.name === 'build') continue;
     const full = path.join(dir, entry.name);
@@ -41,9 +42,9 @@ const findFiles = (dir, matcher) => {
   return results;
 };
 
-async function main() {
+async function main(): Promise<void> {
   const pkgPath = path.join(ROOT, 'package.json');
-  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as { version: string };
 
   let versionName = process.argv[2];
   let buildNumber = process.argv[3];
@@ -90,7 +91,7 @@ async function main() {
     (name, full) => name === 'Info.plist' && !full.includes('Tests'),
   );
   for (const plistPath of plists) {
-    let plist = fs.readFileSync(plistPath, 'utf8');
+    const plist = fs.readFileSync(plistPath, 'utf8');
     const updated = plist
       .replace(
         /(<key>CFBundleShortVersionString<\/key>\s*<string>)[^<]*(<\/string>)/,
@@ -106,7 +107,7 @@ async function main() {
   // 4. iOS project.pbxproj (MARKETING_VERSION & CURRENT_PROJECT_VERSION if present)
   const pbxprojs = findFiles(iosDir, name => name === 'project.pbxproj');
   for (const pbxPath of pbxprojs) {
-    let pbx = fs.readFileSync(pbxPath, 'utf8');
+    const pbx = fs.readFileSync(pbxPath, 'utf8');
     const updated = pbx
       .replace(/(MARKETING_VERSION\s*=\s*)[^;]+;/g, `$1${versionName};`)
       .replace(/(CURRENT_PROJECT_VERSION\s*=\s*)[^;]+;/g, `$1${buildNumber};`);
@@ -125,7 +126,7 @@ async function main() {
   ];
   for (const envFile of envFiles) {
     if (!fs.existsSync(envFile)) continue;
-    let content = fs.readFileSync(envFile, 'utf8');
+    const content = fs.readFileSync(envFile, 'utf8');
     const updated = content.replace(
       /export const BUILD_VERSION = '[^']*';/,
       `export const BUILD_VERSION = '${versionName}';`,
@@ -139,7 +140,7 @@ async function main() {
   console.log(`\n🎉 Đồng bộ thành công phiên bản ${versionName} (${buildNumber})!\n`);
 }
 
-main().catch(err => {
+main().catch((err: unknown) => {
   console.error('❌ Lỗi bumpVersion:', err);
   process.exit(1);
 });

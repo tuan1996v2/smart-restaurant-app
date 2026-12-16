@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* eslint-disable @typescript-eslint/no-require-imports */
 
 /**
  * App Store & Google Play Compliance Runner
@@ -7,19 +6,21 @@
  * sau đó chạy pre-submission guard, deadline checker hoặc cài đặt hook/skill cho AI tools.
  *
  * Usage:
- *   node scripts/complianceCheck.js               # Auto-clone nếu thiếu & quét project
- *   node scripts/complianceCheck.js --update      # Pull rule pack mới nhất & quét lại
- *   node scripts/complianceCheck.js --deadlines   # Xem chi tiết Regulatory Deadlines
- *   node scripts/complianceCheck.js --readiness   # Tạo .app-review-readiness.json từ template
- *   node scripts/complianceCheck.js --install-ai  # Cài guard + skill vào các AI coding tools (--tool all)
+ *   node scripts/complianceCheck.ts               # Auto-clone nếu thiếu & quét project
+ *   node scripts/complianceCheck.ts --update      # Pull rule pack mới nhất & quét lại
+ *   node scripts/complianceCheck.ts --deadlines   # Xem chi tiết Regulatory Deadlines
+ *   node scripts/complianceCheck.ts --readiness   # Tạo .app-review-readiness.json từ template
+ *   node scripts/complianceCheck.ts --install-ai  # Cài guard + skill vào các AI coding tools (--tool all)
  */
 
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
-const { spawnSync } = require('child_process');
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync, type SpawnSyncOptions } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(__dirname, '..');
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(SCRIPT_DIR, '..');
 const REPO_URL = 'https://github.com/mjmirza/app-store-compliance.git';
 const PLAYBOOK_DIR = process.env.APP_STORE_COMPLIANCE_DIR
   ? path.resolve(process.env.APP_STORE_COMPLIANCE_DIR)
@@ -31,7 +32,7 @@ const showDeadlines = args.includes('--deadlines');
 const initReadiness = args.includes('--readiness');
 const installAi = args.includes('--install-ai');
 
-const run = (cmd, cmdArgs, options = {}) => {
+const run = (cmd: string, cmdArgs: string[], options: SpawnSyncOptions = {}): number => {
   const result = spawnSync(cmd, cmdArgs, {
     stdio: 'inherit',
     ...options,
@@ -42,7 +43,7 @@ const run = (cmd, cmdArgs, options = {}) => {
   return result.status ?? 0;
 };
 
-const ensurePlaybookRepo = () => {
+const ensurePlaybookRepo = (): void => {
   const guardPath = path.join(PLAYBOOK_DIR, 'agent-os', 'hooks', 'app-store-compliance-guard.sh');
 
   if (!fs.existsSync(guardPath)) {
@@ -68,7 +69,7 @@ const ensurePlaybookRepo = () => {
   }
 };
 
-function main() {
+function main(): void {
   ensurePlaybookRepo();
 
   if (installAi) {
@@ -114,8 +115,9 @@ function main() {
 
 try {
   main();
-} catch (err) {
-  console.error(`\n❌ Lỗi chạy compliance check: ${err.message}`);
+} catch (err: unknown) {
+  const message = err instanceof Error ? err.message : String(err);
+  console.error(`\n❌ Lỗi chạy compliance check: ${message}`);
   if (process.platform === 'win32') {
     console.error('💡 Trên Windows, hãy chạy lệnh này trong Git Bash hoặc WSL có cài git & bash.');
   }

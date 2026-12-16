@@ -13,7 +13,7 @@ Pre-submission compliance audit powered by the open-source [App Store Compliance
   ```bash
   yarn compliance
   ```
-  *(Under the hood, `scripts/complianceCheck.js` checks `${APP_STORE_COMPLIANCE_DIR:-$HOME/repositories/app-store-compliance}` — if missing, it automatically runs `git clone --depth 1 https://github.com/mjmirza/app-store-compliance.git` before executing the guard).*
+  *(Under the hood, `scripts/complianceCheck.ts` checks `${APP_STORE_COMPLIANCE_DIR:-$HOME/repositories/app-store-compliance}` — if missing, it automatically runs `git clone --depth 1 https://github.com/mjmirza/app-store-compliance.git` before executing the guard).*
 
 - If auditing any other project path (or running manually from shell):
   ```bash

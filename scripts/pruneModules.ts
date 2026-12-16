@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* eslint-disable @typescript-eslint/no-require-imports */
 
 /**
  * Modular Feature Prune CLI
@@ -13,13 +12,28 @@
  *   yarn modules:prune --remove=camera --dry-run
  */
 
-const fs = require('fs');
-const path = require('path');
-const readline = require('readline');
+import fs from 'node:fs';
+import path from 'node:path';
+import readline from 'node:readline';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(__dirname, '..');
-const MANIFEST_PATH = path.join(__dirname, 'modules.manifest.json');
-const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
+interface ModuleEntry {
+  name: string;
+  dirs: string[];
+  packages: string[];
+  androidPermissions: string[];
+  i18nKeys: string[];
+}
+
+interface ModulesManifest {
+  modules: Record<string, ModuleEntry>;
+  markerFiles: string[];
+}
+
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(SCRIPT_DIR, '..');
+const MANIFEST_PATH = path.join(SCRIPT_DIR, 'modules.manifest.json');
+const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8')) as ModulesManifest;
 
 const args = process.argv.slice(2);
 const isDryRun = args.includes('--dry-run');
@@ -27,9 +41,10 @@ const isListOnly = args.includes('--list');
 const isCoreOnly = args.includes('--core-only');
 const removeArg = args.find(a => a.startsWith('--remove='));
 
-const isModuleInstalled = mod => mod.dirs.some(dir => fs.existsSync(path.join(ROOT, dir)));
+const isModuleInstalled = (mod: ModuleEntry): boolean =>
+  mod.dirs.some(dir => fs.existsSync(path.join(ROOT, dir)));
 
-const printModuleTable = () => {
+const printModuleTable = (): void => {
   console.log('\n📦 Optional Feature Modules:\n');
   for (const [id, mod] of Object.entries(manifest.modules)) {
     const status = isModuleInstalled(mod) ? 'INSTALLED' : 'REMOVED  ';
@@ -41,7 +56,7 @@ const printModuleTable = () => {
   );
 };
 
-const stripMarkerBlock = (content, moduleId) => {
+const stripMarkerBlock = (content: string, moduleId: string): string => {
   const escapedId = moduleId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const lineCommentRegex = new RegExp(
     `[ \\t]*// @module:${escapedId}:start[\\s\\S]*?// @module:${escapedId}:end\\r?\\n?`,
@@ -54,7 +69,7 @@ const stripMarkerBlock = (content, moduleId) => {
   return content.replace(lineCommentRegex, '').replace(jsxCommentRegex, '');
 };
 
-const askQuestion = query => {
+const askQuestion = (query: string): Promise<string> => {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   return new Promise(resolve =>
     rl.question(query, answer => {
@@ -64,13 +79,13 @@ const askQuestion = query => {
   );
 };
 
-async function main() {
+async function main(): Promise<void> {
   if (isListOnly) {
     printModuleTable();
     return;
   }
 
-  let toRemove = [];
+  let toRemove: string[] = [];
   if (isCoreOnly) {
     toRemove = Object.keys(manifest.modules).filter(id => isModuleInstalled(manifest.modules[id]));
   } else if (removeArg) {
@@ -116,10 +131,10 @@ async function main() {
     remainingIds.flatMap(id => manifest.modules[id].packages),
   );
 
-  const dirsToDelete = new Set();
-  const pkgsToRemove = new Set();
-  const androidPermsToRemove = new Set();
-  const i18nKeysToRemove = new Set();
+  const dirsToDelete = new Set<string>();
+  const pkgsToRemove = new Set<string>();
+  const androidPermsToRemove = new Set<string>();
+  const i18nKeysToRemove = new Set<string>();
 
   for (const id of toRemove) {
     const mod = manifest.modules[id];
@@ -164,7 +179,9 @@ async function main() {
   // 3. Xóa npm dependencies thừa khỏi package.json
   if (pkgsToRemove.size > 0) {
     const pkgPath = path.join(ROOT, 'package.json');
-    const pkgJson = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+    const pkgJson = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as {
+      dependencies?: Record<string, string>;
+    };
     let removedAny = false;
     for (const pkg of pkgsToRemove) {
       if (pkgJson.dependencies && pkgJson.dependencies[pkg]) {
@@ -202,7 +219,7 @@ async function main() {
     for (const lang of ['vi.json', 'en.json']) {
       const localePath = path.join(ROOT, 'src', 'i18n', 'locales', lang);
       if (!fs.existsSync(localePath)) continue;
-      const json = JSON.parse(fs.readFileSync(localePath, 'utf8'));
+      const json = JSON.parse(fs.readFileSync(localePath, 'utf8')) as Record<string, unknown>;
       let changed = false;
       for (const key of i18nKeysToRemove) {
         if (key in json) {
@@ -226,7 +243,7 @@ async function main() {
   console.log('👉 Chạy `yarn typecheck` để xác nhận toàn bộ source compile sạch 0 lỗi.\n');
 }
 
-main().catch(err => {
+main().catch((err: unknown) => {
   console.error('❌ Lỗi pruneModules:', err);
   process.exit(1);
 });

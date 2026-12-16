@@ -1,39 +1,41 @@
 #!/usr/bin/env node
-/* eslint-disable @typescript-eslint/no-require-imports */
 
 /**
- * Scaffolding Screen Generator for react-native-template-best-performance
+ * Scaffolding Screen Generator for Smart Restaurant App
  * Usage: yarn gen:screen <ScreenName>
  * Example: yarn gen:screen OrderDetail
  */
 
-const fs = require('fs');
-const path = require('path');
-const readline = require('readline');
+import fs from 'node:fs';
+import path from 'node:path';
+import readline from 'node:readline';
+import { execSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 // Helpers for string case conversion
-const toPascalCase = str =>
+const toPascalCase = (str: string): string =>
   str
-    .replace(/[-_\s]+(.)?/g, (_, c) => (c ? c.toUpperCase() : ''))
+    .replace(/[-_\s]+(.)?/g, (_, c: string | undefined) => (c ? c.toUpperCase() : ''))
     .replace(/^(.)/, c => c.toUpperCase());
 
-const toCamelCase = str => {
+const toCamelCase = (str: string): string => {
   const pascal = toPascalCase(str);
   return pascal.charAt(0).toLowerCase() + pascal.slice(1);
 };
 
-const toSnakeCase = str =>
+const toSnakeCase = (str: string): string =>
   str
     .replace(/([A-Z])/g, '_$1')
     .toLowerCase()
     .replace(/^_/, '')
     .replace(/[-\s]+/g, '_');
 
-const formatDisplayName = str => str.replace(/([A-Z])/g, ' $1').trim();
+const formatDisplayName = (str: string): string => str.replace(/([A-Z])/g, ' $1').trim();
 
-const ROOT_DIR = path.resolve(__dirname, '..');
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const ROOT_DIR = path.resolve(SCRIPT_DIR, '..');
 
-async function askQuestion(query) {
+async function askQuestion(query: string): Promise<string> {
   const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout,
@@ -47,7 +49,7 @@ async function askQuestion(query) {
   );
 }
 
-async function main() {
+async function main(): Promise<void> {
   let rawName = process.argv[2];
 
   if (!rawName) {
@@ -239,10 +241,10 @@ export default memo(${screenName});
   const viPath = path.join(ROOT_DIR, 'src', 'i18n', 'locales', 'vi.json');
   const enPath = path.join(ROOT_DIR, 'src', 'i18n', 'locales', 'en.json');
 
-  const updateLocaleJson = (filePath, langTitle, langDesc) => {
+  const updateLocaleJson = (filePath: string, langTitle: string, langDesc: string): void => {
     if (fs.existsSync(filePath)) {
       try {
-        const json = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+        const json = JSON.parse(fs.readFileSync(filePath, 'utf8')) as Record<string, unknown>;
         if (!json[snakeKey]) {
           json[snakeKey] = {
             title: langTitle,
@@ -251,8 +253,9 @@ export default memo(${screenName});
           fs.writeFileSync(filePath, JSON.stringify(json, null, 2) + '\n', 'utf8');
           console.log(`  ✅ Đã thêm bản dịch vào: ${path.relative(ROOT_DIR, filePath)}`);
         }
-      } catch (e) {
-        console.warn(`  ⚠️ Không thể cập nhật i18n file ${filePath}: ${e.message}`);
+      } catch (e: unknown) {
+        const msg = e instanceof Error ? e.message : String(e);
+        console.warn(`  ⚠️ Không thể cập nhật i18n file ${filePath}: ${msg}`);
       }
     }
   };
@@ -270,7 +273,6 @@ export default memo(${screenName});
 
   // 5. Tự động format code theo Prettier chuẩn dự án
   try {
-    const { execSync } = require('child_process');
     execSync(`npx prettier --write "${screenFilePath}" "${stylesFilePath}"`, { stdio: 'ignore' });
     console.log('  ✨ Đã tự động định dạng mã nguồn chuẩn Prettier');
   } catch {
@@ -282,7 +284,7 @@ export default memo(${screenName});
   console.log(`   NavigationService.navigate('${screenName}');\n`);
 }
 
-main().catch(err => {
+main().catch((err: unknown) => {
   console.error('❌ Lỗi generator:', err);
   process.exit(1);
 });

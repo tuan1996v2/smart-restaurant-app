@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* eslint-disable @typescript-eslint/no-require-imports */
 
 /**
  * Project Bootstrap CLI — Đổi tên dự án, Bundle ID, Application ID & URL Scheme khi khởi tạo từ template.
@@ -8,18 +7,20 @@
  *   yarn init:project --name="MySuperApp" --bundleId="com.company.mysuperapp" --scheme="mysuperapp"
  */
 
-const fs = require('fs');
-const path = require('path');
-const readline = require('readline');
+import fs from 'node:fs';
+import path from 'node:path';
+import readline from 'node:readline';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(__dirname, '..');
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(SCRIPT_DIR, '..');
 
-const getArg = flag => {
+const getArg = (flag: string): string => {
   const found = process.argv.find(a => a.startsWith(`${flag}=`));
   return found ? found.slice(flag.length + 1).trim() : '';
 };
 
-const askQuestion = query => {
+const askQuestion = (query: string): Promise<string> => {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   return new Promise(resolve =>
     rl.question(query, ans => {
@@ -29,7 +30,7 @@ const askQuestion = query => {
   );
 };
 
-const replaceInFile = (relPath, replacer) => {
+const replaceInFile = (relPath: string, replacer: (content: string) => string): void => {
   const fullPath = path.join(ROOT, relPath);
   if (!fs.existsSync(fullPath)) return;
   const original = fs.readFileSync(fullPath, 'utf8');
@@ -40,7 +41,7 @@ const replaceInFile = (relPath, replacer) => {
   }
 };
 
-async function main() {
+async function main(): Promise<void> {
   const displayName =
     getArg('--name') || (await askQuestion('👉 Tên ứng dụng hiển thị (vd: MySuperApp): '));
   const bundleId =
@@ -67,7 +68,10 @@ async function main() {
   console.log(`\n🚀 Đang khởi tạo dự án "${displayName}" (${bundleId})...\n`);
 
   replaceInFile('package.json', content => {
-    const json = JSON.parse(content);
+    const json = JSON.parse(content) as {
+      name: string;
+      scripts?: Record<string, string>;
+    };
     json.name = slug || 'my-app';
     if (json.scripts && typeof json.scripts['android-build-APK'] === 'string') {
       const safeFilePrefix = displayName.replace(/[^a-zA-Z0-9_-]+/g, '') || 'App';
@@ -80,7 +84,7 @@ async function main() {
   });
 
   replaceInFile('app.json', content => {
-    const json = JSON.parse(content);
+    const json = JSON.parse(content) as { displayName?: string };
     json.displayName = displayName;
     return JSON.stringify(json, null, 2) + '\n';
   });
@@ -175,7 +179,7 @@ async function main() {
   console.log('   3. Chạy: yarn install && cd ios && pod install\n');
 }
 
-main().catch(err => {
+main().catch((err: unknown) => {
   console.error('❌ Lỗi initProject:', err);
   process.exit(1);
 });

@@ -99,7 +99,7 @@ src/
 │   ├── portals/           # AppProvider, OfflineBanner, AppGateOverlay, FpsHUD, GlobalLoading, Alert/Toast
 │   └── ui/                # Design System (AppText, AppHeader, EmptyState, AppScreen, AppButton,
 │                          # AppPress, AppTextInput, AppImage, superGallery, superBanner, swipeItem, skeleton)
-├── env/                   # Multi-env configs (development/production) — chuyển qua scripts/switchEnv.js
+├── env/                   # Multi-env configs (development/production) — chuyển qua scripts/switchEnv.ts
 ├── features/              # Feature-Sliced Super App modules (mẫu: features/auth/{api,screens,index.ts})
 ├── firebase/              # 🔥 Firebase v27.2 (analyticsService.ts, fcmService.ts, remoteConfigService.ts)
 ├── hooks/                 # useRenderLog.ts (Debug re-render count — chỉ chạy khi __DEV__)

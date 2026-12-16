@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* eslint-disable @typescript-eslint/no-require-imports */
 
 /**
  * Feature-Sliced Module Generator for Super App Architecture
@@ -14,38 +13,41 @@
  * + Auto-wires AppNavigation.tsx, types.ts, linking.ts, and i18n locales.
  */
 
-const fs = require('fs');
-const path = require('path');
-const readline = require('readline');
+import fs from 'node:fs';
+import path from 'node:path';
+import readline from 'node:readline';
+import { execSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-const toPascalCase = str =>
+const toPascalCase = (str: string): string =>
   str
-    .replace(/[-_\s]+(.)?/g, (_, c) => (c ? c.toUpperCase() : ''))
+    .replace(/[-_\s]+(.)?/g, (_, c: string | undefined) => (c ? c.toUpperCase() : ''))
     .replace(/^(.)/, c => c.toUpperCase());
 
-const toCamelCase = str => {
+const toCamelCase = (str: string): string => {
   const pascal = toPascalCase(str);
   return pascal.charAt(0).toLowerCase() + pascal.slice(1);
 };
 
-const toKebabCase = str =>
+const toKebabCase = (str: string): string =>
   str
     .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
     .replace(/[_\s]+/g, '-')
     .toLowerCase();
 
-const toSnakeCase = str =>
+const toSnakeCase = (str: string): string =>
   str
     .replace(/([A-Z])/g, '_$1')
     .toLowerCase()
     .replace(/^_/, '')
     .replace(/[-\s]+/g, '_');
 
-const formatDisplayName = str => str.replace(/([A-Z])/g, ' $1').trim();
+const formatDisplayName = (str: string): string => str.replace(/([A-Z])/g, ' $1').trim();
 
-const ROOT_DIR = path.resolve(__dirname, '..');
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const ROOT_DIR = path.resolve(SCRIPT_DIR, '..');
 
-async function askQuestion(query) {
+async function askQuestion(query: string): Promise<string> {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   return new Promise(resolve =>
     rl.question(query, ans => {
@@ -55,7 +57,7 @@ async function askQuestion(query) {
   );
 }
 
-async function main() {
+async function main(): Promise<void> {
   let rawName = process.argv[2];
   if (!rawName) {
     rawName = await askQuestion(
@@ -267,10 +269,10 @@ export type { ${pascalName}Item } from './api/${camelName}Api';
   for (const [lang, desc] of [
     ['vi.json', `Module ${displayName} theo kiến trúc Feature-Sliced.`],
     ['en.json', `${displayName} module following Feature-Sliced architecture.`],
-  ]) {
+  ] as const) {
     const localePath = path.join(ROOT_DIR, 'src', 'i18n', 'locales', lang);
     if (!fs.existsSync(localePath)) continue;
-    const json = JSON.parse(fs.readFileSync(localePath, 'utf8'));
+    const json = JSON.parse(fs.readFileSync(localePath, 'utf8')) as Record<string, unknown>;
     if (!json[snakeKey]) {
       json[snakeKey] = { title: displayName, description: desc };
       fs.writeFileSync(localePath, JSON.stringify(json, null, 2) + '\n', 'utf8');
@@ -280,7 +282,6 @@ export type { ${pascalName}Item } from './api/${camelName}Api';
 
   // 7. Prettier format
   try {
-    const { execSync } = require('child_process');
     execSync(
       `npx prettier --write "${apiFilePath}" "${screenFilePath}" "${stylesFilePath}" "${indexFilePath}"`,
       { stdio: 'ignore' },
@@ -294,7 +295,7 @@ export type { ${pascalName}Item } from './api/${camelName}Api';
   console.log(`💡 Điều hướng: NavigationService.navigate('${screenName}');\n`);
 }
 
-main().catch(err => {
+main().catch((err: unknown) => {
   console.error('❌ Lỗi genFeature:', err);
   process.exit(1);
 });
