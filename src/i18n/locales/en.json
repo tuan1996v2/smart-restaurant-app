@@ -302,6 +302,8 @@
     "confirm_force_cta": "Confirm Device Replacement",
     "device_identity_label": "This device identity",
     "change_table_setup": "Rebind iPad Table",
+    "unbound_tables_title": "Unbound tables ({{count}}) — Tap to fill:",
+    "quick_tables_title": "Quick table codes:",
     "settings_cta": "Bind / Switch Table iPad (Table & 6-digit Staff Code)"
   },
   "device_logs": {

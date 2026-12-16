@@ -302,6 +302,8 @@
     "confirm_force_cta": "Xác nhận thay thế thiết bị",
     "device_identity_label": "Định danh thiết bị này",
     "change_table_setup": "Đổi bàn gắn iPad",
+    "unbound_tables_title": "Bàn chưa gắn iPad ({{count}}) — Chạm để điền nhanh:",
+    "quick_tables_title": "Chọn nhanh mã bàn:",
     "settings_cta": "Gắn / Đổi bàn iPad (Mã bàn & Mã NV 6 số)"
   },
   "device_logs": {
