@@ -75,12 +75,6 @@ export const createSettingsStyles = (theme: AppTheme) =>
       maxWidth: '55%',
       textAlign: 'right',
     },
-    chevronText: {
-      fontSize: fs(18),
-      fontWeight: '600',
-      color: theme.textMuted,
-      includeFontPadding: false,
-    },
     segmentRow: {
       flexDirection: 'row',
       backgroundColor: theme.inputBg,

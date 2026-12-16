@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useSharedValue } from 'react-native-reanimated';
 import { WebView, type WebViewNavigation } from 'react-native-webview';
 import AppHeader from '@/components/ui/appHeader/AppHeader';
+import AppIcon from '@/components/ui/appIcon/AppIcon';
 import AppPress from '@/components/ui/appPress/AppPress';
 import AppProgressBar from '@/components/ui/appProgress/AppProgressBar';
 import AppScreen from '@/components/ui/appScreen/AppScreen';
@@ -12,7 +13,7 @@ import EmptyState from '@/components/ui/emptyState/EmptyState';
 import { PRIVACY_POLICY_URL } from '@/env';
 import { useThemeStore } from '@/store/useThemeStore';
 import { ThemeTokens } from '@/theme/Colors';
-import { vs } from '@/theme/Responsive';
+import { ms, vs } from '@/theme/Responsive';
 import { useStyles } from '@/theme/useStyles';
 import { hapticFeedback } from '@/utils/haptics';
 import { createWebViewScreenStyles } from './WebViewScreen.styles';
@@ -131,14 +132,14 @@ const WebViewScreen = memo(({ route }: Props) => {
               disabled={!canGoBack}
               onPress={handleGoBack}
               style={[styles.navBtn, !canGoBack && styles.navBtnDisabled]}>
-              <Text style={styles.navBtnText}>‹</Text>
+              <AppIcon name="chevron-left" size={ms(17)} color={theme.text} />
             </AppPress>
             <AppPress
               disableAnimation
               disabled={!canGoForward}
               onPress={handleGoForward}
               style={[styles.navBtn, !canGoForward && styles.navBtnDisabled]}>
-              <Text style={styles.navBtnText}>›</Text>
+              <AppIcon name="chevron-right" size={ms(17)} color={theme.text} />
             </AppPress>
           </View>
 

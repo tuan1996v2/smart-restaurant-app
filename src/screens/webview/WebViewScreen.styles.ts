@@ -66,12 +66,6 @@ export const createWebViewScreenStyles = (theme: AppTheme) =>
     navBtnDisabled: {
       opacity: 0.4,
     },
-    navBtnText: {
-      fontSize: fs(15),
-      fontWeight: '700',
-      color: theme.text,
-      includeFontPadding: false,
-    },
     externalBtn: {
       height: ms(36),
       paddingHorizontal: s(14),

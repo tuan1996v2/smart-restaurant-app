@@ -1,22 +1,20 @@
-import { s } from '@/theme/Responsive';
 import * as React from 'react';
-import Svg, { Path, SvgProps } from 'react-native-svg';
+import { Path } from 'react-native-svg';
+import SvgStrokeIcon, { type VectorIconProps } from './SvgStrokeIcon';
 
-const IconArrowLeft = (props: SvgProps) => (
-  <Svg
-    width={props.width || s(24)}
-    height={props.height || s(24)}
-    viewBox="0 0 24 24"
-    fill="none"
-    {...props}>
-    <Path
-      d="M15 18L9 12L15 6"
-      stroke={props.fill || '#000'}
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </Svg>
+const IconArrowLeft = (props: VectorIconProps) => (
+  <SvgStrokeIcon {...props}>
+    {iconColor => (
+      <Path
+        d="M15 18L9 12L15 6"
+        fill="none"
+        stroke={iconColor}
+        strokeWidth={props.strokeWidth ?? 2.2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    )}
+  </SvgStrokeIcon>
 );
 
 export default React.memo(IconArrowLeft);

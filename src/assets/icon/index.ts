@@ -19,6 +19,7 @@ export { default as IconTheme } from './IconTheme';
 export { default as IconNetwork } from './IconNetwork';
 export { default as IconCamera } from './IconCamera';
 export { default as IconArrowLeft } from './IconArrowLeft';
+export { default as IconChevronRight } from './IconChevronRight';
 export { default as IconTransfer } from './IconTransfer';
 export { default as IconReceipt } from './IconReceipt';
 export { default as IconTablet } from './IconTablet';

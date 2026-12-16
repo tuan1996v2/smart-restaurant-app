@@ -6,15 +6,16 @@ import {
   TextInput,
   TextStyle,
   TouchableOpacity,
-  View,
   ViewStyle,
   TextInputProps,
 } from 'react-native';
-import { IconClose, IconSearch } from '@/assets/icon';
+import { LinearGradient } from 'expo-linear-gradient';
+import AppIcon from '@/components/ui/appIcon/AppIcon';
 import { fs, ms, s } from '@/theme/Responsive';
 import { useStyles } from '@/theme/useStyles';
 import { useThemeStore } from '@/store/useThemeStore';
 import { AppTheme, ThemeTokens } from '@/theme/Colors';
+import { Radius, Shadows } from '@/theme/Tokens';
 
 export interface AppInputSearchProps extends Omit<TextInputProps, 'onChangeText'> {
   onChangeText: (v: string) => void;
@@ -30,6 +31,10 @@ export interface AppInputSearchProps extends Omit<TextInputProps, 'onChangeText'
 
 const NOOP = () => {};
 const CLEAR_HIT_SLOP = { top: 10, bottom: 10, left: 10, right: 10 };
+const SEARCH_GLASS_LIGHT = ['rgba(255, 255, 255, 0.90)', 'rgba(241, 245, 249, 0.78)'] as const;
+const SEARCH_GLASS_DARK = ['rgba(30, 41, 59, 0.85)', 'rgba(15, 23, 42, 0.78)'] as const;
+const SEARCH_GLASS_START = { x: 0, y: 0 } as const;
+const SEARCH_GLASS_END = { x: 1, y: 1 } as const;
 
 const AppInputSearch = forwardRef<ComponentRef<typeof TextInput>, AppInputSearchProps>(
   (props, ref) => {
@@ -55,6 +60,7 @@ const AppInputSearch = forwardRef<ComponentRef<typeof TextInput>, AppInputSearch
     const styles = useStyles(createStyles);
     const mode = useThemeStore(state => state.mode);
     const theme = ThemeTokens[mode];
+    const glassColors = mode === 'dark' ? SEARCH_GLASS_DARK : SEARCH_GLASS_LIGHT;
 
     const handleClearText = useCallback(() => {
       onChangeText('');
@@ -65,12 +71,16 @@ const AppInputSearch = forwardRef<ComponentRef<typeof TextInput>, AppInputSearch
       [styles.container, width, containerStyle],
     );
 
-    const iconStroke = stroke ?? theme.textMuted;
+    const iconColor = stroke ?? fill ?? theme.textSecondary;
     const hasValue = Boolean(value && value.length > 0);
 
     return (
-      <View style={resolvedContainerStyle}>
-        {!right && <IconSearch stroke={iconStroke} fill={fill} />}
+      <LinearGradient
+        colors={glassColors}
+        start={SEARCH_GLASS_START}
+        end={SEARCH_GLASS_END}
+        style={resolvedContainerStyle}>
+        {!right && <AppIcon name="search" size={ms(17)} color={iconColor} strokeWidth={2.1} />}
 
         <TextInput
           ref={ref}
@@ -96,7 +106,7 @@ const AppInputSearch = forwardRef<ComponentRef<typeof TextInput>, AppInputSearch
             hitSlop={CLEAR_HIT_SLOP}
             accessibilityRole="button"
             accessibilityLabel="Clear search">
-            <IconClose width={s(16)} height={s(16)} fill={theme.textMuted} />
+            <AppIcon name="close" size={ms(13)} color={theme.textSecondary} strokeWidth={2.4} />
           </TouchableOpacity>
         ) : null}
 
@@ -107,25 +117,28 @@ const AppInputSearch = forwardRef<ComponentRef<typeof TextInput>, AppInputSearch
             style={styles.rightIcon}
             accessibilityRole="button"
             accessibilityLabel="Search">
-            <IconSearch stroke={iconStroke} fill={fill} />
+            <AppIcon name="search" size={ms(17)} color={iconColor} strokeWidth={2.1} />
           </TouchableOpacity>
         )}
-      </View>
+      </LinearGradient>
     );
   },
 );
 
-const createStyles = (theme: AppTheme) =>
-  StyleSheet.create({
+const createStyles = (theme: AppTheme) => {
+  const isDark = theme.mode === 'dark';
+
+  return StyleSheet.create({
     container: {
-      height: ms(40),
-      borderRadius: ms(32),
-      paddingHorizontal: s(12),
+      height: ms(42),
+      borderRadius: Radius.full,
+      paddingHorizontal: s(13),
       flexDirection: 'row',
       alignItems: 'center',
-      borderColor: theme.border,
       borderWidth: 1,
-      backgroundColor: theme.inputBg,
+      borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(148, 163, 184, 0.24)',
+      backgroundColor: theme.glassBg,
+      ...Shadows.sm,
     },
     input: {
       flex: 1,
@@ -139,13 +152,18 @@ const createStyles = (theme: AppTheme) =>
       marginLeft: s(8),
     },
     buttonRemove: {
-      padding: s(4),
+      width: ms(22),
+      height: ms(22),
+      borderRadius: Radius.full,
+      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(15, 23, 42, 0.08)',
       justifyContent: 'center',
       alignItems: 'center',
+      marginLeft: s(4),
     },
     rightIcon: {
       paddingLeft: s(8),
     },
   });
+};
 
 export default memo(AppInputSearch);

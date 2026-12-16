@@ -4,6 +4,7 @@ import * as Application from 'expo-application';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/components/ui/alert/useAlertStore';
 import AppHeader from '@/components/ui/appHeader/AppHeader';
+import AppIcon from '@/components/ui/appIcon/AppIcon';
 import AppPress from '@/components/ui/appPress/AppPress';
 import AppScreen from '@/components/ui/appScreen/AppScreen';
 import AppSwitch from '@/components/ui/appSwitch/AppSwitch';
@@ -16,7 +17,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useDevOverlayStore } from '@/store/useDevOverlayStore';
 import { type ThemePreference, useThemeStore } from '@/store/useThemeStore';
 import { ThemeTokens } from '@/theme/Colors';
-import { useResponsive } from '@/theme/Responsive';
+import { ms, useResponsive } from '@/theme/Responsive';
 import { useStyles } from '@/theme/useStyles';
 import { hapticFeedback } from '@/utils/haptics';
 import {
@@ -260,12 +261,9 @@ const SettingsScreen = memo(() => {
                   {user.staffCode
                     ? ` • ${t('restaurant.staff_code_pill', { code: user.staffCode })}`
                     : ''}
-                  {user.staffCode
-                    ? ` • ${t('restaurant.staff_code_pill', { code: user.staffCode })}`
-                    : ''}
                 </AppText>
               </View>
-              <Text style={styles.chevronText}>›</Text>
+              <AppIcon name="chevron-right" size={ms(17)} color={theme.textMuted} />
             </AppPress>
 
             <AppPress
@@ -276,7 +274,7 @@ const SettingsScreen = memo(() => {
               <AppText variant="body" weight="semibold">
                 {t('auth.change_password_title')}
               </AppText>
-              <Text style={styles.chevronText}>›</Text>
+              <AppIcon name="chevron-right" size={ms(17)} color={theme.textMuted} />
             </AppPress>
           </>
         ) : (
@@ -288,7 +286,7 @@ const SettingsScreen = memo(() => {
             <AppText variant="body" weight="semibold">
               {t('restaurant.staff_login_cta')}
             </AppText>
-            <Text style={styles.chevronText}>›</Text>
+            <AppIcon name="chevron-right" size={ms(17)} color={theme.textMuted} />
           </AppPress>
         )}
       </View>
@@ -336,7 +334,7 @@ const SettingsScreen = memo(() => {
           <AppText variant="body" weight="semibold">
             {t('device_bind.settings_cta')}
           </AppText>
-          <Text style={styles.chevronText}>›</Text>
+          <AppIcon name="chevron-right" size={ms(17)} color={theme.textMuted} />
         </AppPress>
 
         {canManageDeviceTable ? (
@@ -348,7 +346,7 @@ const SettingsScreen = memo(() => {
             <AppText variant="body" weight="semibold">
               {t('settings.pick_bound_table_cta')}
             </AppText>
-            <Text style={styles.chevronText}>›</Text>
+            <AppIcon name="chevron-right" size={ms(17)} color={theme.textMuted} />
           </AppPress>
         ) : null}
       </View>
@@ -381,7 +379,7 @@ const SettingsScreen = memo(() => {
           <AppText variant="body" weight="semibold">
             {t('common.privacy_policy')}
           </AppText>
-          <Text style={styles.chevronText}>›</Text>
+          <AppIcon name="chevron-right" size={ms(17)} color={theme.textMuted} />
         </AppPress>
 
         <View style={styles.rowItem}>
@@ -456,7 +454,7 @@ const SettingsScreen = memo(() => {
             <AppText variant={isTablet ? 'body' : 'bodySm'} weight="semibold">
               {t('diagnostics.title')}
             </AppText>
-            <Text style={styles.chevronText}>›</Text>
+            <AppIcon name="chevron-right" size={ms(17)} color={theme.textMuted} />
           </AppPress>
         </View>
       </View>
