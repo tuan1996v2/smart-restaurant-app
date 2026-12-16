@@ -213,8 +213,9 @@ apiClient.interceptors.response.use(
       const reqHeaders = AxiosHeaders.from(originalRequest.headers);
       const hasBearerAuth = reqHeaders.has('Authorization');
       const hasDeviceToken = reqHeaders.has('X-Device-Token');
+      const hasBoundTable = Boolean(useGuestOrderStore.getState().boundTable);
 
-      if (!hasBearerAuth && hasDeviceToken) {
+      if (!hasBearerAuth && (hasDeviceToken || hasBoundTable)) {
         useGuestOrderStore.getState().unbindTable();
         const normalized = normalizeApiError(error);
         toast.error(normalized.message);

@@ -112,6 +112,37 @@ describe('apiClient (Auth Header & 401 Refresh Token Queue)', () => {
     expect(useGuestOrderStore.getState().boundTable).toBeNull();
   });
 
+  it('clears stale boundTable missing deviceToken when unauthenticated request gets 401', async () => {
+    useGuestOrderStore.getState().bindTable({
+      id: 1,
+      code: '101',
+      name: 'Bàn 01 - Tầng 1',
+      area: 'Tầng 1',
+      capacity: 2,
+      status: 'OCCUPIED',
+      statusLabel: 'Đang có khách',
+      activeOrderId: 9,
+      paymentRequested: false,
+    });
+
+    apiClient.defaults.adapter = (async (config: InternalAxiosRequestConfig) => {
+      throw new axios.AxiosError('Unauthorized', 'ERR_BAD_REQUEST', config, undefined, {
+        data: { message: 'Thiếu header X-Device-Token của thiết bị iPad tại bàn' },
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: {},
+        config,
+      });
+    }) as AxiosAdapter;
+
+    await expect(apiClient.post('/api/orders/9/request-payment')).rejects.toMatchObject({
+      status: 401,
+    });
+
+    expect(useGuestOrderStore.getState().boundTable).toBeNull();
+    expect(useGuestOrderStore.getState().deviceToken).toBeNull();
+  });
+
   it('normalizes errors into ApiError', () => {
     const normalized = normalizeApiError(new Error('Boom'));
     expect(normalized).toBeInstanceOf(ApiError);
