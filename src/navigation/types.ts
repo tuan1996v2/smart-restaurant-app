@@ -13,6 +13,8 @@ export type RootStackParamList = {
   KitchenScreen: undefined;
   CashierScreen: undefined;
   RevenueReportScreen: undefined;
+  MenuManagementScreen: undefined;
+  InventoryScreen: undefined;
   StaffManagementScreen: undefined;
   FloorManagementScreen: undefined;
   DeviceLogsScreen: { tableId?: number; tableCode?: string } | undefined;

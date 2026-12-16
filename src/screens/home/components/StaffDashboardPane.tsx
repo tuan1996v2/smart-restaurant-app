@@ -45,6 +45,8 @@ const StaffDashboardPane: React.FC<StaffDashboardPaneProps> = ({
   const canKitchen = role === 'CHEF' || role === 'MANAGER' || role === 'ADMIN';
   const canCashier = role === 'CASHIER' || role === 'MANAGER' || role === 'ADMIN';
   const canAdmin = role === 'MANAGER' || role === 'ADMIN';
+  const canMenuManage = role === 'CHEF' || role === 'MANAGER' || role === 'ADMIN';
+  const canInventory = role === 'CHEF' || role === 'MANAGER' || role === 'ADMIN';
 
   const tiles = useMemo(() => {
     const items: Array<{ route: string; title: string; desc: string }> = [];
@@ -60,6 +62,20 @@ const StaffDashboardPane: React.FC<StaffDashboardPaneProps> = ({
         route: 'KitchenScreen',
         title: t('kitchen.title'),
         desc: t('kitchen.subtitle'),
+      });
+    }
+    if (canMenuManage) {
+      items.push({
+        route: 'MenuManagementScreen',
+        title: t('menu_manage.title'),
+        desc: t('menu_manage.tile_desc'),
+      });
+    }
+    if (canInventory) {
+      items.push({
+        route: 'InventoryScreen',
+        title: t('inventory.title'),
+        desc: t('inventory.tile_desc'),
       });
     }
     if (canCashier) {
@@ -106,7 +122,7 @@ const StaffDashboardPane: React.FC<StaffDashboardPaneProps> = ({
       },
     );
     return items;
-  }, [canAdmin, canCashier, canFloorMap, canKitchen, t]);
+  }, [canAdmin, canCashier, canFloorMap, canInventory, canKitchen, canMenuManage, t]);
 
   return (
     <View style={[styles.sectionCard, isTabletLandscape && styles.tabletPaneStaff]}>

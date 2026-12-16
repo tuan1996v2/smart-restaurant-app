@@ -28,9 +28,11 @@ import { CashierScreen } from '@/features/cashier';
 import {
   DeviceLogsScreen,
   FloorManagementScreen,
+  MenuManagementScreen,
   RevenueReportScreen,
   StaffManagementScreen,
 } from '@/features/admin';
+import { InventoryScreen } from '@/features/inventory';
 import FlightRecorderScreen from '@/screens/diagnostics/FlightRecorderScreen';
 import SettingsScreen from '@/screens/settings/SettingsScreen';
 import WebViewScreen from '@/screens/webview/WebViewScreen';
@@ -91,6 +93,14 @@ const MainStack = {
   RevenueReportScreen: {
     screen: RevenueReportScreen,
     options: { title: 'Báo cáo doanh thu', headerShown: false },
+  },
+  MenuManagementScreen: {
+    screen: MenuManagementScreen,
+    options: { title: 'Quản lý thực đơn', headerShown: false },
+  },
+  InventoryScreen: {
+    screen: InventoryScreen,
+    options: { title: 'Kho nguyên liệu', headerShown: false },
   },
   StaffManagementScreen: {
     screen: StaffManagementScreen,

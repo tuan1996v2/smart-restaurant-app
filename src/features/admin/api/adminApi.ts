@@ -2,13 +2,20 @@ import apiClient, { unwrapApiResponse } from '@/api/apiClient';
 import { ENDPOINTS } from '@/api/endpoints';
 import type {
   ApiResponse,
+  CategoryRequest,
+  CategoryResponse,
   CreateStaffRequest,
+  DailyRevenueResponse,
   FloorRequest,
   FloorResponse,
+  MenuItemRequest,
+  MenuItemResponse,
+  MenuItemStatus,
   PageResponse,
   RevenueByMethodResponse,
   Role,
   RoleResponse,
+  TopMenuItemResponse,
   UpdateProfileRequest,
   UserResponse,
   UserSearchParams,
@@ -20,6 +27,85 @@ export const adminApi = {
       ENDPOINTS.PAYMENTS.REPORT,
     );
     return unwrapApiResponse(data);
+  },
+
+  getDailyRevenueReport: async (
+    fromDate?: string,
+    toDate?: string,
+  ): Promise<DailyRevenueResponse[]> => {
+    const { data } = await apiClient.get<ApiResponse<DailyRevenueResponse[]>>(
+      ENDPOINTS.PAYMENTS.REPORT_DAILY,
+      {
+        params: {
+          ...(fromDate ? { fromDate } : {}),
+          ...(toDate ? { toDate } : {}),
+        },
+      },
+    );
+    return unwrapApiResponse(data);
+  },
+
+  getTopSellingItems: async (limit = 10): Promise<TopMenuItemResponse[]> => {
+    const { data } = await apiClient.get<ApiResponse<TopMenuItemResponse[]>>(
+      ENDPOINTS.PAYMENTS.REPORT_TOP_ITEMS,
+      {
+        params: { limit },
+      },
+    );
+    return unwrapApiResponse(data);
+  },
+
+  createMenuItem: async (payload: MenuItemRequest): Promise<MenuItemResponse> => {
+    const { data } = await apiClient.post<ApiResponse<MenuItemResponse>>(
+      ENDPOINTS.MENU.BASE,
+      payload,
+    );
+    return unwrapApiResponse(data);
+  },
+
+  updateMenuItem: async (id: number, payload: MenuItemRequest): Promise<MenuItemResponse> => {
+    const { data } = await apiClient.put<ApiResponse<MenuItemResponse>>(
+      ENDPOINTS.MENU.DETAIL(id),
+      payload,
+    );
+    return unwrapApiResponse(data);
+  },
+
+  updateMenuItemStatus: async (id: number, status: MenuItemStatus): Promise<MenuItemResponse> => {
+    const { data } = await apiClient.patch<ApiResponse<MenuItemResponse>>(
+      ENDPOINTS.MENU.STATUS(id),
+      null,
+      {
+        params: { status },
+      },
+    );
+    return unwrapApiResponse(data);
+  },
+
+  deleteMenuItem: async (id: number): Promise<void> => {
+    const { data } = await apiClient.delete<ApiResponse<null>>(ENDPOINTS.MENU.DETAIL(id));
+    unwrapApiResponse(data);
+  },
+
+  createCategory: async (payload: CategoryRequest): Promise<CategoryResponse> => {
+    const { data } = await apiClient.post<ApiResponse<CategoryResponse>>(
+      ENDPOINTS.MENU.CATEGORIES,
+      payload,
+    );
+    return unwrapApiResponse(data);
+  },
+
+  updateCategory: async (id: number, payload: CategoryRequest): Promise<CategoryResponse> => {
+    const { data } = await apiClient.put<ApiResponse<CategoryResponse>>(
+      ENDPOINTS.MENU.CATEGORY_BY_ID(id),
+      payload,
+    );
+    return unwrapApiResponse(data);
+  },
+
+  deleteCategory: async (id: number): Promise<void> => {
+    const { data } = await apiClient.delete<ApiResponse<null>>(ENDPOINTS.MENU.CATEGORY_BY_ID(id));
+    unwrapApiResponse(data);
   },
 
   searchUsers: async (params: UserSearchParams = {}): Promise<PageResponse<UserResponse>> => {
