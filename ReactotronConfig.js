@@ -1,10 +1,28 @@
+import { Platform } from 'react-native';
 import Reactotron from 'reactotron-react-native';
+import { getOrCreateDeviceIdentity } from './src/utils/deviceIdentity';
+
+const resolveReactotronDeviceName = () => {
+  try {
+    const { deviceName } = getOrCreateDeviceIdentity();
+    if (Platform.OS === 'ios') {
+      const osLabel = Platform.isPad ? 'iPadOS' : 'iOS';
+      return `${deviceName} (${osLabel} ${Platform.Version})`;
+    }
+    const androidModel = Platform.constants?.Model;
+    return androidModel
+      ? `${deviceName} (${androidModel})`
+      : `${deviceName} (Android ${Platform.Version})`;
+  } catch {
+    return Platform.OS === 'ios' ? (Platform.isPad ? 'iPad' : 'iPhone') : 'Android';
+  }
+};
 
 // Không set cứng host để Reactotron tự động nhận:
 // - Simulator / Android USB (adb reverse 9090): localhost:9090
 // - Máy thật qua Wi-Fi: <IP-Mac>:9090
 const reactotron = Reactotron.configure({
-  name: 'Tuấn Core',
+  name: resolveReactotronDeviceName(),
 })
   .useReactNative({
     networking: {
