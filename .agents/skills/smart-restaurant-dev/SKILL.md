@@ -128,3 +128,24 @@ src/
    - **Cấm** đặt emoji Unicode hoặc ký tự text thô (`›`, `‹`) vào JSX.
 4. **Đa Ngôn Ngữ (i18n):**
    - Mọi text hiển thị mới bắt buộc khai báo đủ cả `src/i18n/locales/vi.json` và `src/i18n/locales/en.json`.
+
+---
+
+## 4. Bài Học Kinh Nghiệm & Checklist Chống Lặp Lỗi (Anti-Regression Rules)
+
+Tổng hợp các lỗi thực tế đã gặp trong quá trình phát triển để **TUYỆT ĐỐI KHÔNG TÁI DIỄN**:
+
+1. **Phân trang, `useFocusEffect` & Re-render Thừa (Cấm dependency state thay đổi):**
+   - **Lỗi từng gặp:** Đưa `items.length` vào dependency của `useFocusEffect` làm app gọi lại `loadData(0)` mỗi lần Load More (xóa ngược data trang sau); không bỏ qua `useEffect` lần mount đầu khiến API bắn 2 lần; `onEndReached` thiếu ref guard làm append trùng item gây giật `FlashList`.
+   - **Bắt buộc:** Dùng `hasLoadedRef = useRef(false)` trong `useFocusEffect`; dùng `isFirstFilterEffectRef` bỏ qua lần mount đầu ở `useEffect` filter; dùng `isFetchingMoreRef` + dedupe theo `id` ở `nextPage > 0`; luôn gắn `maintainVisibleContentPosition={{ disabled: true }}` trên `FlashList`.
+2. **Lỗi SVG Icon Bị Tô Đen Đặc (`fill="none" {...props}`):**
+   - **Lỗi từng gặp:** Spread `{...props}` sau `fill="none"` khiến `fill={theme.text}` hoặc `fill={undefined}` ghi đè thành màu đen đặc (tam giác đen nút Back, chấm tròn đen nút Search), hoặc dùng ký tự text `›`/`‹`.
+   - **Bắt buộc:** Mọi stroke icon phải bọc `SvgStrokeIcon` khóa `fill="none"` trên cả `<Svg>` lẫn `<Path>`/`<Circle>`/`<Rect>`, và mọi UI dùng thống nhất `<AppIcon />`.
+3. **Trùng Header / Thông Tin Dư Thừa / Sai Ngữ Cảnh Nghiệp Vụ:**
+   - **Lỗi từng gặp:** Xếp chồng `<BoundTableBanner compact />` ngay dưới `AppHeader` tạo 2 thanh bar; hiện badge dư thừa (như vừa "Đang có khách" vừa "Gọi tính tiền"); cho khách bàn cố định xem toàn bộ bàn hoặc quên kiểm tra rule nghiệp vụ thực tế BE-FE (vd: có 1 món đang nấu thì không được hủy cả đơn).
+   - **Bắt buộc:** Chỉ **1 thanh `AppHeader` duy nhất** (dùng `badge` nếu cần mã bàn). Trước khi làm luồng mới, rà lại đúng nghiệp vụ thực tế theo vai trò (Khách dùng `X-Device-Token` vs Nhân viên dùng JWT) và đồng bộ ràng buộc giữa Mobile & Backend.
+4. **Layout iPad Ngang/Dọc & Khả Năng Dễ Bấm Cho Người Lớn Tuổi:**
+   - **Lỗi từng gặp:** Kéo form 1 cột lên iPad ngang gây khoảng trắng khổng lồ; làm ô nhập mã 3–6 ký tự dài hết chiều ngang; nút/chữ to trên iPad ngang nhưng tràn khung khi xoay dọc iPad (`200002` + `Sao chép`).
+   - **Bắt buộc:** iPad ngang phải phủ 2 cột cân đối không khoảng trống thừa; ô nhập vừa kích thước thực tế; chữ và vùng bấm lớn rõ nhìn từ xa; mọi text/row cạnh badge/button phải có `minWidth: 0`, `flexShrink: 1`, `flexWrap: 'wrap'` hoặc `adjustsFontSizeToFit` để không tràn ở iPad đứng và iPhone.
+5. **Cập Nhật Skill Không Được Cắt Bỏ Nguyên Tắc Cốt Lõi:**
+   - Khi tinh chỉnh skill chỉ được bổ sung/điều chỉnh đúng phạm vi yêu cầu, **cấm** xóa nhầm quy chuẩn hiệu năng (120 FPS, tiết kiệm RAM, Imperative Handle), danh mục Core UI Kit hay quy tắc sử dụng `karpathy-guidelines` / `using-superpowers`.
