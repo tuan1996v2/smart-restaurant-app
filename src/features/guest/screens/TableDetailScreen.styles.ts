@@ -295,7 +295,10 @@ export const createTableDetailStyles = (theme: AppTheme) =>
       flexShrink: 0,
     },
     itemCompactActionBar: {
-      alignItems: 'flex-end',
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      alignItems: 'center',
+      gap: s(6),
     },
     adminMenuRow: {
       flexDirection: 'row',

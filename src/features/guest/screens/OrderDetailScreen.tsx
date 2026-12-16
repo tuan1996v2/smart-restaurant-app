@@ -13,8 +13,11 @@ import EmptyState from '@/components/ui/emptyState/EmptyState';
 import OrderDetailItemCard from '../components/order/OrderDetailItemCard';
 import OrderSummaryCard from '../components/order/OrderSummaryCard';
 import OrderFilterHeader, { type OrderItemFilter } from '../components/order/OrderFilterHeader';
-import { toast } from '@/components/ui/alert/useAlertStore';
+import VietQrSheet from '../components/order/VietQrSheet';
+import { toast, useAlertStore } from '@/components/ui/alert/useAlertStore';
 import { GlobalLoading } from '@/store/useLoadingStore';
+import { useAuthStore } from '@/store/useAuthStore';
+import { useRealtimeReload } from '@/features/realtime';
 import { useStyles } from '@/theme/useStyles';
 import { useResponsive } from '@/theme/Responsive';
 import { useThemeStore } from '@/store/useThemeStore';
@@ -55,12 +58,22 @@ const OrderDetailScreen: React.FC<Props> = ({ route }) => {
   const boundTableId = boundTable?.id;
   const clearActiveOrder = useGuestOrderStore(state => state.clearActiveOrder);
   const clearStaffOrder = useGuestOrderStore(state => state.clearStaffOrder);
+  const syncBoundTable = useGuestOrderStore(state => state.syncBoundTable);
+  const userRole = useAuthStore(state => state.user?.role);
+  const isManagerOrAdmin = userRole === 'ADMIN' || userRole === 'MANAGER';
+  const canStaffCancelOrder =
+    userRole === 'WAITER' ||
+    userRole === 'CASHIER' ||
+    userRole === 'MANAGER' ||
+    userRole === 'ADMIN';
 
   const [order, setOrder] = useState<OrderResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [itemFilter, setItemFilter] = useState<OrderItemFilter>('ALL');
   const [itemKeyword, setItemKeyword] = useState('');
+  const [cancellingItemId, setCancellingItemId] = useState<number | null>(null);
+  const [showVietQrSheet, setShowVietQrSheet] = useState(false);
   const hasLoadedRef = useRef(false);
 
   useRenderLog('OrderDetailScreen');
@@ -97,6 +110,20 @@ const OrderDetailScreen: React.FC<Props> = ({ route }) => {
     useCallback(() => {
       loadOrder(hasLoadedRef.current ? 'silent' : 'initial');
     }, [loadOrder]),
+  );
+
+  useRealtimeReload(
+    [
+      'ORDER_CREATED',
+      'ORDER_ITEM_ADDED',
+      'ORDER_ITEM_CANCELLED',
+      'ORDER_CANCELLED',
+      'PAYMENT_REQUESTED',
+      'PAYMENT_COMPLETED',
+    ],
+    () => {
+      loadOrder('silent');
+    },
   );
 
   const itemProgress = useMemo(() => {
@@ -153,18 +180,125 @@ const OrderDetailScreen: React.FC<Props> = ({ route }) => {
   }, [staffMode]);
 
   const handleRequestPayment = useCallback(async () => {
-    if (!order || order.paymentRequested) return;
+    if (!order) return;
+    if (order.paymentRequested) {
+      setShowVietQrSheet(true);
+      return;
+    }
     GlobalLoading.show(t('table_detail.sending_payment_request'));
     try {
       const updated = await guestApi.requestPayment(order.id);
       setOrder(updated);
       toast.success(t('guest.payment_requested_success'));
+      setShowVietQrSheet(true);
     } catch (error) {
       toast.error(normalizeApiError(error).message);
     } finally {
       GlobalLoading.hide();
     }
   }, [order, t]);
+
+  const allItemsPending = useMemo(
+    () =>
+      Boolean(
+        order &&
+          order.items.length > 0 &&
+          order.items.every(entry => (entry.kitchenStatus ?? 'PENDING') === 'PENDING'),
+      ),
+    [order],
+  );
+
+  const canCancelOrder = Boolean(
+    order?.status === 'OPEN' && allItemsPending && (canStaffCancelOrder || !staffMode),
+  );
+
+  const syncClosedOrderState = useCallback(
+    async (updated: OrderResponse) => {
+      if (updated.status === 'OPEN') return;
+      if (staffMode) {
+        clearStaffOrder();
+      } else if (boundTableId === updated.tableId) {
+        clearActiveOrder();
+        try {
+          const freshTable = await guestApi.getTableById(boundTableId);
+          syncBoundTable(freshTable);
+        } catch {
+          // Best-effort refresh for bound table status
+        }
+      }
+    },
+    [boundTableId, clearActiveOrder, clearStaffOrder, staffMode, syncBoundTable],
+  );
+
+  const handleCancelOrderItem = useCallback(
+    (item: OrderItemResponse) => {
+      if (!order) return;
+      useAlertStore.getState().showAlert({
+        title: t('order_cancel.item_confirm_title'),
+        content: t('order_cancel.item_confirm_desc', { name: item.itemName }),
+        buttons: [
+          { text: t('common.cancel'), style: 'cancel' },
+          {
+            text: t('order_cancel.confirm_cancel_item'),
+            style: 'destructive',
+            onPress: async () => {
+              setCancellingItemId(item.id);
+              try {
+                const updated = await guestApi.cancelOrderItem(order.id, item.id);
+                setOrder(prev => (isSameOrderSnapshot(prev, updated) ? prev : updated));
+                await syncClosedOrderState(updated);
+                toast.success(t('order_cancel.item_cancelled_success'));
+              } catch (error) {
+                const apiErr = normalizeApiError(error);
+                if (apiErr.status === 409) {
+                  toast.warning(apiErr.message || t('order_cancel.cooked_manager_only'));
+                } else {
+                  toast.error(apiErr.message);
+                }
+              } finally {
+                setCancellingItemId(null);
+              }
+            },
+          },
+        ],
+      });
+    },
+    [order, syncClosedOrderState, t],
+  );
+
+  const handleCancelOrder = useCallback(() => {
+    if (!order || order.status !== 'OPEN') return;
+    useAlertStore.getState().showAlert({
+      title: t('order_cancel.order_confirm_title'),
+      content: t('order_cancel.order_confirm_desc', { code: order.orderCode }),
+      buttons: [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('order_cancel.confirm_cancel_order'),
+          style: 'destructive',
+          onPress: async () => {
+            GlobalLoading.show(t('order_cancel.cancelling_order'));
+            try {
+              const updated = await guestApi.cancelOrder(order.id);
+              setOrder(updated);
+              await syncClosedOrderState(updated);
+              toast.success(t('order_cancel.order_cancelled_success'));
+            } catch (error) {
+              const apiErr = normalizeApiError(error);
+              if (apiErr.status === 409) {
+                toast.warning(apiErr.message);
+                loadOrder('silent');
+              } else {
+                toast.error(apiErr.message);
+              }
+            } finally {
+              GlobalLoading.hide();
+            }
+          },
+        },
+      ],
+    });
+  }, [loadOrder, order, syncClosedOrderState, t]);
 
   const handleBackHome = useCallback(() => {
     NavigationService.navigate('HomeScreen');
@@ -198,18 +332,41 @@ const OrderDetailScreen: React.FC<Props> = ({ route }) => {
     );
   }, [boundTable, order, staffMode, statusTone, styles]);
 
+  const cancelItemLabel = t('order_cancel.cancel_item_short');
+  const isOrderOpen = order?.status === 'OPEN';
+
   const renderItem = useCallback(
-    ({ item, index }: { item: OrderItemResponse; index: number }) => (
-      <OrderDetailItemCard
-        item={item}
-        index={index}
-        isLandscapeGrid={numColumns > 1}
-        isTablet={isTablet}
-        notePrefix={formatNoteLabel}
-        styles={styles}
-      />
-    ),
-    [formatNoteLabel, isTablet, numColumns, styles],
+    ({ item, index }: { item: OrderItemResponse; index: number }) => {
+      const itemStatus = item.kitchenStatus ?? 'PENDING';
+      const canCancelThisItem = Boolean(
+        isOrderOpen && (itemStatus === 'PENDING' || isManagerOrAdmin),
+      );
+      return (
+        <OrderDetailItemCard
+          item={item}
+          index={index}
+          isLandscapeGrid={numColumns > 1}
+          isTablet={isTablet}
+          canCancelItem={canCancelThisItem}
+          isCancelling={cancellingItemId === item.id}
+          cancelLabel={cancelItemLabel}
+          notePrefix={formatNoteLabel}
+          onCancelItem={handleCancelOrderItem}
+          styles={styles}
+        />
+      );
+    },
+    [
+      cancelItemLabel,
+      cancellingItemId,
+      formatNoteLabel,
+      handleCancelOrderItem,
+      isManagerOrAdmin,
+      isOrderOpen,
+      isTablet,
+      numColumns,
+      styles,
+    ],
   );
 
   const getItemType = useCallback(
@@ -310,12 +467,24 @@ const OrderDetailScreen: React.FC<Props> = ({ route }) => {
                     onPress={handleOrderMore}
                   />
                 ) : null}
-                {order.status === 'OPEN' && !order.paymentRequested ? (
+                {order.status === 'OPEN' ? (
                   <AppButton
-                    title={t('guest.request_payment_cta')}
+                    title={
+                      order.paymentRequested
+                        ? t('vietqr.view_qr_cta')
+                        : t('guest.request_payment_cta')
+                    }
                     size="md"
-                    color={theme.warning}
+                    color={order.paymentRequested ? theme.info : theme.warning}
                     onPress={handleRequestPayment}
+                  />
+                ) : null}
+                {order.status === 'OPEN' && canCancelOrder ? (
+                  <AppButton
+                    title={t('order_cancel.cancel_order_cta')}
+                    size="md"
+                    color={theme.error}
+                    onPress={handleCancelOrder}
                   />
                 ) : null}
                 <AppPress disableAnimation onPress={handleBackHome} style={styles.minimalHomeBtn}>
@@ -369,12 +538,25 @@ const OrderDetailScreen: React.FC<Props> = ({ route }) => {
                     style={styles.footerBtn}
                   />
                 ) : null}
-                {order.status === 'OPEN' && !order.paymentRequested ? (
+                {order.status === 'OPEN' ? (
                   <AppButton
-                    title={t('guest.request_payment_cta')}
+                    title={
+                      order.paymentRequested
+                        ? t('vietqr.view_qr_cta')
+                        : t('guest.request_payment_cta')
+                    }
                     size={isTablet ? 'lg' : 'md'}
-                    color={theme.warning}
+                    color={order.paymentRequested ? theme.info : theme.warning}
                     onPress={handleRequestPayment}
+                    style={styles.footerBtn}
+                  />
+                ) : null}
+                {order.status === 'OPEN' && canCancelOrder ? (
+                  <AppButton
+                    title={t('order_cancel.cancel_order_cta')}
+                    size={isTablet ? 'lg' : 'md'}
+                    color={theme.error}
+                    onPress={handleCancelOrder}
                     style={styles.footerBtn}
                   />
                 ) : null}
@@ -387,6 +569,13 @@ const OrderDetailScreen: React.FC<Props> = ({ route }) => {
             </View>
           </>
         )}
+
+        <VietQrSheet
+          visible={showVietQrSheet}
+          orderId={order?.id ?? null}
+          orderCode={order?.orderCode}
+          onClose={() => setShowVietQrSheet(false)}
+        />
       </View>
     </AppScreen>
   );

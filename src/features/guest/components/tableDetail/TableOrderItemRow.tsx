@@ -29,8 +29,11 @@ export interface TableOrderItemRowProps {
   cookLabel: string;
   readyLabel: string;
   serveLabel: string;
+  cancelItemLabel?: string;
+  canCancelItem?: boolean;
   notePrefix: (note: string) => string;
   onTransition: (item: OrderItemResponse, nextStatus: KitchenItemStatus) => void;
+  onCancelItem?: (item: OrderItemResponse) => void;
   styles: ReturnType<typeof createTableDetailStyles>;
 }
 
@@ -43,8 +46,11 @@ const TableOrderItemRow: React.FC<TableOrderItemRowProps> = ({
   cookLabel,
   readyLabel,
   serveLabel,
+  cancelItemLabel,
+  canCancelItem = false,
   notePrefix,
   onTransition,
+  onCancelItem,
   styles,
 }) => {
   const status = item.kitchenStatus ?? 'PENDING';
@@ -98,15 +104,26 @@ const TableOrderItemRow: React.FC<TableOrderItemRowProps> = ({
           />
         </View>
 
-        {nextAction ? (
+        {nextAction || (canCancelItem && onCancelItem && cancelItemLabel) ? (
           <View style={styles.itemCompactActionBar}>
-            <AppTag
-              label={isUpdating ? '...' : nextAction.label}
-              tone={nextAction.tone}
-              variant="solid"
-              size="md"
-              onPress={isUpdating ? undefined : () => onTransition(item, nextAction.status)}
-            />
+            {canCancelItem && onCancelItem && cancelItemLabel ? (
+              <AppTag
+                label={isUpdating ? '...' : cancelItemLabel}
+                tone="error"
+                variant="soft"
+                size="md"
+                onPress={isUpdating ? undefined : () => onCancelItem(item)}
+              />
+            ) : null}
+            {nextAction ? (
+              <AppTag
+                label={isUpdating ? '...' : nextAction.label}
+                tone={nextAction.tone}
+                variant="solid"
+                size="md"
+                onPress={isUpdating ? undefined : () => onTransition(item, nextAction.status)}
+              />
+            ) : null}
           </View>
         ) : null}
       </View>

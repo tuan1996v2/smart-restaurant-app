@@ -1,5 +1,5 @@
-import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, RefreshControl, View } from 'react-native';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
@@ -11,15 +11,17 @@ import AppTag from '@/components/ui/appTag/AppTag';
 import AppTextInput from '@/components/ui/appTextInput/AppTextInput';
 import AppBottomSheet from '@/components/ui/bottomSheet/AppBottomSheet';
 import EmptyState from '@/components/ui/emptyState/EmptyState';
-import { toast } from '@/components/ui/alert/useAlertStore';
+import VietQrPreviewBox from '@/features/guest/components/order/VietQrPreviewBox';
+import { toast, useAlertStore } from '@/components/ui/alert/useAlertStore';
 import { GlobalLoading } from '@/store/useLoadingStore';
+import { useRealtimeReload } from '@/features/realtime';
 import { useStyles } from '@/theme/useStyles';
 import { useResponsive } from '@/theme/Responsive';
 import { useThemeStore } from '@/store/useThemeStore';
 import { ThemeTokens } from '@/theme/Colors';
 import { formatCurrency, formatDate } from '@/utils/formatters';
 import { normalizeApiError } from '@/api/apiClient';
-import type { OrderResponse, PaymentMethod, PaymentResponse } from '@/api/types';
+import type { OrderResponse, PaymentMethod, PaymentResponse, VietQrResponse } from '@/api/types';
 import NavigationService from '@/navigation/NavigationService';
 import { isSameOrderSnapshot } from '@/features/guest/utils/snapshotEquality';
 import { cashierApi } from '../api/cashierApi';
@@ -103,6 +105,9 @@ const CashierScreen: React.FC = () => {
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>('CASH');
   const [vatInput, setVatInput] = useState('8');
   const [discountInput, setDiscountInput] = useState('0');
+  const [vietQrData, setVietQrData] = useState<VietQrResponse | null>(null);
+  const [isQrLoading, setIsQrLoading] = useState(false);
+  const [qrError, setQrError] = useState<string | null>(null);
 
   const fetchOpenOrders = useCallback(
     async (nextPage: number, modeType: 'initial' | 'refresh' | 'more' | 'silent') => {
@@ -212,6 +217,24 @@ const CashierScreen: React.FC = () => {
     }, [activeTab, fetchOpenOrders, fetchPayments]),
   );
 
+  useRealtimeReload(
+    [
+      'ORDER_CREATED',
+      'ORDER_ITEM_ADDED',
+      'ORDER_ITEM_CANCELLED',
+      'ORDER_CANCELLED',
+      'PAYMENT_REQUESTED',
+      'PAYMENT_COMPLETED',
+    ],
+    () => {
+      if (activeTab === 'pending') {
+        fetchOpenOrders(0, 'silent');
+      } else {
+        fetchPayments(0, 'silent');
+      }
+    },
+  );
+
   const checkoutPreview = useMemo(() => {
     const subtotal = checkoutOrder?.totalAmount ?? 0;
     const vatPct = Math.max(0, Number.parseFloat(vatInput) || 0);
@@ -220,6 +243,74 @@ const CashierScreen: React.FC = () => {
     const finalAmount = Math.max(0, subtotal + vatAmount - discount);
     return { subtotal, vatPct, vatAmount, discount, finalAmount };
   }, [checkoutOrder?.totalAmount, discountInput, vatInput]);
+
+  const loadCheckoutQr = useCallback(async (orderId: number, vatPct: number, discount: number) => {
+    setIsQrLoading(true);
+    setQrError(null);
+    try {
+      const res = await cashierApi.getVietQr(orderId, vatPct, discount);
+      setVietQrData(res);
+    } catch (error) {
+      setQrError(normalizeApiError(error).message);
+    } finally {
+      setIsQrLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!checkoutOrder || selectedMethod !== 'BANK_TRANSFER') {
+      setVietQrData(null);
+      setQrError(null);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      loadCheckoutQr(checkoutOrder.id, checkoutPreview.vatPct, checkoutPreview.discount);
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [
+    checkoutOrder,
+    checkoutPreview.discount,
+    checkoutPreview.vatPct,
+    loadCheckoutQr,
+    selectedMethod,
+  ]);
+
+  const handleCancelOrder = useCallback(
+    (order: OrderResponse) => {
+      useAlertStore.getState().showAlert({
+        title: t('order_cancel.order_confirm_title'),
+        content: t('order_cancel.order_confirm_desc', { code: order.orderCode }),
+        buttons: [
+          { text: t('common.cancel'), style: 'cancel' },
+          {
+            text: t('order_cancel.confirm_cancel_order'),
+            style: 'destructive',
+            onPress: async () => {
+              GlobalLoading.show(t('order_cancel.cancelling_order'));
+              try {
+                await cashierApi.cancelOrder(order.id);
+                toast.success(t('order_cancel.order_cancelled_success'));
+                fetchOpenOrders(0, 'silent');
+              } catch (error) {
+                const apiErr = normalizeApiError(error);
+                if (apiErr.status === 409) {
+                  toast.warning(apiErr.message);
+                  fetchOpenOrders(0, 'silent');
+                } else {
+                  toast.error(apiErr.message);
+                }
+              } finally {
+                GlobalLoading.hide();
+              }
+            },
+          },
+        ],
+      });
+    },
+    [fetchOpenOrders, t],
+  );
 
   const openCheckoutSheet = useCallback((order: OrderResponse) => {
     setCheckoutOrder(order);
@@ -294,7 +385,12 @@ const CashierScreen: React.FC = () => {
               title={t('cashier.view_detail')}
               size="sm"
               color={theme.info}
-              onPress={() => NavigationService.navigate('OrderDetailScreen', { orderId: item.id })}
+              onPress={() =>
+                NavigationService.navigate('OrderDetailScreen', {
+                  orderId: item.id,
+                  staffMode: true,
+                })
+              }
               style={styles.actionBtn}
             />
             <AppButton
@@ -303,11 +399,18 @@ const CashierScreen: React.FC = () => {
               onPress={() => openCheckoutSheet(item)}
               style={styles.actionBtn}
             />
+            <AppTag
+              label={t('order_cancel.cancel_short')}
+              tone="error"
+              variant="soft"
+              size="md"
+              onPress={() => handleCancelOrder(item)}
+            />
           </View>
         </View>
       </View>
     ),
-    [openCheckoutSheet, styles, t, theme.info],
+    [handleCancelOrder, openCheckoutSheet, styles, t, theme.info],
   );
 
   const renderPaymentItem = useCallback(
@@ -505,8 +608,11 @@ const CashierScreen: React.FC = () => {
           onClose={closeCheckoutSheet}
           title={t('cashier.checkout_sheet_title')}
           subtitle={checkoutOrder?.orderCode}
-          snapPoints={[0.72, 0.9]}>
-          <View style={styles.sheetContent}>
+          snapPoints={[0.78, 0.92]}>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.sheetContent}>
             <AppText variant="label" color="secondary">
               {t('cashier.payment_method_label')}
             </AppText>
@@ -575,8 +681,19 @@ const CashierScreen: React.FC = () => {
               </View>
             </View>
 
+            {selectedMethod === 'BANK_TRANSFER' && checkoutOrder ? (
+              <VietQrPreviewBox
+                qrData={vietQrData}
+                loading={isQrLoading}
+                error={qrError}
+                onRetry={() =>
+                  loadCheckoutQr(checkoutOrder.id, checkoutPreview.vatPct, checkoutPreview.discount)
+                }
+              />
+            ) : null}
+
             <AppButton title={t('cashier.confirm_checkout')} onPress={handleConfirmCheckout} />
-          </View>
+          </ScrollView>
         </AppBottomSheet>
       </View>
     </AppScreen>

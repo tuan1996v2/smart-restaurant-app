@@ -19,6 +19,7 @@ import type {
   TableSearchParams,
   TableStatus,
   TransferTableRequest,
+  VietQrResponse,
 } from '@/api/types';
 
 type PublicConfig = AxiosRequestConfig & { skipAuth?: boolean };
@@ -175,6 +176,34 @@ export const guestApi = {
   requestPayment: async (orderId: number): Promise<OrderResponse> => {
     const { data } = await apiClient.post<ApiResponse<OrderResponse>>(
       ENDPOINTS.ORDERS.REQUEST_PAYMENT(orderId),
+    );
+    return unwrapApiResponse(data);
+  },
+
+  cancelOrderItem: async (orderId: number, itemId: number): Promise<OrderResponse> => {
+    const { data } = await apiClient.delete<ApiResponse<OrderResponse>>(
+      ENDPOINTS.ORDERS.CANCEL_ITEM(orderId, itemId),
+    );
+    return unwrapApiResponse(data);
+  },
+
+  cancelOrder: async (orderId: number): Promise<OrderResponse> => {
+    const { data } = await apiClient.post<ApiResponse<OrderResponse>>(
+      ENDPOINTS.ORDERS.CANCEL(orderId),
+    );
+    return unwrapApiResponse(data);
+  },
+
+  getVietQr: async (
+    orderId: number,
+    vatPercent = 0,
+    discountAmount = 0,
+  ): Promise<VietQrResponse> => {
+    const { data } = await apiClient.get<ApiResponse<VietQrResponse>>(
+      ENDPOINTS.PAYMENTS.VIETQR(orderId),
+      {
+        params: { vatPercent, discountAmount },
+      },
     );
     return unwrapApiResponse(data);
   },

@@ -7,6 +7,7 @@ import type {
   PageResponse,
   PaymentResponse,
   PaymentSearchParams,
+  VietQrResponse,
 } from '@/api/types';
 
 export const cashierApi = {
@@ -43,6 +44,27 @@ export const cashierApi = {
           ...(params.maxAmount !== undefined ? { maxAmount: params.maxAmount } : {}),
         },
       },
+    );
+    return unwrapApiResponse(data);
+  },
+
+  getVietQr: async (
+    orderId: number,
+    vatPercent = 0,
+    discountAmount = 0,
+  ): Promise<VietQrResponse> => {
+    const { data } = await apiClient.get<ApiResponse<VietQrResponse>>(
+      ENDPOINTS.PAYMENTS.VIETQR(orderId),
+      {
+        params: { vatPercent, discountAmount },
+      },
+    );
+    return unwrapApiResponse(data);
+  },
+
+  cancelOrder: async (orderId: number): Promise<OrderResponse> => {
+    const { data } = await apiClient.post<ApiResponse<OrderResponse>>(
+      ENDPOINTS.ORDERS.CANCEL(orderId),
     );
     return unwrapApiResponse(data);
   },

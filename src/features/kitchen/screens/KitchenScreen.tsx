@@ -27,6 +27,7 @@ import type {
 } from '@/api/types';
 import useRenderLog from '@/hooks/useRenderLog';
 import { isSameOrderSnapshot } from '@/features/guest/utils/snapshotEquality';
+import { useRealtimeReload } from '@/features/realtime';
 import { kitchenApi } from '../api/kitchenApi';
 import {
   canActForNextStatus,
@@ -274,6 +275,17 @@ const KitchenScreen: React.FC = () => {
         fetchBatchesAndQueue(loadedModesRef.current[viewMode] ? 'silent' : 'initial');
       }
     }, [fetchBatchesAndQueue, fetchOpenOrders, viewMode]),
+  );
+
+  useRealtimeReload(
+    ['ORDER_CREATED', 'ORDER_ITEM_ADDED', 'ORDER_ITEM_CANCELLED', 'ORDER_CANCELLED'],
+    () => {
+      if (viewMode === 'ORDERS') {
+        fetchOpenOrders(0, 'silent');
+      } else {
+        fetchBatchesAndQueue('silent');
+      }
+    },
   );
 
   const handleRefresh = useCallback(() => {

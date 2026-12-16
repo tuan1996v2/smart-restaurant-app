@@ -23,6 +23,7 @@ import { normalizeApiError } from '@/api/apiClient';
 import type { FloorResponse, TableResponse, TableStatus } from '@/api/types';
 import NavigationService from '@/navigation/NavigationService';
 import useRenderLog from '@/hooks/useRenderLog';
+import { useRealtimeReload } from '@/features/realtime';
 import { guestApi } from '../api/guestApi';
 import { useGuestOrderStore } from '../store/useGuestOrderStore';
 import { isSameFloorsList, isSameTablesList } from '../utils/snapshotEquality';
@@ -146,6 +147,20 @@ const TableSelectionScreen: React.FC = () => {
     useCallback(() => {
       fetchScreenData(0, hasLoadedRef.current ? 'silent' : 'initial');
     }, [fetchScreenData]),
+  );
+
+  useRealtimeReload(
+    [
+      'ORDER_CREATED',
+      'ORDER_ITEM_ADDED',
+      'ORDER_ITEM_CANCELLED',
+      'ORDER_CANCELLED',
+      'PAYMENT_REQUESTED',
+      'PAYMENT_COMPLETED',
+    ],
+    () => {
+      fetchScreenData(0, 'silent');
+    },
   );
 
   const handleRefresh = useCallback(() => {

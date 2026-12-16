@@ -42,11 +42,15 @@ interface TableHeroPanelProps {
   canTransferTable: boolean;
   showRequestBillTile: boolean;
   showCheckoutTile: boolean;
+  showVietQrTile: boolean;
+  showCancelOrderTile: boolean;
   canBindIpad: boolean;
   isManagerOrAdmin: boolean;
   onOrderForTable: () => void;
   onOpenTransfer: () => void;
   onRequestPayment: () => void;
+  onOpenVietQr: () => void;
+  onCancelOrder: () => void;
   onChangeTableStatus: (nextStatus: TableStatus) => void;
   onBindThisIpad: () => void;
   onOpenAdminSheet: () => void;
@@ -62,11 +66,15 @@ const TableHeroPanel: React.FC<TableHeroPanelProps> = ({
   canTransferTable,
   showRequestBillTile,
   showCheckoutTile,
+  showVietQrTile,
+  showCancelOrderTile,
   canBindIpad,
   isManagerOrAdmin,
   onOrderForTable,
   onOpenTransfer,
   onRequestPayment,
+  onOpenVietQr,
+  onCancelOrder,
   onChangeTableStatus,
   onBindThisIpad,
   onOpenAdminSheet,
@@ -148,7 +156,11 @@ const TableHeroPanel: React.FC<TableHeroPanelProps> = ({
           </AppButton>
         ) : null}
 
-        {canTransferTable || showRequestBillTile || showCheckoutTile ? (
+        {canTransferTable ||
+        showRequestBillTile ||
+        showCheckoutTile ||
+        showVietQrTile ||
+        showCancelOrderTile ? (
           <View style={styles.quickActionGrid}>
             {canTransferTable ? (
               <AppPress
@@ -178,6 +190,20 @@ const TableHeroPanel: React.FC<TableHeroPanelProps> = ({
               </AppPress>
             ) : null}
 
+            {showVietQrTile ? (
+              <AppPress
+                disableAnimation
+                onPress={onOpenVietQr}
+                style={[styles.quickTile, styles.quickTileInfo]}>
+                <View style={[styles.tileIconBubble, styles.tileBubbleInfo]}>
+                  <IconReceipt width={s(22)} height={s(22)} fill={theme.info} />
+                </View>
+                <AppText variant="body" weight="bold" numberOfLines={1}>
+                  {t('vietqr.view_qr_cta')}
+                </AppText>
+              </AppPress>
+            ) : null}
+
             {showCheckoutTile ? (
               <AppPress
                 disableAnimation
@@ -188,6 +214,20 @@ const TableHeroPanel: React.FC<TableHeroPanelProps> = ({
                 </View>
                 <AppText variant="body" weight="bold" numberOfLines={1}>
                   {t('cashier.checkout_button')}
+                </AppText>
+              </AppPress>
+            ) : null}
+
+            {showCancelOrderTile ? (
+              <AppPress
+                disableAnimation
+                onPress={onCancelOrder}
+                style={[styles.quickTile, styles.quickTileWarning]}>
+                <View style={[styles.tileIconBubble, styles.tileBubbleWarning]}>
+                  <IconReceipt width={s(22)} height={s(22)} fill={theme.error} />
+                </View>
+                <AppText variant="body" weight="bold" color="error" numberOfLines={1}>
+                  {t('order_cancel.cancel_order_cta')}
                 </AppText>
               </AppPress>
             ) : null}

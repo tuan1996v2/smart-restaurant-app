@@ -235,6 +235,12 @@ export const createOrderDetailStyles = (theme: AppTheme) =>
     itemStatusWrap: {
       flexShrink: 0,
     },
+    itemStatusRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: s(6),
+      flexShrink: 0,
+    },
     paymentRequestedBanner: {
       backgroundColor: `${theme.warning}16`,
       borderColor: `${theme.warning}60`,

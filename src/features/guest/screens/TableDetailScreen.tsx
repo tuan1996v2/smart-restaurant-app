@@ -16,7 +16,9 @@ import TableAdminSheet from '../components/tableDetail/TableAdminSheet';
 import EditTableSheet from '../components/tableDetail/EditTableSheet';
 import TransferTableSheet from '../components/tableDetail/TransferTableSheet';
 import RevokeDeviceSheet from '../components/tableDetail/RevokeDeviceSheet';
+import VietQrSheet from '../components/order/VietQrSheet';
 import { toast, useAlertStore } from '@/components/ui/alert/useAlertStore';
+import { useRealtimeReload } from '@/features/realtime';
 import { GlobalLoading } from '@/store/useLoadingStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useThemeStore } from '@/store/useThemeStore';
@@ -95,6 +97,7 @@ const TableDetailScreen: React.FC<Props> = ({ route }) => {
   const [showEditSheet, setShowEditSheet] = useState(false);
   const [showTransferSheet, setShowTransferSheet] = useState(false);
   const [showRevokeSheet, setShowRevokeSheet] = useState(false);
+  const [showVietQrSheet, setShowVietQrSheet] = useState(false);
 
   useRenderLog('TableDetailScreen');
 
@@ -153,6 +156,20 @@ const TableDetailScreen: React.FC<Props> = ({ route }) => {
     useCallback(() => {
       loadDetail(hasLoadedRef.current ? 'silent' : 'initial');
     }, [loadDetail]),
+  );
+
+  useRealtimeReload(
+    [
+      'ORDER_CREATED',
+      'ORDER_ITEM_ADDED',
+      'ORDER_ITEM_CANCELLED',
+      'ORDER_CANCELLED',
+      'PAYMENT_REQUESTED',
+      'PAYMENT_COMPLETED',
+    ],
+    () => {
+      loadDetail('silent');
+    },
   );
 
   const itemStats = useMemo(() => {
@@ -314,6 +331,74 @@ const TableDetailScreen: React.FC<Props> = ({ route }) => {
     [],
   );
 
+  const handleCancelOrderItem = useCallback(
+    (item: OrderItemResponse) => {
+      if (!order) return;
+      useAlertStore.getState().showAlert({
+        title: t('order_cancel.item_confirm_title'),
+        content: t('order_cancel.item_confirm_desc', { name: item.itemName }),
+        buttons: [
+          { text: t('common.cancel'), style: 'cancel' },
+          {
+            text: t('order_cancel.confirm_cancel_item'),
+            style: 'destructive',
+            onPress: async () => {
+              setUpdatingItemId(item.id);
+              try {
+                const updated = await guestApi.cancelOrderItem(order.id, item.id);
+                setOrder(prev => (isSameOrderSnapshot(prev, updated) ? prev : updated));
+                toast.success(t('order_cancel.item_cancelled_success'));
+              } catch (error) {
+                const apiErr = normalizeApiError(error);
+                if (apiErr.status === 409) {
+                  toast.warning(apiErr.message || t('order_cancel.cooked_manager_only'));
+                } else {
+                  toast.error(apiErr.message);
+                }
+              } finally {
+                setUpdatingItemId(null);
+              }
+            },
+          },
+        ],
+      });
+    },
+    [order, t],
+  );
+
+  const handleCancelOrder = useCallback(() => {
+    if (!order || order.status !== 'OPEN') return;
+    useAlertStore.getState().showAlert({
+      title: t('order_cancel.order_confirm_title'),
+      content: t('order_cancel.order_confirm_desc', { code: order.orderCode }),
+      buttons: [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('order_cancel.confirm_cancel_order'),
+          style: 'destructive',
+          onPress: async () => {
+            GlobalLoading.show(t('order_cancel.cancelling_order'));
+            try {
+              await guestApi.cancelOrder(order.id);
+              toast.success(t('order_cancel.order_cancelled_success'));
+              await loadDetail('silent');
+            } catch (error) {
+              const apiErr = normalizeApiError(error);
+              if (apiErr.status === 409) {
+                toast.warning(apiErr.message);
+                await loadDetail('silent');
+              } else {
+                toast.error(apiErr.message);
+              }
+            } finally {
+              GlobalLoading.hide();
+            }
+          },
+        },
+      ],
+    });
+  }, [loadDetail, order, t]);
+
   const handleServeAllReady = useCallback(async () => {
     if (itemStats.readyIds.length === 0) return;
     setIsBatchServing(true);
@@ -403,30 +488,46 @@ const TableDetailScreen: React.FC<Props> = ({ route }) => {
   const cookLabel = t('kitchen.action_cook');
   const readyLabel = t('kitchen.action_ready');
   const serveLabel = t('kitchen.action_serve');
+  const cancelItemLabel = t('order_cancel.cancel_item_short');
+  const isOrderOpen = order?.status === 'OPEN';
   const formatNoteLabel = useCallback((note: string) => t('guest.note_prefix', { note }), [t]);
 
   const renderOrderItem = useCallback(
-    ({ item, extraData }: ListRenderItemInfo<OrderItemResponse>) => (
-      <TableOrderItemRow
-        item={item}
-        isLandscapeGrid={numItemColumns > 1}
-        isUpdating={extraData === item.id}
-        canKitchenCook={canKitchenCook}
-        canServeDish={canServeDish}
-        cookLabel={cookLabel}
-        readyLabel={readyLabel}
-        serveLabel={serveLabel}
-        notePrefix={formatNoteLabel}
-        onTransition={handleItemTransition}
-        styles={styles}
-      />
-    ),
+    ({ item, extraData }: ListRenderItemInfo<OrderItemResponse>) => {
+      const itemStatus = item.kitchenStatus ?? 'PENDING';
+      const canCancelThisItem = Boolean(
+        isOrderOpen && canOperateTable && (itemStatus === 'PENDING' || isManagerOrAdmin),
+      );
+      return (
+        <TableOrderItemRow
+          item={item}
+          isLandscapeGrid={numItemColumns > 1}
+          isUpdating={extraData === item.id}
+          canKitchenCook={canKitchenCook}
+          canServeDish={canServeDish}
+          cookLabel={cookLabel}
+          readyLabel={readyLabel}
+          serveLabel={serveLabel}
+          cancelItemLabel={cancelItemLabel}
+          canCancelItem={canCancelThisItem}
+          notePrefix={formatNoteLabel}
+          onTransition={handleItemTransition}
+          onCancelItem={handleCancelOrderItem}
+          styles={styles}
+        />
+      );
+    },
     [
       canKitchenCook,
+      canOperateTable,
       canServeDish,
+      cancelItemLabel,
       cookLabel,
       formatNoteLabel,
+      handleCancelOrderItem,
       handleItemTransition,
+      isManagerOrAdmin,
+      isOrderOpen,
       numItemColumns,
       readyLabel,
       serveLabel,
@@ -455,6 +556,19 @@ const TableDetailScreen: React.FC<Props> = ({ route }) => {
   const showRequestBillTile = Boolean(
     order?.status === 'OPEN' && canOperateTable && !order.paymentRequested,
   );
+  const showVietQrTile = Boolean(order?.status === 'OPEN' && canOperateTable);
+  const allItemsPending = useMemo(
+    () =>
+      Boolean(
+        order &&
+          order.items.length > 0 &&
+          order.items.every(entry => (entry.kitchenStatus ?? 'PENDING') === 'PENDING'),
+      ),
+    [order],
+  );
+  const showCancelOrderTile = Boolean(
+    order?.status === 'OPEN' && canOperateTable && allItemsPending,
+  );
   const showCheckoutTile = Boolean(order?.status === 'OPEN' && canCheckout);
 
   const heroPanelNode = table ? (
@@ -467,11 +581,15 @@ const TableDetailScreen: React.FC<Props> = ({ route }) => {
       canTransferTable={canTransferTable}
       showRequestBillTile={showRequestBillTile}
       showCheckoutTile={showCheckoutTile}
+      showVietQrTile={showVietQrTile}
+      showCancelOrderTile={showCancelOrderTile}
       canBindIpad={canBindIpad}
       isManagerOrAdmin={isManagerOrAdmin}
       onOrderForTable={handleOrderForTable}
       onOpenTransfer={() => setShowTransferSheet(true)}
       onRequestPayment={handleRequestPayment}
+      onOpenVietQr={() => setShowVietQrSheet(true)}
+      onCancelOrder={handleCancelOrder}
       onChangeTableStatus={handleChangeTableStatus}
       onBindThisIpad={handleBindThisIpad}
       onOpenAdminSheet={() => setShowAdminSheet(true)}
@@ -654,6 +772,13 @@ const TableDetailScreen: React.FC<Props> = ({ route }) => {
           onClose={() => setShowRevokeSheet(false)}
           onRevoked={handleDeviceRevoked}
           styles={styles}
+        />
+
+        <VietQrSheet
+          visible={showVietQrSheet}
+          orderId={order?.id ?? null}
+          orderCode={order?.orderCode}
+          onClose={() => setShowVietQrSheet(false)}
         />
       </View>
     </AppScreen>

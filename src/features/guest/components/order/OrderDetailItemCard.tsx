@@ -25,7 +25,11 @@ export interface OrderDetailItemCardProps {
   index: number;
   isLandscapeGrid: boolean;
   isTablet: boolean;
+  canCancelItem?: boolean;
+  isCancelling?: boolean;
+  cancelLabel?: string;
   notePrefix: (note: string) => string;
+  onCancelItem?: (item: OrderItemResponse) => void;
   styles: ReturnType<typeof createOrderDetailStyles>;
 }
 
@@ -34,7 +38,11 @@ const OrderDetailItemCard: React.FC<OrderDetailItemCardProps> = ({
   index,
   isLandscapeGrid,
   isTablet,
+  canCancelItem = false,
+  isCancelling = false,
+  cancelLabel,
   notePrefix,
+  onCancelItem,
   styles,
 }) => {
   const status = item.kitchenStatus ?? 'PENDING';
@@ -93,16 +101,27 @@ const OrderDetailItemCard: React.FC<OrderDetailItemCardProps> = ({
                 </AppText>
               ) : null}
             </View>
-            {item.kitchenStatusLabel ? (
-              <View style={styles.itemStatusWrap}>
+            <View style={styles.itemStatusRow}>
+              {item.kitchenStatusLabel ? (
+                <View style={styles.itemStatusWrap}>
+                  <AppTag
+                    label={item.kitchenStatusLabel}
+                    tone={getKitchenTone(status)}
+                    variant="soft"
+                    size="sm"
+                  />
+                </View>
+              ) : null}
+              {canCancelItem && onCancelItem && cancelLabel ? (
                 <AppTag
-                  label={item.kitchenStatusLabel}
-                  tone={getKitchenTone(status)}
+                  label={isCancelling ? '...' : cancelLabel}
+                  tone="error"
                   variant="soft"
                   size="sm"
+                  onPress={isCancelling ? undefined : () => onCancelItem(item)}
                 />
-              </View>
-            ) : null}
+              ) : null}
+            </View>
           </View>
         </View>
       </View>
