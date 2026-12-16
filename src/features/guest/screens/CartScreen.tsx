@@ -9,7 +9,6 @@ import AppPress from '@/components/ui/appPress/AppPress';
 import AppButton from '@/components/ui/appButton/AppButton';
 import AppTextInput from '@/components/ui/appTextInput/AppTextInput';
 import DishThumbnail from '../components/DishThumbnail';
-import BoundTableBanner from '../components/BoundTableBanner';
 import AppTag from '@/components/ui/appTag/AppTag';
 import EmptyState from '@/components/ui/emptyState/EmptyState';
 import { toast } from '@/components/ui/alert/useAlertStore';
@@ -242,9 +241,11 @@ const CartScreen: React.FC<Props> = ({ route }) => {
   return (
     <AppScreen edges={['bottom']} backgroundColor={theme.background}>
       <View style={styles.container}>
-        <AppHeader title={t('guest.cart_title')} subtitle={targetTable?.name} />
-
-        {!staffMode && boundTable ? <BoundTableBanner table={boundTable} compact /> : null}
+        <AppHeader
+          title={t('guest.cart_title')}
+          badge={targetTable?.code}
+          subtitle={targetTable ? `${targetTable.name} • ${targetTable.area}` : undefined}
+        />
 
         {cartItems.length === 0 ? (
           <EmptyState

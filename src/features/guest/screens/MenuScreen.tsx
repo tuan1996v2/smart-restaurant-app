@@ -7,7 +7,6 @@ import AppScreen from '@/components/ui/appScreen/AppScreen';
 import AppHeader from '@/components/ui/appHeader/AppHeader';
 import AppTag from '@/components/ui/appTag/AppTag';
 import AppInputSearch from '@/components/ui/appTextInput/AppInputSearch';
-import BoundTableBanner from '../components/BoundTableBanner';
 import MenuItemCard from '../components/menu/MenuItemCard';
 import MenuCartSidebar from '../components/menu/MenuCartSidebar';
 import MenuPhoneFooterBar from '../components/menu/MenuPhoneFooterBar';
@@ -294,6 +293,7 @@ const MenuScreen: React.FC<Props> = ({ route }) => {
       <View style={styles.container}>
         <AppHeader
           title={t('guest.menu_title')}
+          badge={targetTable?.code}
           subtitle={headerSubtitle}
           rightComponent={
             activeOrderId ? (
@@ -307,8 +307,6 @@ const MenuScreen: React.FC<Props> = ({ route }) => {
             ) : undefined
           }
         />
-
-        {!staffMode && boundTable ? <BoundTableBanner table={boundTable} compact /> : null}
 
         {isTabletLandscape ? (
           <View style={styles.landscapeShell}>
