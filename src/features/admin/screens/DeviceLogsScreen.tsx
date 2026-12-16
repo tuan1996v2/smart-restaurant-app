@@ -1,8 +1,8 @@
-import React, { memo, useCallback, useEffect, useState } from 'react';
+import React, { memo, useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import type { StaticScreenProps } from '@react-navigation/native';
-import { useIsFocused } from '@react-navigation/native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import AppScreen from '@/components/ui/appScreen/AppScreen';
 import AppHeader from '@/components/ui/appHeader/AppHeader';
@@ -36,11 +36,27 @@ const getActionTone = (action: TableDeviceAction) => {
   }
 };
 
+const isSameLogsList = (a: TableDeviceLogResponse[], b: TableDeviceLogResponse[]): boolean => {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (
+      a[i].id !== b[i].id ||
+      a[i].action !== b[i].action ||
+      a[i].createdAt !== b[i].createdAt ||
+      a[i].note !== b[i].note
+    ) {
+      return false;
+    }
+  }
+  return true;
+};
+
 const DeviceLogsScreen: React.FC<Props> = ({ route }) => {
   const tableId = route?.params?.tableId;
   const tableCode = route?.params?.tableCode;
   const { t } = useTranslation();
-  const isFocused = useIsFocused();
+  const hasLoadedRef = useRef(false);
   const styles = useStyles(createDeviceLogsStyles);
   const mode = useThemeStore(state => state.mode);
   const theme = ThemeTokens[mode];
@@ -52,15 +68,16 @@ const DeviceLogsScreen: React.FC<Props> = ({ route }) => {
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const loadLogs = useCallback(
-    async (refresh = false) => {
-      if (refresh) {
+    async (fetchMode: 'initial' | 'refresh' | 'silent' = 'initial') => {
+      if (fetchMode === 'refresh') {
         setIsRefreshing(true);
-      } else {
+      } else if (fetchMode === 'initial') {
         setIsLoading(true);
       }
       try {
         const data = await guestApi.getDeviceLogs(tableId);
-        setLogs(data);
+        hasLoadedRef.current = true;
+        setLogs(prev => (isSameLogsList(prev, data) ? prev : data));
       } catch (error) {
         toast.error(normalizeApiError(error).message);
       } finally {
@@ -71,11 +88,11 @@ const DeviceLogsScreen: React.FC<Props> = ({ route }) => {
     [tableId],
   );
 
-  useEffect(() => {
-    if (isFocused) {
-      loadLogs(false);
-    }
-  }, [isFocused, loadLogs]);
+  useFocusEffect(
+    useCallback(() => {
+      loadLogs(hasLoadedRef.current ? 'silent' : 'initial');
+    }, [loadLogs]),
+  );
 
   const renderItem = useCallback(
     ({ item }: { item: TableDeviceLogResponse }) => (
@@ -145,7 +162,7 @@ const DeviceLogsScreen: React.FC<Props> = ({ route }) => {
             refreshControl={
               <RefreshControl
                 refreshing={isRefreshing}
-                onRefresh={() => loadLogs(true)}
+                onRefresh={() => loadLogs('refresh')}
                 tintColor={theme.primary}
               />
             }
@@ -154,7 +171,7 @@ const DeviceLogsScreen: React.FC<Props> = ({ route }) => {
                 title={t('device_logs.empty_title')}
                 description={t('device_logs.empty_desc')}
                 actionLabel={t('guest.reload')}
-                onAction={() => loadLogs(false)}
+                onAction={() => loadLogs('initial')}
               />
             }
           />

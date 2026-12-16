@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useState } from 'react';
+import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import * as ExpoClipboard from 'expo-clipboard';
@@ -25,6 +25,35 @@ import { createStaffManagementStyles } from './StaffManagementScreen.styles';
 
 const PAGE_SIZE = 20;
 
+let cachedRoles: RoleResponse[] = [];
+
+const isSameRolesList = (a: RoleResponse[], b: RoleResponse[]): boolean => {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i].code !== b[i].code || a[i].label !== b[i].label) return false;
+  }
+  return true;
+};
+
+const isSameUsersList = (a: UserResponse[], b: UserResponse[]): boolean => {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (
+      a[i].id !== b[i].id ||
+      a[i].fullName !== b[i].fullName ||
+      a[i].phone !== b[i].phone ||
+      a[i].role !== b[i].role ||
+      a[i].staffCode !== b[i].staffCode ||
+      a[i].active !== b[i].active
+    ) {
+      return false;
+    }
+  }
+  return true;
+};
+
 const StaffManagementScreen: React.FC = () => {
   const { t } = useTranslation();
   const styles = useStyles(createStaffManagementStyles);
@@ -32,9 +61,10 @@ const StaffManagementScreen: React.FC = () => {
   const theme = ThemeTokens[mode];
   const { width } = useResponsive();
   const numColumns = width >= 720 ? 2 : 1;
+  const hasLoadedRef = useRef(false);
 
   const [users, setUsers] = useState<UserResponse[]>([]);
-  const [roles, setRoles] = useState<RoleResponse[]>([]);
+  const [roles, setRoles] = useState<RoleResponse[]>(() => cachedRoles);
   const [keyword, setKeyword] = useState('');
   const [selectedRoleFilter, setSelectedRoleFilter] = useState<Role | undefined>(undefined);
   const [page, setPage] = useState(0);
@@ -60,27 +90,35 @@ const StaffManagementScreen: React.FC = () => {
   const [newPhone, setNewPhone] = useState('');
   const [newRole, setNewRole] = useState<Role>('WAITER');
 
-  useEffect(() => {
-    adminApi
-      .getRoles()
-      .then(setRoles)
-      .catch(error => toast.error(normalizeApiError(error).message));
-  }, []);
-
   const fetchUsers = useCallback(
-    async (nextPage: number, modeType: 'initial' | 'refresh' | 'more') => {
+    async (nextPage: number, modeType: 'initial' | 'refresh' | 'more' | 'silent') => {
       if (modeType === 'initial') setIsLoading(true);
       if (modeType === 'refresh') setIsRefreshing(true);
       if (modeType === 'more') setIsLoadingMore(true);
 
       try {
-        const res = await adminApi.searchUsers({
-          keyword: keyword.trim() || undefined,
-          role: selectedRoleFilter,
-          page: nextPage,
-          size: PAGE_SIZE,
-        });
-        setUsers(prev => (nextPage === 0 ? res.content : [...prev, ...res.content]));
+        const shouldLoadRoles = nextPage === 0 && cachedRoles.length === 0;
+        const [roleList, res] = await Promise.all([
+          shouldLoadRoles ? adminApi.getRoles().catch(() => null) : Promise.resolve(null),
+          adminApi.searchUsers({
+            keyword: keyword.trim() || undefined,
+            role: selectedRoleFilter,
+            page: nextPage,
+            size: PAGE_SIZE,
+          }),
+        ]);
+
+        if (roleList) {
+          cachedRoles = roleList;
+          setRoles(prev => (isSameRolesList(prev, roleList) ? prev : roleList));
+        }
+
+        hasLoadedRef.current = true;
+        if (nextPage === 0) {
+          setUsers(prev => (isSameUsersList(prev, res.content) ? prev : res.content));
+        } else {
+          setUsers(prev => [...prev, ...res.content]);
+        }
         setPage(res.page);
         setIsLast(res.last);
       } catch (error) {
@@ -95,7 +133,7 @@ const StaffManagementScreen: React.FC = () => {
   );
 
   useEffect(() => {
-    fetchUsers(0, 'initial');
+    fetchUsers(0, hasLoadedRef.current ? 'silent' : 'initial');
   }, [fetchUsers]);
 
   const handleOpenEditRole = useCallback((user: UserResponse) => {

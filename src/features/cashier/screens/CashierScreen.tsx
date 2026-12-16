@@ -1,6 +1,7 @@
-import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
+import { useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import AppScreen from '@/components/ui/appScreen/AppScreen';
 import AppHeader from '@/components/ui/appHeader/AppHeader';
@@ -20,10 +21,54 @@ import { formatCurrency, formatDate } from '@/utils/formatters';
 import { normalizeApiError } from '@/api/apiClient';
 import type { OrderResponse, PaymentMethod, PaymentResponse } from '@/api/types';
 import NavigationService from '@/navigation/NavigationService';
+import { isSameOrderSnapshot } from '@/features/guest/utils/snapshotEquality';
 import { cashierApi } from '../api/cashierApi';
 import { createCashierStyles } from './CashierScreen.styles';
 
 type CashierTab = 'pending' | 'history';
+
+type PagedListState<T> = {
+  items: T[];
+  page: number;
+  last: boolean;
+  loading: boolean;
+  refreshing: boolean;
+  loadingMore: boolean;
+};
+
+const createInitialPagedState = <T,>(initialLoading = false): PagedListState<T> => ({
+  items: [],
+  page: 0,
+  last: false,
+  loading: initialLoading,
+  refreshing: false,
+  loadingMore: false,
+});
+
+const isSameOrdersList = (a: OrderResponse[], b: OrderResponse[]): boolean => {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (!isSameOrderSnapshot(a[i], b[i])) return false;
+  }
+  return true;
+};
+
+const isSamePaymentsList = (a: PaymentResponse[], b: PaymentResponse[]): boolean => {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (
+      a[i].id !== b[i].id ||
+      a[i].orderId !== b[i].orderId ||
+      a[i].finalAmount !== b[i].finalAmount ||
+      a[i].method !== b[i].method
+    ) {
+      return false;
+    }
+  }
+  return true;
+};
 
 const PAYMENT_METHODS = [
   { labelKey: 'cashier.method_cash', value: 'CASH' },
@@ -42,23 +87,16 @@ const CashierScreen: React.FC = () => {
   const numColumns = width >= 720 ? 2 : 1;
 
   const [activeTab, setActiveTab] = useState<CashierTab>('pending');
+  const hasLoadedOrdersRef = useRef(false);
+  const hasLoadedPaymentsRef = useRef(false);
 
-  // Pending Orders state
-  const [openOrders, setOpenOrders] = useState<OrderResponse[]>([]);
-  const [ordersPage, setOrdersPage] = useState(0);
-  const [ordersLast, setOrdersLast] = useState(false);
-  const [ordersLoading, setOrdersLoading] = useState(true);
-  const [ordersRefreshing, setOrdersRefreshing] = useState(false);
-  const [ordersLoadingMore, setOrdersLoadingMore] = useState(false);
-
-  // Payment History state
-  const [payments, setPayments] = useState<PaymentResponse[]>([]);
+  const [ordersState, setOrdersState] = useState<PagedListState<OrderResponse>>(() =>
+    createInitialPagedState<OrderResponse>(true),
+  );
+  const [paymentsState, setPaymentsState] = useState<PagedListState<PaymentResponse>>(() =>
+    createInitialPagedState<PaymentResponse>(false),
+  );
   const [methodFilter, setMethodFilter] = useState<PaymentMethod | undefined>(undefined);
-  const [paymentsPage, setPaymentsPage] = useState(0);
-  const [paymentsLast, setPaymentsLast] = useState(false);
-  const [paymentsLoading, setPaymentsLoading] = useState(false);
-  const [paymentsRefreshing, setPaymentsRefreshing] = useState(false);
-  const [paymentsLoadingMore, setPaymentsLoadingMore] = useState(false);
 
   // Checkout BottomSheet state
   const [checkoutOrder, setCheckoutOrder] = useState<OrderResponse | null>(null);
@@ -67,32 +105,61 @@ const CashierScreen: React.FC = () => {
   const [discountInput, setDiscountInput] = useState('0');
 
   const fetchOpenOrders = useCallback(
-    async (nextPage: number, modeType: 'initial' | 'refresh' | 'more') => {
-      if (modeType === 'initial') setOrdersLoading(true);
-      if (modeType === 'refresh') setOrdersRefreshing(true);
-      if (modeType === 'more') setOrdersLoadingMore(true);
+    async (nextPage: number, modeType: 'initial' | 'refresh' | 'more' | 'silent') => {
+      if (modeType === 'initial') {
+        setOrdersState(prev => (prev.loading ? prev : { ...prev, loading: true }));
+      } else if (modeType === 'refresh') {
+        setOrdersState(prev => (prev.refreshing ? prev : { ...prev, refreshing: true }));
+      } else if (modeType === 'more') {
+        setOrdersState(prev => (prev.loadingMore ? prev : { ...prev, loadingMore: true }));
+      }
 
       try {
         const res = await cashierApi.getOpenOrders(nextPage, PAGE_SIZE);
-        setOpenOrders(prev => (nextPage === 0 ? res.content : [...prev, ...res.content]));
-        setOrdersPage(res.page);
-        setOrdersLast(res.last);
+        hasLoadedOrdersRef.current = true;
+        setOrdersState(prev => {
+          const nextItems = nextPage === 0 ? res.content : [...prev.items, ...res.content];
+          const itemsUnchanged = nextPage === 0 && isSameOrdersList(prev.items, nextItems);
+          if (
+            itemsUnchanged &&
+            prev.page === res.page &&
+            prev.last === res.last &&
+            !prev.loading &&
+            !prev.refreshing &&
+            !prev.loadingMore
+          ) {
+            return prev;
+          }
+          return {
+            items: itemsUnchanged ? prev.items : nextItems,
+            page: res.page,
+            last: res.last,
+            loading: false,
+            refreshing: false,
+            loadingMore: false,
+          };
+        });
       } catch (error) {
         toast.error(normalizeApiError(error).message);
-      } finally {
-        setOrdersLoading(false);
-        setOrdersRefreshing(false);
-        setOrdersLoadingMore(false);
+        setOrdersState(prev =>
+          prev.loading || prev.refreshing || prev.loadingMore
+            ? { ...prev, loading: false, refreshing: false, loadingMore: false }
+            : prev,
+        );
       }
     },
     [],
   );
 
   const fetchPayments = useCallback(
-    async (nextPage: number, modeType: 'initial' | 'refresh' | 'more') => {
-      if (modeType === 'initial') setPaymentsLoading(true);
-      if (modeType === 'refresh') setPaymentsRefreshing(true);
-      if (modeType === 'more') setPaymentsLoadingMore(true);
+    async (nextPage: number, modeType: 'initial' | 'refresh' | 'more' | 'silent') => {
+      if (modeType === 'initial') {
+        setPaymentsState(prev => (prev.loading ? prev : { ...prev, loading: true }));
+      } else if (modeType === 'refresh') {
+        setPaymentsState(prev => (prev.refreshing ? prev : { ...prev, refreshing: true }));
+      } else if (modeType === 'more') {
+        setPaymentsState(prev => (prev.loadingMore ? prev : { ...prev, loadingMore: true }));
+      }
 
       try {
         const res = await cashierApi.searchPayments({
@@ -100,27 +167,50 @@ const CashierScreen: React.FC = () => {
           page: nextPage,
           size: PAGE_SIZE,
         });
-        setPayments(prev => (nextPage === 0 ? res.content : [...prev, ...res.content]));
-        setPaymentsPage(res.page);
-        setPaymentsLast(res.last);
+        hasLoadedPaymentsRef.current = true;
+        setPaymentsState(prev => {
+          const nextItems = nextPage === 0 ? res.content : [...prev.items, ...res.content];
+          const itemsUnchanged = nextPage === 0 && isSamePaymentsList(prev.items, nextItems);
+          if (
+            itemsUnchanged &&
+            prev.page === res.page &&
+            prev.last === res.last &&
+            !prev.loading &&
+            !prev.refreshing &&
+            !prev.loadingMore
+          ) {
+            return prev;
+          }
+          return {
+            items: itemsUnchanged ? prev.items : nextItems,
+            page: res.page,
+            last: res.last,
+            loading: false,
+            refreshing: false,
+            loadingMore: false,
+          };
+        });
       } catch (error) {
         toast.error(normalizeApiError(error).message);
-      } finally {
-        setPaymentsLoading(false);
-        setPaymentsRefreshing(false);
-        setPaymentsLoadingMore(false);
+        setPaymentsState(prev =>
+          prev.loading || prev.refreshing || prev.loadingMore
+            ? { ...prev, loading: false, refreshing: false, loadingMore: false }
+            : prev,
+        );
       }
     },
     [methodFilter],
   );
 
-  useEffect(() => {
-    if (activeTab === 'pending') {
-      fetchOpenOrders(0, 'initial');
-    } else {
-      fetchPayments(0, 'initial');
-    }
-  }, [activeTab, fetchOpenOrders, fetchPayments]);
+  useFocusEffect(
+    useCallback(() => {
+      if (activeTab === 'pending') {
+        fetchOpenOrders(0, hasLoadedOrdersRef.current ? 'silent' : 'initial');
+      } else {
+        fetchPayments(0, hasLoadedPaymentsRef.current ? 'silent' : 'initial');
+      }
+    }, [activeTab, fetchOpenOrders, fetchPayments]),
+  );
 
   const checkoutPreview = useMemo(() => {
     const subtotal = checkoutOrder?.totalAmount ?? 0;
@@ -154,7 +244,7 @@ const CashierScreen: React.FC = () => {
       });
       toast.success(t('cashier.checkout_success', { amount: formatCurrency(payment.finalAmount) }));
       setCheckoutOrder(null);
-      fetchOpenOrders(0, 'refresh');
+      fetchOpenOrders(0, 'silent');
     } catch (error) {
       toast.error(normalizeApiError(error).message);
     } finally {
@@ -310,7 +400,7 @@ const CashierScreen: React.FC = () => {
 
         {activeTab === 'pending' ? (
           <FlashList
-            data={openOrders}
+            data={ordersState.items}
             numColumns={numColumns}
             key={`pending-${numColumns}`}
             keyExtractor={orderKeyExtractor}
@@ -319,20 +409,25 @@ const CashierScreen: React.FC = () => {
             scrollEventThrottle={8}
             contentContainerStyle={styles.listContent}
             onEndReached={() => {
-              if (!ordersLoading && !ordersRefreshing && !ordersLoadingMore && !ordersLast) {
-                fetchOpenOrders(ordersPage + 1, 'more');
+              if (
+                !ordersState.loading &&
+                !ordersState.refreshing &&
+                !ordersState.loadingMore &&
+                !ordersState.last
+              ) {
+                fetchOpenOrders(ordersState.page + 1, 'more');
               }
             }}
             onEndReachedThreshold={0.35}
             refreshControl={
               <RefreshControl
-                refreshing={ordersRefreshing}
+                refreshing={ordersState.refreshing}
                 onRefresh={() => fetchOpenOrders(0, 'refresh')}
                 tintColor={theme.primary}
               />
             }
             ListEmptyComponent={
-              ordersLoading ? (
+              ordersState.loading ? (
                 <View style={styles.footerLoader}>
                   <ActivityIndicator color={theme.primary} />
                 </View>
@@ -346,7 +441,7 @@ const CashierScreen: React.FC = () => {
               )
             }
             ListFooterComponent={
-              ordersLoadingMore ? (
+              ordersState.loadingMore ? (
                 <View style={styles.footerLoader}>
                   <ActivityIndicator color={theme.primary} />
                 </View>
@@ -355,7 +450,7 @@ const CashierScreen: React.FC = () => {
           />
         ) : (
           <FlashList
-            data={payments}
+            data={paymentsState.items}
             numColumns={numColumns}
             key={`history-${numColumns}`}
             keyExtractor={paymentKeyExtractor}
@@ -365,24 +460,24 @@ const CashierScreen: React.FC = () => {
             contentContainerStyle={styles.listContent}
             onEndReached={() => {
               if (
-                !paymentsLoading &&
-                !paymentsRefreshing &&
-                !paymentsLoadingMore &&
-                !paymentsLast
+                !paymentsState.loading &&
+                !paymentsState.refreshing &&
+                !paymentsState.loadingMore &&
+                !paymentsState.last
               ) {
-                fetchPayments(paymentsPage + 1, 'more');
+                fetchPayments(paymentsState.page + 1, 'more');
               }
             }}
             onEndReachedThreshold={0.35}
             refreshControl={
               <RefreshControl
-                refreshing={paymentsRefreshing}
+                refreshing={paymentsState.refreshing}
                 onRefresh={() => fetchPayments(0, 'refresh')}
                 tintColor={theme.primary}
               />
             }
             ListEmptyComponent={
-              paymentsLoading ? (
+              paymentsState.loading ? (
                 <View style={styles.footerLoader}>
                   <ActivityIndicator color={theme.primary} />
                 </View>
@@ -396,7 +491,7 @@ const CashierScreen: React.FC = () => {
               )
             }
             ListFooterComponent={
-              paymentsLoadingMore ? (
+              paymentsState.loadingMore ? (
                 <View style={styles.footerLoader}>
                   <ActivityIndicator color={theme.primary} />
                 </View>

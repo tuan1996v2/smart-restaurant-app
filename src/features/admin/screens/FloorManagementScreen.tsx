@@ -1,7 +1,8 @@
-import React, { memo, useCallback, useEffect, useState } from 'react';
+import React, { memo, useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
-import { useIsFocused } from '@react-navigation/native';
+import { useFocusEffect } from '@react-navigation/native';
+import { isSameFloorsList } from '@/features/guest/utils/snapshotEquality';
 import { useTranslation } from 'react-i18next';
 import AppScreen from '@/components/ui/appScreen/AppScreen';
 import AppHeader from '@/components/ui/appHeader/AppHeader';
@@ -24,7 +25,7 @@ import { createFloorManagementStyles } from './FloorManagementScreen.styles';
 
 const FloorManagementScreen: React.FC = () => {
   const { t } = useTranslation();
-  const isFocused = useIsFocused();
+  const hasLoadedRef = useRef(false);
   const styles = useStyles(createFloorManagementStyles);
   const mode = useThemeStore(state => state.mode);
   const theme = ThemeTokens[mode];
@@ -41,28 +42,32 @@ const FloorManagementScreen: React.FC = () => {
   const [nameInput, setNameInput] = useState('');
   const [sortOrderInput, setSortOrderInput] = useState('0');
 
-  const loadFloors = useCallback(async (refresh = false) => {
-    if (refresh) {
-      setIsRefreshing(true);
-    } else {
-      setIsLoading(true);
-    }
-    try {
-      const data = await adminApi.getFloors();
-      setFloors(data);
-    } catch (error) {
-      toast.error(normalizeApiError(error).message);
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  }, []);
+  const loadFloors = useCallback(
+    async (fetchMode: 'initial' | 'refresh' | 'silent' = 'initial') => {
+      if (fetchMode === 'refresh') {
+        setIsRefreshing(true);
+      } else if (fetchMode === 'initial') {
+        setIsLoading(true);
+      }
+      try {
+        const data = await adminApi.getFloors();
+        hasLoadedRef.current = true;
+        setFloors(prev => (isSameFloorsList(prev, data) ? prev : data));
+      } catch (error) {
+        toast.error(normalizeApiError(error).message);
+      } finally {
+        setIsLoading(false);
+        setIsRefreshing(false);
+      }
+    },
+    [],
+  );
 
-  useEffect(() => {
-    if (isFocused) {
-      loadFloors(false);
-    }
-  }, [isFocused, loadFloors]);
+  useFocusEffect(
+    useCallback(() => {
+      loadFloors(hasLoadedRef.current ? 'silent' : 'initial');
+    }, [loadFloors]),
+  );
 
   const handleOpenCreate = useCallback(() => {
     setEditingFloor(null);
@@ -100,7 +105,7 @@ const FloorManagementScreen: React.FC = () => {
         toast.success(t('floors.created_success'));
       }
       setShowSheet(false);
-      await loadFloors(true);
+      await loadFloors('silent');
     } catch (error) {
       toast.error(normalizeApiError(error).message);
     } finally {
@@ -126,7 +131,7 @@ const FloorManagementScreen: React.FC = () => {
               try {
                 await adminApi.deleteFloor(floor.id);
                 toast.success(t('floors.deleted_success'));
-                await loadFloors(true);
+                await loadFloors('silent');
               } catch (error) {
                 toast.error(normalizeApiError(error).message);
               } finally {
@@ -221,7 +226,7 @@ const FloorManagementScreen: React.FC = () => {
             refreshControl={
               <RefreshControl
                 refreshing={isRefreshing}
-                onRefresh={() => loadFloors(true)}
+                onRefresh={() => loadFloors('refresh')}
                 tintColor={theme.primary}
               />
             }

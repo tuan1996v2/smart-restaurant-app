@@ -1,31 +1,40 @@
-import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
-import { useIsFocused } from '@react-navigation/native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import AppScreen from '@/components/ui/appScreen/AppScreen';
 import AppHeader from '@/components/ui/appHeader/AppHeader';
 import AppText from '@/components/ui/appText/AppText';
 import AppPress from '@/components/ui/appPress/AppPress';
 import AppTag from '@/components/ui/appTag/AppTag';
-import AppButton from '@/components/ui/appButton/AppButton';
 import EmptyState from '@/components/ui/emptyState/EmptyState';
+import KitchenBatchCard from '../components/KitchenBatchCard';
+import KitchenQueueCard from '../components/KitchenQueueCard';
+import KitchenOrderCard from '../components/KitchenOrderCard';
 import { toast } from '@/components/ui/alert/useAlertStore';
 import { useStyles } from '@/theme/useStyles';
 import { useResponsive } from '@/theme/Responsive';
 import { useThemeStore } from '@/store/useThemeStore';
 import { ThemeTokens } from '@/theme/Colors';
 import { useAuthStore } from '@/store/useAuthStore';
-import { formatDate } from '@/utils/formatters';
 import { normalizeApiError } from '@/api/apiClient';
 import type {
   KitchenBatchResponse,
   KitchenItemStatus,
   KitchenQueueItemResponse,
-  OrderItemResponse,
   OrderResponse,
 } from '@/api/types';
+import useRenderLog from '@/hooks/useRenderLog';
+import { isSameOrderSnapshot } from '@/features/guest/utils/snapshotEquality';
 import { kitchenApi } from '../api/kitchenApi';
+import {
+  canActForNextStatus,
+  getKitchenTone,
+  getStatusPriorityTier,
+  KITCHEN_STATUS_ORDER,
+  NEXT_STATUS,
+} from '../utils/kitchenSorting';
 import { createKitchenStyles } from './KitchenScreen.styles';
 
 type KitchenViewMode = 'BATCHES' | 'QUEUE' | 'ORDERS';
@@ -33,36 +42,69 @@ type KitchenViewMode = 'BATCHES' | 'QUEUE' | 'ORDERS';
 const PAGE_SIZE = 20;
 const FLASHLIST_STABLE_CONFIG = { disabled: true } as const;
 
-const KITCHEN_STATUS_ORDER: Record<KitchenItemStatus, number> = {
-  PENDING: 0,
-  COOKING: 1,
-  READY: 2,
-  SERVED: 3,
-};
-
-const NEXT_STATUS: Record<KitchenItemStatus, KitchenItemStatus | null> = {
-  PENDING: 'COOKING',
-  COOKING: 'READY',
-  READY: 'SERVED',
-  SERVED: null,
-};
-
-const getKitchenTone = (status?: KitchenItemStatus) => {
-  switch (status) {
-    case 'SERVED':
-      return 'success' as const;
-    case 'READY':
-      return 'primary' as const;
-    case 'COOKING':
-      return 'warning' as const;
-    default:
-      return 'neutral' as const;
+const isSameBatchesList = (a: KitchenBatchResponse[], b: KitchenBatchResponse[]): boolean => {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    const prev = a[i];
+    const next = b[i];
+    if (
+      prev.menuItemId !== next.menuItemId ||
+      prev.kitchenStatus !== next.kitchenStatus ||
+      prev.totalQuantity !== next.totalQuantity ||
+      prev.maxWaitMinutes !== next.maxWaitMinutes ||
+      prev.items.length !== next.items.length
+    ) {
+      return false;
+    }
+    for (let j = 0; j < prev.items.length; j += 1) {
+      if (
+        prev.items[j].id !== next.items[j]?.id ||
+        prev.items[j].quantity !== next.items[j]?.quantity ||
+        prev.items[j].kitchenStatus !== next.items[j]?.kitchenStatus
+      ) {
+        return false;
+      }
+    }
   }
+  return true;
+};
+
+const isSameQueueItemsList = (
+  a: KitchenQueueItemResponse[],
+  b: KitchenQueueItemResponse[],
+): boolean => {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (
+      a[i].id !== b[i].id ||
+      a[i].kitchenStatus !== b[i].kitchenStatus ||
+      a[i].quantity !== b[i].quantity ||
+      a[i].waitMinutes !== b[i].waitMinutes
+    ) {
+      return false;
+    }
+  }
+  return true;
+};
+
+const isSameOrdersList = (a: OrderResponse[], b: OrderResponse[]): boolean => {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (!isSameOrderSnapshot(a[i], b[i])) return false;
+  }
+  return true;
 };
 
 const KitchenScreen: React.FC = () => {
   const { t } = useTranslation();
-  const isFocused = useIsFocused();
+  const loadedModesRef = useRef<Record<KitchenViewMode, boolean>>({
+    BATCHES: false,
+    QUEUE: false,
+    ORDERS: false,
+  });
   const styles = useStyles(createKitchenStyles);
   const mode = useThemeStore(state => state.mode);
   const theme = ThemeTokens[mode];
@@ -80,13 +122,11 @@ const KitchenScreen: React.FC = () => {
   const [viewMode, setViewMode] = useState<KitchenViewMode>('BATCHES');
   const [statusFilter, setStatusFilter] = useState<KitchenItemStatus | undefined>(undefined);
 
-  // Batch & Time Queue data
   const [batches, setBatches] = useState<KitchenBatchResponse[]>([]);
   const [queueItems, setQueueItems] = useState<KitchenQueueItemResponse[]>([]);
   const [updatingBatchKey, setUpdatingBatchKey] = useState<string | null>(null);
   const [updatingItemId, setUpdatingItemId] = useState<number | null>(null);
 
-  // Per-order view data
   const [orders, setOrders] = useState<OrderResponse[]>([]);
   const [detailsMap, setDetailsMap] = useState<Record<number, OrderResponse>>({});
   const [expandedOrderIds, setExpandedOrderIds] = useState<Record<number, boolean>>({});
@@ -97,6 +137,8 @@ const KitchenScreen: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  useRenderLog('KitchenScreen');
 
   const statusLabels = useMemo<Record<KitchenItemStatus, string>>(
     () => ({
@@ -117,25 +159,6 @@ const KitchenScreen: React.FC = () => {
     [t],
   );
 
-  const canActOnNextStatus = useCallback(
-    (nextStatus: KitchenItemStatus | null): boolean => {
-      if (!nextStatus) return false;
-      if (nextStatus === 'SERVED') return canServeDish;
-      return canKitchenCook;
-    },
-    [canKitchenCook, canServeDish],
-  );
-
-  const getStatusPriorityTier = useCallback(
-    (status?: KitchenItemStatus): number => {
-      const normalized = status ?? 'PENDING';
-      if (canActOnNextStatus(NEXT_STATUS[normalized])) return 0;
-      if (normalized === 'SERVED') return 2;
-      return 1;
-    },
-    [canActOnNextStatus],
-  );
-
   const formatWaitLabel = useCallback(
     (minutes: number) =>
       minutes <= 0 ? t('kitchen.wait_just_now') : t('kitchen.wait_minutes', { minutes }),
@@ -152,10 +175,12 @@ const KitchenScreen: React.FC = () => {
       try {
         if (viewMode === 'BATCHES') {
           const data = await kitchenApi.getBatches(statusFilter);
-          setBatches(data);
+          loadedModesRef.current.BATCHES = true;
+          setBatches(prev => (isSameBatchesList(prev, data) ? prev : data));
         } else if (viewMode === 'QUEUE') {
           const data = await kitchenApi.getQueue(statusFilter);
-          setQueueItems(data);
+          loadedModesRef.current.QUEUE = true;
+          setQueueItems(prev => (isSameQueueItemsList(prev, data) ? prev : data));
         }
       } catch (error) {
         toast.error(normalizeApiError(error).message);
@@ -168,39 +193,65 @@ const KitchenScreen: React.FC = () => {
   );
 
   const fetchOpenOrders = useCallback(
-    async (nextPage: number, modeType: 'initial' | 'refresh' | 'more') => {
+    async (nextPage: number, modeType: 'initial' | 'refresh' | 'more' | 'silent') => {
       if (modeType === 'initial') setIsLoading(true);
       if (modeType === 'refresh') setIsRefreshing(true);
       if (modeType === 'more') setIsLoadingMore(true);
 
       try {
         const result = await kitchenApi.getOpenOrders(nextPage, PAGE_SIZE);
-        setOrders(prev => (nextPage === 0 ? result.content : [...prev, ...result.content]));
-        setPage(result.page);
-        setIsLast(result.last);
+        const loadedDetails: Record<number, OrderResponse> = {};
 
         if (result.content.length > 0) {
           const detailResults = await Promise.allSettled(
             result.content.map(entry => kitchenApi.getOrderDetail(entry.id)),
           );
-          const loadedDetails: Record<number, OrderResponse> = {};
           for (const settled of detailResults) {
             if (settled.status === 'fulfilled') {
               loadedDetails[settled.value.id] = settled.value;
             }
           }
+        }
 
-          if (Object.keys(loadedDetails).length > 0) {
-            setDetailsMap(prev => ({ ...prev, ...loadedDetails }));
-            if (nextPage === 0) {
-              const firstActionable =
-                result.content.find(entry => {
-                  const detail = loadedDetails[entry.id];
-                  return detail?.items.some(i =>
-                    canActOnNextStatus(NEXT_STATUS[i.kitchenStatus ?? 'PENDING']),
-                  );
-                }) ?? result.content[0];
-              setExpandedOrderIds(prev => ({ ...prev, [firstActionable.id]: true }));
+        loadedModesRef.current.ORDERS = true;
+        if (nextPage === 0) {
+          setOrders(prev => (isSameOrdersList(prev, result.content) ? prev : result.content));
+        } else {
+          setOrders(prev => [...prev, ...result.content]);
+        }
+        setPage(result.page);
+        setIsLast(result.last);
+
+        const loadedKeys = Object.keys(loadedDetails);
+        if (loadedKeys.length > 0) {
+          setDetailsMap(prev => {
+            let changed = false;
+            for (const key of loadedKeys) {
+              const id = Number(key);
+              if (!isSameOrderSnapshot(prev[id], loadedDetails[id])) {
+                changed = true;
+                break;
+              }
+            }
+            return changed ? { ...prev, ...loadedDetails } : prev;
+          });
+
+          if (nextPage === 0) {
+            const firstActionable =
+              result.content.find(entry => {
+                const detail = loadedDetails[entry.id];
+                return detail?.items.some(i =>
+                  canActForNextStatus(
+                    NEXT_STATUS[i.kitchenStatus ?? 'PENDING'],
+                    canKitchenCook,
+                    canServeDish,
+                  ),
+                );
+              }) ?? result.content[0];
+            if (firstActionable) {
+              setExpandedOrderIds(prev =>
+                prev[firstActionable.id] ? prev : { ...prev, [firstActionable.id]: true },
+              );
             }
           }
         }
@@ -212,21 +263,21 @@ const KitchenScreen: React.FC = () => {
         setIsLoadingMore(false);
       }
     },
-    [canActOnNextStatus],
+    [canKitchenCook, canServeDish],
   );
 
-  useEffect(() => {
-    if (!isFocused) return;
-    if (viewMode === 'ORDERS') {
-      fetchOpenOrders(0, 'initial');
-    } else {
-      fetchBatchesAndQueue('initial');
-    }
-  }, [fetchBatchesAndQueue, fetchOpenOrders, isFocused, viewMode]);
+  useFocusEffect(
+    useCallback(() => {
+      if (viewMode === 'ORDERS') {
+        fetchOpenOrders(0, loadedModesRef.current.ORDERS ? 'silent' : 'initial');
+      } else {
+        fetchBatchesAndQueue(loadedModesRef.current[viewMode] ? 'silent' : 'initial');
+      }
+    }, [fetchBatchesAndQueue, fetchOpenOrders, viewMode]),
+  );
 
   const handleRefresh = useCallback(() => {
     if (viewMode === 'ORDERS') {
-      setDetailsMap({});
       fetchOpenOrders(0, 'refresh');
     } else {
       fetchBatchesAndQueue('refresh');
@@ -237,7 +288,8 @@ const KitchenScreen: React.FC = () => {
     () =>
       [...batches].sort((a, b) => {
         const tierDiff =
-          getStatusPriorityTier(a.kitchenStatus) - getStatusPriorityTier(b.kitchenStatus);
+          getStatusPriorityTier(a.kitchenStatus, canKitchenCook, canServeDish) -
+          getStatusPriorityTier(b.kitchenStatus, canKitchenCook, canServeDish);
         if (tierDiff !== 0) return tierDiff;
         const statusDiff =
           KITCHEN_STATUS_ORDER[a.kitchenStatus] - KITCHEN_STATUS_ORDER[b.kitchenStatus];
@@ -247,14 +299,15 @@ const KitchenScreen: React.FC = () => {
         }
         return a.menuItemId - b.menuItemId;
       }),
-    [batches, getStatusPriorityTier],
+    [batches, canKitchenCook, canServeDish],
   );
 
   const sortedQueueItems = useMemo(
     () =>
       [...queueItems].sort((a, b) => {
         const tierDiff =
-          getStatusPriorityTier(a.kitchenStatus) - getStatusPriorityTier(b.kitchenStatus);
+          getStatusPriorityTier(a.kitchenStatus, canKitchenCook, canServeDish) -
+          getStatusPriorityTier(b.kitchenStatus, canKitchenCook, canServeDish);
         if (tierDiff !== 0) return tierDiff;
         const statusDiff =
           KITCHEN_STATUS_ORDER[a.kitchenStatus] - KITCHEN_STATUS_ORDER[b.kitchenStatus];
@@ -264,7 +317,7 @@ const KitchenScreen: React.FC = () => {
         }
         return a.id - b.id;
       }),
-    [getStatusPriorityTier, queueItems],
+    [canKitchenCook, canServeDish, queueItems],
   );
 
   const sortedOrders = useMemo(() => {
@@ -277,7 +330,7 @@ const KitchenScreen: React.FC = () => {
       for (const entry of items) {
         const status = entry.kitchenStatus ?? 'PENDING';
         if (status !== 'SERVED') unserved += 1;
-        if (getStatusPriorityTier(status) === 0) actionable += 1;
+        if (getStatusPriorityTier(status, canKitchenCook, canServeDish) === 0) actionable += 1;
       }
       if (actionable > 0) return 0;
       if (unserved > 0) return 1;
@@ -292,7 +345,7 @@ const KitchenScreen: React.FC = () => {
       if (timeA !== timeB) return timeA.localeCompare(timeB);
       return a.id - b.id;
     });
-  }, [detailsMap, getStatusPriorityTier, orders]);
+  }, [canKitchenCook, canServeDish, detailsMap, orders]);
 
   const handleBatchTransition = useCallback(
     async (batch: KitchenBatchResponse) => {
@@ -376,199 +429,61 @@ const KitchenScreen: React.FC = () => {
 
   const renderBatchItem = useCallback(
     ({ item }: { item: KitchenBatchResponse }) => {
-      const nextStatus = NEXT_STATUS[item.kitchenStatus];
-      const canBatchAct = canActOnNextStatus(nextStatus);
       const batchKey = `${item.menuItemId}:${item.kitchenStatus}`;
-      const isUrgent = item.maxWaitMinutes >= 15;
-
       return (
-        <View style={styles.cardWrapper}>
-          <View
-            style={[
-              styles.orderCard,
-              isUrgent && canBatchAct && styles.urgentCard,
-              !canBatchAct && styles.cardDone,
-            ]}>
-            <View style={styles.batchHeader}>
-              <View style={styles.qtyHeroBadge}>
-                <AppText variant="h2" weight="bold" color="inverted">
-                  x{item.totalQuantity}
-                </AppText>
-              </View>
-              <View style={styles.orderTitleWrap}>
-                <AppText variant={isTablet ? 'h2' : 'h3'} weight="bold" numberOfLines={2}>
-                  {item.itemName}
-                </AppText>
-                <AppText variant="caption" color="secondary">
-                  {t('kitchen.orders_count_meta', { count: item.orderCount })} •{' '}
-                  {formatWaitLabel(item.maxWaitMinutes)}
-                </AppText>
-              </View>
-              <AppTag
-                label={item.kitchenStatusLabel || statusLabels[item.kitchenStatus]}
-                tone={getKitchenTone(item.kitchenStatus)}
-                variant="soft"
-                size="sm"
-              />
-            </View>
-
-            <View style={styles.itemsContainer}>
-              {item.items.map(entry => (
-                <View key={entry.id} style={styles.batchSubRow}>
-                  <View style={styles.itemInfo}>
-                    <AppText variant="bodySm" weight="bold">
-                      {entry.tableName ||
-                        (entry.tableId
-                          ? t('kitchen.table_fallback', { id: entry.tableId })
-                          : '-')}{' '}
-                      • x{entry.quantity}
-                    </AppText>
-                    <AppText variant="caption" color="secondary">
-                      {formatWaitLabel(entry.waitMinutes)}
-                      {entry.orderedAt
-                        ? ` (${formatDate(entry.orderedAt, 'DD/MM/YYYY HH:mm')})`
-                        : ''}
-                      {entry.note ? ` • ${entry.note}` : ''}
-                    </AppText>
-                  </View>
-                  {canBatchAct && nextStatus && item.items.length > 1 ? (
-                    <AppTag
-                      label={actionLabels[nextStatus as Exclude<KitchenItemStatus, 'PENDING'>]}
-                      tone={nextStatus === 'SERVED' ? 'success' : 'primary'}
-                      variant="outline"
-                      size="sm"
-                      onPress={() => handleSingleItemTransition(entry.id, entry.kitchenStatus)}
-                    />
-                  ) : null}
-                </View>
-              ))}
-            </View>
-
-            {canBatchAct && nextStatus ? (
-              <AppButton
-                title={t('kitchen.batch_action_label', {
-                  action: actionLabels[nextStatus as Exclude<KitchenItemStatus, 'PENDING'>],
-                  count: item.totalQuantity,
-                })}
-                size={isTablet ? 'lg' : 'md'}
-                color={
-                  nextStatus === 'SERVED'
-                    ? theme.success
-                    : nextStatus === 'READY'
-                    ? theme.info
-                    : theme.primary
-                }
-                loading={updatingBatchKey === batchKey}
-                disabled={updatingBatchKey === batchKey}
-                onPress={() => handleBatchTransition(item)}
-              />
-            ) : null}
-          </View>
-        </View>
+        <KitchenBatchCard
+          item={item}
+          isUpdatingBatch={updatingBatchKey === batchKey}
+          canKitchenCook={canKitchenCook}
+          canServeDish={canServeDish}
+          isTablet={isTablet}
+          statusLabels={statusLabels}
+          actionLabels={actionLabels}
+          formatWaitLabel={formatWaitLabel}
+          onBatchTransition={handleBatchTransition}
+          onSingleTransition={handleSingleItemTransition}
+          styles={styles}
+        />
       );
     },
     [
       actionLabels,
-      canActOnNextStatus,
+      canKitchenCook,
+      canServeDish,
       formatWaitLabel,
       handleBatchTransition,
       handleSingleItemTransition,
       isTablet,
       statusLabels,
       styles,
-      t,
-      theme.info,
-      theme.primary,
-      theme.success,
       updatingBatchKey,
     ],
   );
 
   const renderQueueItem = useCallback(
-    ({ item }: { item: KitchenQueueItemResponse }) => {
-      const nextStatus = NEXT_STATUS[item.kitchenStatus];
-      const canAct = canActOnNextStatus(nextStatus);
-      const isUrgent = item.waitMinutes >= 15;
-
-      return (
-        <View style={styles.cardWrapper}>
-          <View
-            style={[
-              styles.orderCard,
-              isUrgent && canAct && styles.urgentCard,
-              !canAct && styles.cardDone,
-            ]}>
-            <View style={styles.orderHeader}>
-              <View style={styles.orderTitleWrap}>
-                <AppText variant={isTablet ? 'h2' : 'h3'} weight="bold">
-                  {item.itemName} x{item.quantity}
-                </AppText>
-                <AppText variant="bodySm" color="secondary">
-                  {item.tableName ||
-                    (item.tableId ? t('kitchen.table_fallback', { id: item.tableId }) : '-')}{' '}
-                  • {item.orderCode}
-                </AppText>
-              </View>
-              <AppTag
-                label={formatWaitLabel(item.waitMinutes)}
-                tone={isUrgent ? 'error' : item.waitMinutes >= 8 ? 'warning' : 'neutral'}
-                variant="soft"
-                size="sm"
-              />
-            </View>
-
-            <View style={styles.queueMetaRow}>
-              <AppTag
-                label={item.kitchenStatusLabel || statusLabels[item.kitchenStatus]}
-                tone={getKitchenTone(item.kitchenStatus)}
-                variant="soft"
-                size="sm"
-              />
-              {item.orderedAt ? (
-                <AppText variant="caption" color="secondary">
-                  {formatDate(item.orderedAt, 'DD/MM/YYYY HH:mm')}
-                </AppText>
-              ) : null}
-            </View>
-
-            {item.note ? (
-              <AppText variant="bodySm" color="warning" weight="semibold">
-                {t('guest.note_prefix', { note: item.note })}
-              </AppText>
-            ) : null}
-
-            {canAct && nextStatus ? (
-              <AppButton
-                title={actionLabels[nextStatus as Exclude<KitchenItemStatus, 'PENDING'>]}
-                size={isTablet ? 'md' : 'sm'}
-                color={
-                  nextStatus === 'SERVED'
-                    ? theme.success
-                    : nextStatus === 'READY'
-                    ? theme.info
-                    : theme.primary
-                }
-                loading={updatingItemId === item.id}
-                disabled={updatingItemId === item.id}
-                onPress={() => handleSingleItemTransition(item.id, item.kitchenStatus)}
-              />
-            ) : null}
-          </View>
-        </View>
-      );
-    },
+    ({ item }: { item: KitchenQueueItemResponse }) => (
+      <KitchenQueueCard
+        item={item}
+        isUpdating={updatingItemId === item.id}
+        canKitchenCook={canKitchenCook}
+        canServeDish={canServeDish}
+        isTablet={isTablet}
+        statusLabels={statusLabels}
+        actionLabels={actionLabels}
+        formatWaitLabel={formatWaitLabel}
+        onTransition={handleSingleItemTransition}
+        styles={styles}
+      />
+    ),
     [
       actionLabels,
-      canActOnNextStatus,
+      canKitchenCook,
+      canServeDish,
       formatWaitLabel,
       handleSingleItemTransition,
       isTablet,
       statusLabels,
       styles,
-      t,
-      theme.info,
-      theme.primary,
-      theme.success,
       updatingItemId,
     ],
   );
@@ -576,156 +491,62 @@ const KitchenScreen: React.FC = () => {
   const renderOrderItem = useCallback(
     ({ item }: { item: OrderResponse }) => {
       const detail = detailsMap[item.id];
-      const displayOrder = detail ?? item;
-      const rawItems: OrderItemResponse[] = displayOrder.items ?? [];
-      const sortedItems = [...rawItems].sort((a, b) => {
-        const tierDiff =
-          getStatusPriorityTier(a.kitchenStatus) - getStatusPriorityTier(b.kitchenStatus);
-        if (tierDiff !== 0) return tierDiff;
-        const statusDiff =
-          KITCHEN_STATUS_ORDER[a.kitchenStatus ?? 'PENDING'] -
-          KITCHEN_STATUS_ORDER[b.kitchenStatus ?? 'PENDING'];
-        if (statusDiff !== 0) return statusDiff;
-        return a.id - b.id;
-      });
-      const actionableCount = sortedItems.filter(
-        entry => getStatusPriorityTier(entry.kitchenStatus) === 0,
-      ).length;
-      const unservedCount = sortedItems.filter(entry => entry.kitchenStatus !== 'SERVED').length;
-      const isOrderDoneForUser = Boolean(detail) && actionableCount === 0;
-      const isExpanded = Boolean(expandedOrderIds[item.id]);
+      const orderUpdatingItemId =
+        updatingItemId !== null && detail?.items.some(entry => entry.id === updatingItemId)
+          ? updatingItemId
+          : null;
 
       return (
-        <View style={styles.cardWrapper}>
-          <View style={[styles.orderCard, isOrderDoneForUser && styles.cardDone]}>
-            <AppPress
-              disableAnimation
-              onPress={() => handleToggleExpand(item.id)}
-              style={styles.orderHeader}>
-              <View style={styles.orderTitleWrap}>
-                <AppText variant="h3">{item.orderCode}</AppText>
-                <AppText variant="caption" color="secondary">
-                  {displayOrder.tableName || t('kitchen.table_fallback', { id: item.tableId })}
-                  {item.createdAt ? ` • ${formatDate(item.createdAt, 'DD/MM/YYYY HH:mm')}` : ''}
-                </AppText>
-              </View>
-              <View style={styles.orderHeaderBadges}>
-                {detail && rawItems.length > 0 ? (
-                  actionableCount > 0 ? (
-                    <AppTag
-                      label={t('kitchen.actionable_count', { count: actionableCount })}
-                      tone="warning"
-                      variant="soft"
-                      size="sm"
-                    />
-                  ) : unservedCount === 0 ? (
-                    <AppTag
-                      label={t('kitchen.all_served_badge')}
-                      tone="success"
-                      variant="soft"
-                      size="sm"
-                    />
-                  ) : (
-                    <AppTag
-                      label={t('kitchen.no_action_needed_badge')}
-                      tone="neutral"
-                      variant="soft"
-                      size="sm"
-                    />
-                  )
-                ) : null}
-                <AppTag
-                  label={isExpanded ? t('kitchen.collapse') : t('kitchen.view_items')}
-                  tone="primary"
-                  variant="soft"
-                  size="sm"
-                />
-              </View>
-            </AppPress>
-
-            {isExpanded ? (
-              <View style={styles.itemsContainer}>
-                {loadingDetailId === item.id ? (
-                  <ActivityIndicator />
-                ) : sortedItems.length === 0 ? (
-                  <AppText variant="bodySm" color="secondary">
-                    {t('kitchen.no_items')}
-                  </AppText>
-                ) : (
-                  sortedItems.map(entry => {
-                    const currentStatus = entry.kitchenStatus ?? 'PENDING';
-                    const nextStatus = NEXT_STATUS[currentStatus];
-                    const canAct = canActOnNextStatus(nextStatus);
-                    const isServed = currentStatus === 'SERVED';
-                    return (
-                      <View
-                        key={entry.id}
-                        style={[styles.itemRow, (isServed || !canAct) && styles.itemRowDone]}>
-                        <View style={styles.itemTop}>
-                          <View style={styles.itemInfo}>
-                            <AppText variant="body" weight="semibold">
-                              {entry.itemName} x{entry.quantity}
-                            </AppText>
-                            {entry.note ? (
-                              <AppText variant="caption" color="secondary">
-                                {t('guest.note_prefix', { note: entry.note })}
-                              </AppText>
-                            ) : null}
-                          </View>
-                          <AppTag
-                            label={entry.kitchenStatusLabel ?? statusLabels[currentStatus]}
-                            tone={getKitchenTone(currentStatus)}
-                            variant="soft"
-                            size="sm"
-                          />
-                        </View>
-                        {canAct && nextStatus ? (
-                          <AppButton
-                            title={
-                              actionLabels[nextStatus as Exclude<KitchenItemStatus, 'PENDING'>]
-                            }
-                            size="sm"
-                            color={
-                              nextStatus === 'SERVED'
-                                ? theme.success
-                                : nextStatus === 'READY'
-                                ? theme.info
-                                : theme.primary
-                            }
-                            loading={updatingItemId === entry.id}
-                            disabled={updatingItemId === entry.id}
-                            onPress={() =>
-                              handleSingleItemTransition(entry.id, currentStatus, item.id)
-                            }
-                          />
-                        ) : null}
-                      </View>
-                    );
-                  })
-                )}
-              </View>
-            ) : null}
-          </View>
-        </View>
+        <KitchenOrderCard
+          order={item}
+          detail={detail}
+          isExpanded={Boolean(expandedOrderIds[item.id])}
+          isLoadingDetail={loadingDetailId === item.id}
+          updatingItemId={orderUpdatingItemId}
+          canKitchenCook={canKitchenCook}
+          canServeDish={canServeDish}
+          statusLabels={statusLabels}
+          actionLabels={actionLabels}
+          onToggleExpand={handleToggleExpand}
+          onTransitionItem={handleSingleItemTransition}
+          styles={styles}
+        />
       );
     },
     [
       actionLabels,
-      canActOnNextStatus,
+      canKitchenCook,
+      canServeDish,
       detailsMap,
       expandedOrderIds,
-      getStatusPriorityTier,
       handleSingleItemTransition,
       handleToggleExpand,
       loadingDetailId,
       statusLabels,
       styles,
-      t,
-      theme.info,
-      theme.primary,
-      theme.success,
       updatingItemId,
     ],
+  );
+
+  const getBatchItemType = useCallback(
+    (item: KitchenBatchResponse) =>
+      canActForNextStatus(NEXT_STATUS[item.kitchenStatus], canKitchenCook, canServeDish)
+        ? 'action'
+        : 'static',
+    [canKitchenCook, canServeDish],
+  );
+
+  const getQueueItemType = useCallback(
+    (item: KitchenQueueItemResponse) =>
+      canActForNextStatus(NEXT_STATUS[item.kitchenStatus], canKitchenCook, canServeDish)
+        ? 'action'
+        : 'static',
+    [canKitchenCook, canServeDish],
+  );
+
+  const getOrderItemType = useCallback(
+    (item: OrderResponse) => (expandedOrderIds[item.id] ? 'expanded' : 'collapsed'),
+    [expandedOrderIds],
   );
 
   const emptyComponent = isLoading ? (
@@ -759,6 +580,7 @@ const KitchenScreen: React.FC = () => {
               return (
                 <AppPress
                   key={tab.key}
+                  disableAnimation
                   onPress={() => setViewMode(tab.key)}
                   style={[styles.modeTabBtn, active && styles.modeTabBtnActive]}>
                   <AppText
@@ -808,6 +630,8 @@ const KitchenScreen: React.FC = () => {
             key={`batches-${numColumns}`}
             keyExtractor={item => `${item.menuItemId}-${item.kitchenStatus}`}
             renderItem={renderBatchItem}
+            extraData={updatingBatchKey}
+            getItemType={getBatchItemType}
             maintainVisibleContentPosition={FLASHLIST_STABLE_CONFIG}
             drawDistance={600}
             scrollEventThrottle={8}
@@ -828,6 +652,8 @@ const KitchenScreen: React.FC = () => {
             key={`queue-${numColumns}`}
             keyExtractor={item => String(item.id)}
             renderItem={renderQueueItem}
+            extraData={updatingItemId}
+            getItemType={getQueueItemType}
             maintainVisibleContentPosition={FLASHLIST_STABLE_CONFIG}
             drawDistance={600}
             scrollEventThrottle={8}
@@ -848,6 +674,7 @@ const KitchenScreen: React.FC = () => {
             key={`orders-${numColumns}`}
             keyExtractor={item => String(item.id)}
             renderItem={renderOrderItem}
+            getItemType={getOrderItemType}
             maintainVisibleContentPosition={FLASHLIST_STABLE_CONFIG}
             drawDistance={600}
             scrollEventThrottle={8}

@@ -38,17 +38,33 @@ const ProfileScreen: React.FC = () => {
     authApi
       .getMyProfile()
       .then(profile => {
-        setFullName(profile.fullName);
-        setPhone(profile.phone ?? '');
-        setStaffCode(profile.staffCode ?? '');
-        setRoleLabel(profile.roleLabel || profile.role);
-        updateUser({
-          userId: profile.id,
-          fullName: profile.fullName,
-          phone: profile.phone,
-          staffCode: profile.staffCode,
-          role: profile.role,
-        });
+        const nextFullName = profile.fullName;
+        const nextPhone = profile.phone ?? '';
+        const nextStaffCode = profile.staffCode ?? '';
+        const nextRoleLabel = profile.roleLabel || profile.role;
+        const currentUser = useAuthStore.getState().user;
+
+        setFullName(prev => (prev === nextFullName ? prev : nextFullName));
+        setPhone(prev => (prev === nextPhone ? prev : nextPhone));
+        setStaffCode(prev => (prev === nextStaffCode ? prev : nextStaffCode));
+        setRoleLabel(prev => (prev === nextRoleLabel ? prev : nextRoleLabel));
+
+        if (
+          !currentUser ||
+          currentUser.userId !== profile.id ||
+          currentUser.fullName !== profile.fullName ||
+          currentUser.phone !== profile.phone ||
+          currentUser.staffCode !== profile.staffCode ||
+          currentUser.role !== profile.role
+        ) {
+          updateUser({
+            userId: profile.id,
+            fullName: profile.fullName,
+            phone: profile.phone,
+            staffCode: profile.staffCode,
+            role: profile.role,
+          });
+        }
       })
       .catch(() => {});
   }, [updateUser]);

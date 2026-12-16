@@ -59,6 +59,7 @@ export const createKitchenStyles = (theme: AppTheme) =>
       borderWidth: 1,
       borderColor: theme.border,
       gap: ScreenLayout.gap,
+      justifyContent: 'space-between',
       ...Shadows.sm,
     },
     urgentCard: {

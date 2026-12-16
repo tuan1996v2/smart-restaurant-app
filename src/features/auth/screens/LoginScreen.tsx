@@ -57,12 +57,24 @@ const LoginScreen: React.FC = () => {
     getBiometricCapability().then(capability => {
       if (!active) return;
       const label = capability.type === 'face' ? 'Face ID' : t('settings.bio_fingerprint');
-      setBiometricTypeLabel(label);
-      if (capability.hasHardware && capability.enrolled && isBiometricEnabled()) {
-        setSavedCredentials(getSavedBiometricCredentials());
-      } else {
-        setSavedCredentials(null);
-      }
+      const nextSaved =
+        capability.hasHardware && capability.enrolled && isBiometricEnabled()
+          ? getSavedBiometricCredentials()
+          : null;
+
+      setBiometricTypeLabel(prev => (prev === label ? prev : label));
+      setSavedCredentials(prev => {
+        if (prev === nextSaved) return prev;
+        if (
+          prev &&
+          nextSaved &&
+          prev.username === nextSaved.username &&
+          prev.password === nextSaved.password
+        ) {
+          return prev;
+        }
+        return nextSaved;
+      });
     });
     return () => {
       active = false;
