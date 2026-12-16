@@ -1,0 +1,7 @@
+eslint.config.mjs linguist-vendored
+index.js linguist-vendored
+babel.config.js linguist-vendored
+jest.config.js linguist-vendored
+metro.config.js linguist-vendored
+.prettierrc.js linguist-vendored
+template.config.js linguist-vendored
