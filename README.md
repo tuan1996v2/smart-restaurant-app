@@ -17,6 +17,9 @@
 
 Ứng dụng phục vụ song song 2 mô hình sử dụng trên cùng một codebase (tối ưu giao diện riêng cho **iPad xoay ngang/dọc** và **iPhone**):
 
+![Luồng nghiệp vụ Smart Restaurant App](docs/diagrams/smart-restaurant-flows.svg)
+_Sơ đồ tổng quan hai luồng song song: Khách tại bàn (`X-Device-Token` trên iPad Kiosk) và Nhân viên/Bếp/Thu ngân/Quản trị (`JWT Bearer` + đồng bộ Realtime SSE)._
+
 ### 1. Luồng Khách tại bàn — iPad Kiosk 1-1 (Không cần đăng nhập tài khoản)
 - **Gắn iPad 1-1 theo bàn (`DeviceBindScreen`):** Nhân viên dùng mã bàn rút gọn (`101`, `201`, `S01`, `V01`) + **mã nhân viên 6 số (`staffCode`)** để kích hoạt (`POST /api/tables/bind-device`). Hỗ trợ Quản lý/Chủ xác nhận thay thế (`force: true`) khi bàn đã gắn máy khác (`409 Conflict`).
 - **Xác thực `X-Device-Token` & tự đẩy khi bị thu hồi:** Mọi request từ iPad tại bàn tự động đính header `X-Device-Token`; khi Quản lý thu hồi thiết bị hoặc token không hợp lệ (`401`), app tự xóa `deviceToken` + bàn cũ và điều hướng về `DeviceBindScreen`.
