@@ -264,8 +264,8 @@
       "id": "iosSimulator",
       "type": "pickString",
       "description": "Chọn iOS Simulator muốn chạy",
-      "options": ["iPhone 18 Pro", "iPad Pro 11-inch (M5)"],
-      "default": "iPad Pro 11-inch (M5)"
+      "options": ["iPhone 18 Pro Max", "iPad (10th generation)"],
+      "default": "iPad (10th generation)"
     }
   ]
 }
