@@ -6,7 +6,6 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
-  withTiming,
 } from 'react-native-reanimated';
 import { useThemeStore } from '@/store/useThemeStore';
 import { ThemeTokens } from '@/theme/Colors';
@@ -84,10 +83,7 @@ const AppSwitch: React.FC<AppSwitchProps> = memo(
     }));
 
     const thumbAnimatedStyle = useAnimatedStyle(() => ({
-      transform: [
-        { translateX: progress.value * maxTravel },
-        { scale: withTiming(1, { duration: 80 }) },
-      ],
+      transform: [{ translateX: progress.value * maxTravel }],
     }));
 
     const trackGeometryStyle = useMemo<ViewStyle>(
@@ -109,28 +105,27 @@ const AppSwitch: React.FC<AppSwitchProps> = memo(
       [metrics.thumb],
     );
 
-    const switchControl = (
-      <Pressable
-        onPress={handleToggle}
-        disabled={disabled}
-        hitSlop={HIT_SLOP}
-        accessibilityRole="switch"
-        accessibilityState={{ checked: value, disabled }}
-        accessibilityLabel={accessibilityLabel ?? label ?? 'Toggle switch'}>
-        <Animated.View
-          style={[
-            styles.track,
-            trackGeometryStyle,
-            trackAnimatedStyle,
-            disabled && styles.disabled,
-          ]}>
-          <Animated.View style={[styles.thumb, thumbGeometryStyle, thumbAnimatedStyle]} />
-        </Animated.View>
-      </Pressable>
+    const switchVisual = (
+      <Animated.View
+        style={[styles.track, trackGeometryStyle, trackAnimatedStyle, disabled && styles.disabled]}>
+        <Animated.View style={[styles.thumb, thumbGeometryStyle, thumbAnimatedStyle]} />
+      </Animated.View>
     );
 
     if (!label && !description) {
-      return <View style={style}>{switchControl}</View>;
+      return (
+        <View style={style}>
+          <Pressable
+            onPress={handleToggle}
+            disabled={disabled}
+            hitSlop={HIT_SLOP}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: value, disabled }}
+            accessibilityLabel={accessibilityLabel ?? 'Toggle switch'}>
+            {switchVisual}
+          </Pressable>
+        </View>
+      );
     }
 
     return (
@@ -139,12 +134,13 @@ const AppSwitch: React.FC<AppSwitchProps> = memo(
         disabled={disabled}
         style={[styles.row, style]}
         accessibilityRole="switch"
-        accessibilityState={{ checked: value, disabled }}>
+        accessibilityState={{ checked: value, disabled }}
+        accessibilityLabel={accessibilityLabel ?? label ?? 'Toggle switch'}>
         <View style={styles.labelGroup}>
           {Boolean(label) && <Text style={styles.label}>{label}</Text>}
           {Boolean(description) && <Text style={styles.description}>{description}</Text>}
         </View>
-        {switchControl}
+        {switchVisual}
       </Pressable>
     );
   },

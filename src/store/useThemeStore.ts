@@ -1,4 +1,4 @@
-import { Appearance } from 'react-native';
+import { Appearance, type NativeEventSubscription } from 'react-native';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { mmkvStorage, STORAGE_KEYS } from '@/storage/mmkv';
@@ -21,10 +21,13 @@ const resolveMode = (pref: ThemePreference): ThemeMode => {
   return pref;
 };
 
+let appearanceSubscription: NativeEventSubscription | null = null;
+
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set, get) => {
-      Appearance.addChangeListener(({ colorScheme }) => {
+      appearanceSubscription?.remove();
+      appearanceSubscription = Appearance.addChangeListener(({ colorScheme }) => {
         if (get().themePreference === 'system') {
           const newMode: ThemeMode = colorScheme === 'dark' ? 'dark' : 'light';
           if (get().mode !== newMode) {
@@ -50,7 +53,7 @@ export const useThemeStore = create<ThemeState>()(
       partialize: state => ({ themePreference: state.themePreference }),
       onRehydrateStorage: () => state => {
         if (state) {
-          state.mode = resolveMode(state.themePreference);
+          state.setThemePreference(state.themePreference);
         }
       },
     },

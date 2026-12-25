@@ -170,8 +170,16 @@ const KitchenScreen: React.FC = () => {
     [t],
   );
 
+  const detailsMapRef = useRef<Record<number, OrderResponse>>(detailsMap);
+  detailsMapRef.current = detailsMap;
+  const expandedOrderIdsRef = useRef<Record<number, boolean>>(expandedOrderIds);
+  expandedOrderIdsRef.current = expandedOrderIds;
+  const ordersGenRef = useRef(0);
+  const batchQueueGenRef = useRef(0);
+
   const fetchBatchesAndQueue = useCallback(
     async (fetchMode: 'initial' | 'refresh' | 'silent' = 'initial') => {
+      const gen = ++batchQueueGenRef.current;
       if (fetchMode === 'refresh') {
         setIsRefreshing(true);
       } else if (fetchMode === 'initial') {
@@ -180,18 +188,24 @@ const KitchenScreen: React.FC = () => {
       try {
         if (viewMode === 'BATCHES') {
           const data = await kitchenApi.getBatches(statusFilter);
+          if (gen !== batchQueueGenRef.current) return;
           loadedModesRef.current.BATCHES = true;
           setBatches(prev => (isSameBatchesList(prev, data) ? prev : data));
         } else if (viewMode === 'QUEUE') {
           const data = await kitchenApi.getQueue(statusFilter);
+          if (gen !== batchQueueGenRef.current) return;
           loadedModesRef.current.QUEUE = true;
           setQueueItems(prev => (isSameQueueItemsList(prev, data) ? prev : data));
         }
       } catch (error) {
-        toast.error(normalizeApiError(error).message);
+        if (gen === batchQueueGenRef.current) {
+          toast.error(normalizeApiError(error).message);
+        }
       } finally {
-        setIsLoading(false);
-        setIsRefreshing(false);
+        if (gen === batchQueueGenRef.current) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+        }
       }
     },
     [statusFilter, viewMode],
@@ -203,20 +217,43 @@ const KitchenScreen: React.FC = () => {
         if (isFetchingMoreRef.current) return;
         isFetchingMoreRef.current = true;
         setIsLoadingMore(true);
-      } else if (modeType === 'initial') {
-        setIsLoading(true);
-      } else if (modeType === 'refresh') {
-        setIsRefreshing(true);
+      } else {
+        ordersGenRef.current += 1;
+        isFetchingMoreRef.current = false;
+        if (modeType === 'initial') {
+          setIsLoading(true);
+        } else if (modeType === 'refresh') {
+          setIsRefreshing(true);
+        }
       }
+
+      const gen = ordersGenRef.current;
 
       try {
         const result = await kitchenApi.getOpenOrders(nextPage, PAGE_SIZE);
-        const loadedDetails: Record<number, OrderResponse> = {};
+        if (gen !== ordersGenRef.current) return;
 
-        if (result.content.length > 0) {
+        const prevDetails = detailsMapRef.current;
+        const loadedDetails: Record<number, OrderResponse> = {};
+        const entriesToFetch =
+          modeType === 'refresh' || modeType === 'initial'
+            ? result.content
+            : result.content.filter(entry => {
+                const cached = prevDetails[entry.id];
+                if (!cached) return true;
+                return (
+                  cached.status !== entry.status ||
+                  cached.totalAmount !== entry.totalAmount ||
+                  cached.items.length !== (entry.items?.length ?? cached.items.length) ||
+                  !isSameOrderSnapshot(cached, entry)
+                );
+              });
+
+        if (entriesToFetch.length > 0) {
           const detailResults = await Promise.allSettled(
-            result.content.map(entry => kitchenApi.getOrderDetail(entry.id)),
+            entriesToFetch.map(entry => kitchenApi.getOrderDetail(entry.id)),
           );
+          if (gen !== ordersGenRef.current) return;
           for (const settled of detailResults) {
             if (settled.status === 'fulfilled') {
               loadedDetails[settled.value.id] = settled.value;
@@ -233,48 +270,84 @@ const KitchenScreen: React.FC = () => {
         setPage(result.page);
         setIsLast(result.last);
 
+        const activeIds = new Set(result.content.map(entry => entry.id));
         const loadedKeys = Object.keys(loadedDetails);
-        if (loadedKeys.length > 0) {
-          setDetailsMap(prev => {
-            let changed = false;
+
+        setDetailsMap(prev => {
+          let changed = false;
+          const next: Record<number, OrderResponse> = nextPage === 0 ? {} : { ...prev };
+
+          if (nextPage === 0) {
+            for (const entry of result.content) {
+              if (loadedDetails[entry.id]) {
+                next[entry.id] = loadedDetails[entry.id];
+                if (!isSameOrderSnapshot(prev[entry.id], loadedDetails[entry.id])) {
+                  changed = true;
+                }
+              } else if (prev[entry.id]) {
+                next[entry.id] = prev[entry.id];
+              }
+            }
+            if (Object.keys(prev).length !== Object.keys(next).length) {
+              changed = true;
+            }
+          } else {
             for (const key of loadedKeys) {
               const id = Number(key);
               if (!isSameOrderSnapshot(prev[id], loadedDetails[id])) {
+                next[id] = loadedDetails[id];
                 changed = true;
-                break;
               }
             }
-            return changed ? { ...prev, ...loadedDetails } : prev;
-          });
-
-          if (nextPage === 0) {
-            const firstActionable =
-              result.content.find(entry => {
-                const detail = loadedDetails[entry.id];
-                return detail?.items.some(i =>
-                  canActForNextStatus(
-                    NEXT_STATUS[i.kitchenStatus ?? 'PENDING'],
-                    canKitchenCook,
-                    canServeDish,
-                  ),
-                );
-              }) ?? result.content[0];
-            if (firstActionable) {
-              setExpandedOrderIds(prev =>
-                prev[firstActionable.id] ? prev : { ...prev, [firstActionable.id]: true },
-              );
-            }
           }
+
+          return changed ? next : prev;
+        });
+
+        if (nextPage === 0) {
+          const firstActionable =
+            result.content.find(entry => {
+              const detail = loadedDetails[entry.id] ?? prevDetails[entry.id];
+              return detail?.items.some(i =>
+                canActForNextStatus(
+                  NEXT_STATUS[i.kitchenStatus ?? 'PENDING'],
+                  canKitchenCook,
+                  canServeDish,
+                ),
+              );
+            }) ?? result.content[0];
+
+          setExpandedOrderIds(prev => {
+            const next: Record<number, boolean> = {};
+            let changed = false;
+            for (const idStr of Object.keys(prev)) {
+              const id = Number(idStr);
+              if (activeIds.has(id) && prev[id]) {
+                next[id] = true;
+              } else {
+                changed = true;
+              }
+            }
+            if (firstActionable && !next[firstActionable.id]) {
+              next[firstActionable.id] = true;
+              changed = true;
+            }
+            return changed ? next : prev;
+          });
         }
       } catch (error) {
-        toast.error(normalizeApiError(error).message);
-      } finally {
-        if (modeType === 'more') {
-          isFetchingMoreRef.current = false;
+        if (gen === ordersGenRef.current) {
+          toast.error(normalizeApiError(error).message);
         }
-        setIsLoading(false);
-        setIsRefreshing(false);
-        setIsLoadingMore(false);
+      } finally {
+        if (modeType === 'more' && gen === ordersGenRef.current) {
+          isFetchingMoreRef.current = false;
+          setIsLoadingMore(false);
+        } else if (gen === ordersGenRef.current) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+          setIsLoadingMore(false);
+        }
       }
     },
     [canKitchenCook, canServeDish],
@@ -432,25 +505,22 @@ const KitchenScreen: React.FC = () => {
     [fetchBatchesAndQueue, statusLabels, t, viewMode],
   );
 
-  const handleToggleExpand = useCallback(
-    async (orderId: number) => {
-      const willExpand = !expandedOrderIds[orderId];
-      setExpandedOrderIds(prev => ({ ...prev, [orderId]: willExpand }));
+  const handleToggleExpand = useCallback(async (orderId: number) => {
+    const willExpand = !expandedOrderIdsRef.current[orderId];
+    setExpandedOrderIds(prev => ({ ...prev, [orderId]: willExpand }));
 
-      if (willExpand && !detailsMap[orderId]) {
-        setLoadingDetailId(orderId);
-        try {
-          const detail = await kitchenApi.getOrderDetail(orderId);
-          setDetailsMap(prev => ({ ...prev, [orderId]: detail }));
-        } catch (error) {
-          toast.error(normalizeApiError(error).message);
-        } finally {
-          setLoadingDetailId(null);
-        }
+    if (willExpand && !detailsMapRef.current[orderId]) {
+      setLoadingDetailId(orderId);
+      try {
+        const detail = await kitchenApi.getOrderDetail(orderId);
+        setDetailsMap(prev => ({ ...prev, [orderId]: detail }));
+      } catch (error) {
+        toast.error(normalizeApiError(error).message);
+      } finally {
+        setLoadingDetailId(null);
       }
-    },
-    [detailsMap, expandedOrderIds],
-  );
+    }
+  }, []);
 
   const renderBatchItem = useCallback(
     ({ item }: { item: KitchenBatchResponse }) => {
@@ -697,6 +767,7 @@ const KitchenScreen: React.FC = () => {
             data={sortedOrders}
             numColumns={numColumns}
             key={`orders-${numColumns}`}
+            extraData={{ detailsMap, expandedOrderIds, loadingDetailId, updatingItemId }}
             keyExtractor={item => String(item.id)}
             renderItem={renderOrderItem}
             getItemType={getOrderItemType}

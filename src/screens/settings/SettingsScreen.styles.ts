@@ -26,6 +26,7 @@ export const createSettingsStyles = (theme: AppTheme) =>
     },
     landscapeColumn: {
       flex: 1,
+      minWidth: 0,
       gap: ScreenLayout.gap,
     },
     section: {
@@ -65,6 +66,7 @@ export const createSettingsStyles = (theme: AppTheme) =>
     },
     rowLeft: {
       flex: 1,
+      minWidth: 0,
       gap: vs(3),
     },
     rowRightText: {

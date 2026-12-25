@@ -70,6 +70,7 @@ const AppTextInput = forwardRef<ComponentRef<typeof TextInput>, AppInputProps>((
     labelStyle,
     editable = true,
     value,
+    style,
     ...rest
   } = props;
 
@@ -103,14 +104,14 @@ const AppTextInput = forwardRef<ComponentRef<typeof TextInput>, AppInputProps>((
 
         <TextInput
           ref={ref}
+          {...rest}
           value={value}
           editable={editable}
           // 4. Tắt allowFontScaling để Layout không bị nát khi user chỉnh chữ to trong Setting máy
           allowFontScaling={false}
           secureTextEntry={secureTextEntry && !showPassword}
           placeholderTextColor={theme.textMuted}
-          style={[styles.input, leftIcon && styles.pl0, inputTextStyle]}
-          {...rest}
+          style={[styles.input, leftIcon && styles.pl0, inputTextStyle, style]}
         />
 
         {/* 5. Logic render Icon tối ưu, không inline function */}
@@ -168,6 +169,8 @@ const createStyles = (theme: AppTheme) =>
       marginBottom: vs(6),
     },
     labelText: {
+      flexShrink: 1,
+      minWidth: 0,
       fontSize: fs(14),
       fontWeight: '600',
       color: theme.text,
@@ -196,6 +199,7 @@ const createStyles = (theme: AppTheme) =>
     },
     input: {
       flex: 1,
+      minWidth: 0,
       fontSize: fs(14),
       color: theme.text,
       paddingVertical: 0, // Quan trọng trên Android để chữ không bị lệch

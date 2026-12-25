@@ -216,10 +216,14 @@ apiClient.interceptors.response.use(
       const hasBoundTable = Boolean(useGuestOrderStore.getState().boundTable);
 
       if (!hasBearerAuth && (hasDeviceToken || hasBoundTable)) {
-        useGuestOrderStore.getState().unbindTable();
+        const guestState = useGuestOrderStore.getState();
+        const wasBound = Boolean(guestState.deviceToken || guestState.boundTable);
+        guestState.unbindTable();
         const normalized = normalizeApiError(error);
-        toast.error(normalized.message);
-        NavigationService.reset('DeviceBindScreen');
+        if (wasBound) {
+          toast.error(normalized.message);
+          NavigationService.reset('DeviceBindScreen');
+        }
         recordApiErrorBreadcrumb(originalRequest, error);
         return Promise.reject(normalized);
       }
@@ -231,6 +235,8 @@ apiClient.interceptors.response.use(
         recordApiErrorBreadcrumb(originalRequest, error);
         return Promise.reject(normalizeApiError(error));
       }
+
+      originalRequest._retry = true;
 
       if (isRefreshing) {
         return new Promise<string>((resolve, reject) => {
@@ -245,7 +251,6 @@ apiClient.interceptors.response.use(
           .catch(queueError => Promise.reject(normalizeApiError(queueError)));
       }
 
-      originalRequest._retry = true;
       isRefreshing = true;
 
       try {

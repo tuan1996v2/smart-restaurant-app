@@ -1,5 +1,7 @@
 import { memo, useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
+import apiClient from '@/api/apiClient';
+import { ENDPOINTS } from '@/api/endpoints';
 import i18n from '@/i18n/i18n';
 import { useAuthStore } from '@/store/useAuthStore';
 import { toast } from '@/components/ui/alert/useAlertStore';
@@ -8,6 +10,10 @@ import { formatCurrency } from '@/utils/formatters';
 import logger from '@/utils/logger';
 import { realtimeBus, type RealtimeMessage } from './realtimeBus';
 import { resolveChannelForRole, startSseSubscription } from './sseClient';
+
+const NOTIFY_THROTTLE_MS = 400;
+let lastNotifyTimestamp = 0;
+let lastNotifyKey = '';
 
 const getStringField = (payload: Record<string, unknown> | null, key: string): string => {
   const value = payload?.[key];
@@ -30,6 +36,17 @@ const notifyRealtimeMessage = (message: RealtimeMessage) => {
     getStringField(payload, 'orderCode') || `#${getNumberField(payload, 'id') ?? ''}`;
   const tableName =
     getStringField(payload, 'tableName') || `#${getNumberField(payload, 'tableId') ?? ''}`;
+
+  const now = Date.now();
+  const notifyKey = `${event}:${orderCode}`;
+  if (
+    now - lastNotifyTimestamp < NOTIFY_THROTTLE_MS ||
+    (notifyKey === lastNotifyKey && now - lastNotifyTimestamp < 500)
+  ) {
+    return;
+  }
+  lastNotifyTimestamp = now;
+  lastNotifyKey = notifyKey;
 
   switch (event) {
     case 'ORDER_CREATED':
@@ -77,34 +94,58 @@ const RealtimeBridge: React.FC = () => {
     const channel = isAuthenticated && accessToken ? resolveChannelForRole(role) : null;
     if (!channel || !accessToken) return;
 
-    let stopFn = startSseSubscription({
-      token: accessToken,
-      channel,
-      onMessage: msg => {
-        notifyRealtimeMessage(msg);
-        realtimeBus.emit(msg);
-      },
-    });
+    let isStoppedForBackground = false;
+    let isRefreshingAuth = false;
+
+    const handleUnauthorized = () => {
+      if (isRefreshingAuth) return;
+      isRefreshingAuth = true;
+      apiClient
+        .get(ENDPOINTS.USERS.ME)
+        .catch(() => {
+          // Centralized 401 interceptor handles refresh or session clear
+        })
+        .finally(() => {
+          isRefreshingAuth = false;
+        });
+    };
+
+    const startStream = () =>
+      startSseSubscription({
+        token: accessToken,
+        channel,
+        onMessage: msg => {
+          notifyRealtimeMessage(msg);
+          realtimeBus.emit(msg);
+        },
+        onUnauthorized: handleUnauthorized,
+      });
+
+    let stopFn: (() => void) | null = startStream();
 
     const subscription = AppState.addEventListener('change', nextState => {
-      const prevState = appStateRef.current;
       appStateRef.current = nextState;
-      if (prevState !== 'active' && nextState === 'active') {
-        stopFn();
-        stopFn = startSseSubscription({
-          token: accessToken,
-          channel,
-          onMessage: msg => {
-            notifyRealtimeMessage(msg);
-            realtimeBus.emit(msg);
-          },
-        });
+      if (nextState === 'background') {
+        isStoppedForBackground = true;
+        if (stopFn) {
+          stopFn();
+          stopFn = null;
+        }
+      } else if (nextState === 'active' && isStoppedForBackground) {
+        isStoppedForBackground = false;
+        if (stopFn) {
+          stopFn();
+        }
+        stopFn = startStream();
       }
     });
 
     return () => {
       subscription.remove();
-      stopFn();
+      if (stopFn) {
+        stopFn();
+        stopFn = null;
+      }
     };
   }, [accessToken, isAuthenticated, role]);
 

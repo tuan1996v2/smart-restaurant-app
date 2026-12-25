@@ -43,12 +43,14 @@ export const createStaffManagementStyles = (theme: AppTheme) =>
     },
     rowBetween: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       justifyContent: 'space-between',
       alignItems: 'center',
       gap: s(8),
     },
     userInfo: {
       flex: 1,
+      minWidth: 0,
       gap: vs(2),
     },
     cardActions: {

@@ -54,6 +54,7 @@ const AppInputSearch = forwardRef<ComponentRef<typeof TextInput>, AppInputSearch
       onSubmitEditing,
       showIconRemove = true,
       keyboardType = 'default',
+      style,
       ...rest
     } = props;
 
@@ -84,6 +85,7 @@ const AppInputSearch = forwardRef<ComponentRef<typeof TextInput>, AppInputSearch
 
         <TextInput
           ref={ref}
+          {...rest}
           value={value}
           keyboardType={keyboardType}
           maxLength={255}
@@ -94,8 +96,7 @@ const AppInputSearch = forwardRef<ComponentRef<typeof TextInput>, AppInputSearch
           editable={editable}
           onSubmitEditing={onSubmitEditing}
           allowFontScaling={false}
-          style={[styles.input, !right && styles.inputLeftIcon, inputStyle]}
-          {...rest}
+          style={[styles.input, !right && styles.inputLeftIcon, inputStyle, style]}
         />
 
         {showIconRemove && hasValue ? (

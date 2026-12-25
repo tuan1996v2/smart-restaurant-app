@@ -80,7 +80,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
 
         <View style={[styles.titleSlot, centerTitle && styles.titleSlotCentered]}>
           <View style={[styles.titleRow, centerTitle && styles.titleRowCentered]}>
-            <AppText variant="h3" numberOfLines={1}>
+            <AppText variant="h3" numberOfLines={1} style={styles.titleText}>
               {title}
             </AppText>
             {badge ? (

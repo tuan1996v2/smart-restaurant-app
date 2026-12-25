@@ -69,30 +69,50 @@ const MenuManagementScreen: React.FC = () => {
   const hasLoadedRef = useRef(false);
   const isFirstFilterEffectRef = useRef(true);
   const isFetchingMoreRef = useRef(false);
+  const requestGenRef = useRef(0);
+  const filtersRef = useRef({ keyword, selectedCategoryId, statusFilter });
+  filtersRef.current = { keyword, selectedCategoryId, statusFilter };
 
   const loadData = useCallback(
-    async (nextPage: number, modeType: 'initial' | 'refresh' | 'more' | 'silent') => {
+    async (
+      nextPage: number,
+      modeType: 'initial' | 'refresh' | 'more' | 'silent',
+      forceCategories = false,
+    ) => {
       if (modeType === 'more') {
         if (isFetchingMoreRef.current) return;
         isFetchingMoreRef.current = true;
         setIsLoadingMore(true);
-      } else if (modeType === 'initial') {
-        setIsLoading(true);
-      } else if (modeType === 'refresh') {
-        setIsRefreshing(true);
+      } else {
+        requestGenRef.current += 1;
+        isFetchingMoreRef.current = false;
+        if (modeType === 'initial') {
+          setIsLoading(true);
+        } else if (modeType === 'refresh') {
+          setIsRefreshing(true);
+        }
       }
+
+      const gen = requestGenRef.current;
+      const {
+        keyword: curKeyword,
+        selectedCategoryId: curCatId,
+        statusFilter: curStatus,
+      } = filtersRef.current;
+      const shouldFetchCategories = nextPage === 0 && (forceCategories || !hasLoadedRef.current);
 
       try {
         const [cats, menuPage] = await Promise.all([
-          nextPage === 0 ? guestApi.getCategories() : Promise.resolve(null),
+          shouldFetchCategories ? guestApi.getCategories() : Promise.resolve(null),
           guestApi.searchMenuItems({
-            keyword: keyword.trim() || undefined,
-            categoryId: selectedCategoryId,
-            status: statusFilter,
+            keyword: curKeyword.trim() || undefined,
+            categoryId: curCatId,
+            status: curStatus,
             page: nextPage,
             size: PAGE_SIZE,
           }),
         ]);
+        if (gen !== requestGenRef.current) return;
         hasLoadedRef.current = true;
         if (cats) {
           setCategories(cats);
@@ -103,22 +123,26 @@ const MenuManagementScreen: React.FC = () => {
         setPage(menuPage.page);
         setIsLast(menuPage.last);
       } catch (error) {
-        toast.error(normalizeApiError(error).message);
-      } finally {
-        if (modeType === 'more') {
-          isFetchingMoreRef.current = false;
+        if (gen === requestGenRef.current) {
+          toast.error(normalizeApiError(error).message);
         }
-        setIsLoading(false);
-        setIsRefreshing(false);
-        setIsLoadingMore(false);
+      } finally {
+        if (modeType === 'more' && gen === requestGenRef.current) {
+          isFetchingMoreRef.current = false;
+          setIsLoadingMore(false);
+        } else if (gen === requestGenRef.current) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+          setIsLoadingMore(false);
+        }
       }
     },
-    [keyword, selectedCategoryId, statusFilter],
+    [],
   );
 
   useFocusEffect(
     useCallback(() => {
-      loadData(0, hasLoadedRef.current ? 'silent' : 'initial');
+      loadData(0, hasLoadedRef.current ? 'silent' : 'initial', !hasLoadedRef.current);
     }, [loadData]),
   );
 
@@ -128,7 +152,7 @@ const MenuManagementScreen: React.FC = () => {
       return;
     }
     const timer = setTimeout(() => {
-      loadData(0, 'silent');
+      loadData(0, 'silent', false);
     }, 250);
     return () => clearTimeout(timer);
   }, [keyword, loadData, selectedCategoryId, statusFilter]);

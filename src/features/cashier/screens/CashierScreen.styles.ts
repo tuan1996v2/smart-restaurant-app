@@ -48,17 +48,20 @@ export const createCashierStyles = (theme: AppTheme) =>
     },
     rowBetween: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       justifyContent: 'space-between',
       alignItems: 'center',
       gap: s(8),
     },
     cardActions: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: s(10),
       marginTop: vs(4),
     },
     actionBtn: {
       flex: 1,
+      minWidth: 0,
     },
     sheetContent: {
       gap: vs(12),

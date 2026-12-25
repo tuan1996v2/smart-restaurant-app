@@ -104,6 +104,7 @@ export const PermissionModal = forwardRef<PermissionModalRef>((_, ref) => {
   const confirmCbRef = useRef<(() => void) | null>(null);
   const cancelCbRef = useRef<(() => void) | null>(null);
   const isClosingRef = useRef(false);
+  const openSeqRef = useRef(0);
 
   const translateY = useSharedValue(SHEET_HIDDEN_OFFSET);
   const backdropOpacity = useSharedValue(0);
@@ -121,7 +122,8 @@ export const PermissionModal = forwardRef<PermissionModalRef>((_, ref) => {
     [translateY, backdropOpacity],
   );
 
-  const finishClose = useCallback((afterClose?: (() => void) | null) => {
+  const finishClose = useCallback((seq: number, afterClose?: (() => void) | null) => {
+    if (seq !== openSeqRef.current) return;
     setVisible(false);
     isClosingRef.current = false;
     afterClose?.();
@@ -131,6 +133,7 @@ export const PermissionModal = forwardRef<PermissionModalRef>((_, ref) => {
     (afterClose?: (() => void) | null) => {
       if (isClosingRef.current) return;
       isClosingRef.current = true;
+      const seq = openSeqRef.current;
       cancelAnimation(translateY);
       cancelAnimation(backdropOpacity);
 
@@ -138,10 +141,8 @@ export const PermissionModal = forwardRef<PermissionModalRef>((_, ref) => {
       translateY.value = withTiming(
         SHEET_HIDDEN_OFFSET,
         { duration: 200, easing: Easing.in(Easing.ease) },
-        finished => {
-          if (finished) {
-            runOnJS(finishClose)(afterClose);
-          }
+        () => {
+          runOnJS(finishClose)(seq, afterClose);
         },
       );
     },
@@ -152,6 +153,7 @@ export const PermissionModal = forwardRef<PermissionModalRef>((_, ref) => {
     ref,
     () => ({
       show: (newConfig, onConfirm, onCancel) => {
+        openSeqRef.current += 1;
         isClosingRef.current = false;
         confirmCbRef.current = onConfirm;
         cancelCbRef.current = onCancel ?? null;

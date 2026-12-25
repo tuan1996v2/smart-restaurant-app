@@ -1,4 +1,4 @@
-import React, { forwardRef, useImperativeHandle, memo } from 'react';
+import React, { forwardRef, useEffect, useImperativeHandle, memo } from 'react';
 import { StyleSheet, TextInput, type TextInputProps } from 'react-native';
 import Animated, {
   useSharedValue,
@@ -33,6 +33,15 @@ const ChatMessage = memo(
     const opacity = useSharedValue(0);
     const translateY = useSharedValue(-20);
     const scale = useSharedValue(1);
+
+    useEffect(
+      () => () => {
+        cancelAnimation(opacity);
+        cancelAnimation(translateY);
+        cancelAnimation(scale);
+      },
+      [opacity, translateY, scale],
+    );
 
     useImperativeHandle(ref, () => ({
       animate: item => {

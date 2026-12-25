@@ -97,18 +97,15 @@ const Message = memo(
           scale.value = 1;
         },
         animate: (item, notifyQueue = true) => {
-          // Nếu đang có toast từ queue chạy mà bị ngắt (ví dụ ChatToast đè lên),
-          // giải phóng cờ isShowing để tránh deadlock hàng đợi ToastManager.
-          if (pendingNotifyRef.current && !notifyQueue) {
-            pendingNotifyRef.current = false;
-            triggerNotifyFinished();
-          }
+          // Kế thừa cờ thông báo hàng đợi nếu toast trước đang chạy bị ngắt,
+          // tránh gọi notifyFinished đồng bộ gây re-entrant deadlock ToastManager.
+          const shouldNotify = notifyQueue || pendingNotifyRef.current;
 
           cancelAnimation(opacity);
           cancelAnimation(translateY);
           cancelAnimation(scale);
 
-          pendingNotifyRef.current = notifyQueue;
+          pendingNotifyRef.current = shouldNotify;
           setContent({ message: item.message, type: item.type });
 
           const duration = item.duration;
@@ -120,7 +117,7 @@ const Message = memo(
 
           const onEnd = (finished?: boolean) => {
             'worklet';
-            if (finished && notifyQueue) {
+            if (finished && shouldNotify) {
               runOnJS(triggerNotifyFinished)();
             }
           };

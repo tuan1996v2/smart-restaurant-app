@@ -54,7 +54,12 @@ export const createAppHeaderStyles = (theme: AppTheme) => {
     titleRowCentered: {
       justifyContent: 'center',
     },
+    titleText: {
+      flexShrink: 1,
+      minWidth: 0,
+    },
     titleBadge: {
+      flexShrink: 0,
       backgroundColor: theme.primary,
       paddingHorizontal: s(8),
       paddingVertical: vs(2),

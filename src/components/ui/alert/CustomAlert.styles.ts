@@ -15,6 +15,7 @@ const createStyles = (theme: AppTheme) =>
     },
     alertBox: {
       width: s(290),
+      maxWidth: '92%',
       backgroundColor: theme.card,
       borderRadius: ms(16),
       overflow: 'hidden',
@@ -46,7 +47,7 @@ const createStyles = (theme: AppTheme) =>
       marginTop: vs(8),
       textAlign: 'center',
       fontSize: fs(13),
-      lineHeight: vs(18),
+      lineHeight: fs(18),
       color: theme.textSecondary,
       paddingHorizontal: s(4),
     },
@@ -62,6 +63,7 @@ const createStyles = (theme: AppTheme) =>
     },
     button: {
       flex: 1,
+      minWidth: 0,
       height: '100%',
       justifyContent: 'center',
       alignItems: 'center',

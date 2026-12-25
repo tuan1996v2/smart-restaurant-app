@@ -74,26 +74,48 @@ export const parseSseFrame = (frame: string): RealtimeMessage | null => {
   };
 };
 
+const MAX_SSE_RESPONSE_CHARS = 256 * 1024;
+const MAX_FRAME_BUFFER_CHARS = 64 * 1024;
+const SSE_WATCHDOG_TIMEOUT_MS = 60_000;
+
 export interface SseSubscriptionOptions {
   token: string;
   channel: RealtimeChannel;
   onMessage: (message: RealtimeMessage) => void;
+  onUnauthorized?: () => void;
 }
 
 export const startSseSubscription = ({
   token,
   channel,
   onMessage,
+  onUnauthorized,
 }: SseSubscriptionOptions): (() => void) => {
   let stopped = false;
   let activeXhr: XMLHttpRequest | null = null;
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  let watchdogTimer: ReturnType<typeof setTimeout> | null = null;
   let retryAttempt = 0;
 
   const clearTimers = () => {
     if (reconnectTimer) {
       clearTimeout(reconnectTimer);
       reconnectTimer = null;
+    }
+    if (watchdogTimer) {
+      clearTimeout(watchdogTimer);
+      watchdogTimer = null;
+    }
+  };
+
+  const abortActiveXhr = () => {
+    if (activeXhr) {
+      const xhr = activeXhr;
+      activeXhr = null;
+      xhr.onreadystatechange = null;
+      xhr.onprogress = null;
+      xhr.onerror = null;
+      xhr.abort();
     }
   };
 
@@ -107,8 +129,23 @@ export const startSseSubscription = ({
     }, delayMs);
   };
 
+  const resetWatchdog = () => {
+    if (stopped) return;
+    if (watchdogTimer) {
+      clearTimeout(watchdogTimer);
+    }
+    watchdogTimer = setTimeout(() => {
+      if (stopped) return;
+      logger.debug('[SSE] Watchdog timeout, reconnecting...');
+      abortActiveXhr();
+      scheduleReconnect();
+    }, SSE_WATCHDOG_TIMEOUT_MS);
+  };
+
   const connect = () => {
     if (stopped) return;
+    clearTimers();
+    abortActiveXhr();
 
     const url = `${BASE_URL}${ENDPOINTS.REALTIME.SUBSCRIBE}?channel=${encodeURIComponent(channel)}`;
     const xhr = new XMLHttpRequest();
@@ -116,11 +153,20 @@ export const startSseSubscription = ({
     let processedLength = 0;
     let buffer = '';
 
+    const rotateConnection = () => {
+      if (stopped || activeXhr !== xhr) return;
+      clearTimers();
+      abortActiveXhr();
+      retryAttempt = 0;
+      connect();
+    };
+
     const processNewData = () => {
-      if (stopped) return;
+      if (stopped || activeXhr !== xhr) return;
       const text = xhr.responseText || '';
       if (text.length <= processedLength) return;
 
+      resetWatchdog();
       const delta = text.slice(processedLength);
       processedLength = text.length;
       buffer += delta.replace(/\r\n/g, '\n');
@@ -138,6 +184,19 @@ export const startSseSubscription = ({
         }
         separatorIndex = buffer.indexOf('\n\n');
       }
+
+      if (buffer.length > MAX_FRAME_BUFFER_CHARS) {
+        logger.debug('[SSE] Frame buffer exceeded limit, rotating connection');
+        buffer = '';
+        rotateConnection();
+        return;
+      }
+
+      // Rotate XHR periodically so RN's accumulated responseText doesn't leak unbounded RAM.
+      if (buffer.length === 0 && processedLength >= MAX_SSE_RESPONSE_CHARS) {
+        logger.debug('[SSE] Rotating stream to release responseText buffer');
+        rotateConnection();
+      }
     };
 
     xhr.open('GET', url, true);
@@ -150,13 +209,19 @@ export const startSseSubscription = ({
     };
 
     xhr.onreadystatechange = () => {
-      if (stopped) return;
+      if (stopped || activeXhr !== xhr) return;
       if (xhr.readyState === 3 || xhr.readyState === 4) {
         processNewData();
       }
-      if (xhr.readyState === 4) {
-        if (xhr.status === 401 || xhr.status === 403) {
-          logger.debug('[SSE] Stopped due to auth status', xhr.status);
+      if (xhr.readyState === 4 && activeXhr === xhr) {
+        clearTimers();
+        if (xhr.status === 401) {
+          logger.debug('[SSE] Stopped due to 401 auth status');
+          onUnauthorized?.();
+          return;
+        }
+        if (xhr.status === 403) {
+          logger.debug('[SSE] Stopped due to 403 auth status');
           return;
         }
         scheduleReconnect();
@@ -164,11 +229,12 @@ export const startSseSubscription = ({
     };
 
     xhr.onerror = () => {
-      if (!stopped) {
+      if (!stopped && activeXhr === xhr) {
         scheduleReconnect();
       }
     };
 
+    resetWatchdog();
     xhr.send();
   };
 
@@ -177,12 +243,6 @@ export const startSseSubscription = ({
   return () => {
     stopped = true;
     clearTimers();
-    if (activeXhr) {
-      activeXhr.onreadystatechange = null;
-      activeXhr.onprogress = null;
-      activeXhr.onerror = null;
-      activeXhr.abort();
-      activeXhr = null;
-    }
+    abortActiveXhr();
   };
 };

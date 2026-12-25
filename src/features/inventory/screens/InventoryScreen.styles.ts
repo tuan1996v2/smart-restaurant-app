@@ -83,6 +83,7 @@ export const createInventoryStyles = (theme: AppTheme) =>
     },
     statsCol: {
       flex: 1,
+      minWidth: 0,
       gap: vs(2),
     },
     cardActionsRow: {

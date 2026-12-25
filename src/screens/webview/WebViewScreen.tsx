@@ -74,8 +74,10 @@ const WebViewScreen = memo(({ route }: Props) => {
   }, [canGoForward]);
 
   const handleOpenExternal = useCallback(() => {
+    const target = currentUrl || url;
+    if (!/^https?:\/\//i.test(target)) return;
     hapticFeedback.light();
-    Linking.openURL(currentUrl || url).catch(() => {});
+    Linking.openURL(target).catch(() => {});
   }, [currentUrl, url]);
 
   const source = useMemo(() => ({ uri: url }), [url]);
@@ -118,7 +120,13 @@ const WebViewScreen = memo(({ route }: Props) => {
               onLoadProgress={handleLoadProgress}
               onNavigationStateChange={handleNavigationStateChange}
               onError={() => setHasError(true)}
-              onHttpError={() => setHasError(true)}
+              onHttpError={({ nativeEvent }) => {
+                if (nativeEvent.statusCode >= 400 && nativeEvent.url === currentUrl) {
+                  setHasError(true);
+                }
+              }}
+              onContentProcessDidTerminate={() => webViewRef.current?.reload()}
+              onRenderProcessGone={() => setHasError(true)}
               javaScriptEnabled
               domStorageEnabled
             />

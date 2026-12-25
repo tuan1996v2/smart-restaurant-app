@@ -629,18 +629,21 @@ const trackXhr = (xhr: InspectedXhr, id: string, sentTime: number): void => {
     try {
       const receivedTime = Date.now();
       const status = typeof xhr.status === 'number' ? xhr.status : 0;
-
-      let rawResponse: unknown;
-      try {
-        rawResponse = xhr.response;
-      } catch {
-        rawResponse = undefined;
-      }
+      const responseContentType =
+        status !== 0 && typeof xhr.getResponseHeader === 'function'
+          ? xhr.getResponseHeader('content-type')
+          : null;
 
       let error: string | undefined;
       let body: unknown;
 
       if (status === 0) {
+        let rawResponse: unknown;
+        try {
+          rawResponse = xhr.response;
+        } catch {
+          rawResponse = undefined;
+        }
         if (xhr._timedOut) {
           failureHint = 'Request Timeout';
         }
@@ -655,7 +658,17 @@ const trackXhr = (xhr: InspectedXhr, id: string, sentTime: number): void => {
           error = rawResponse.trim();
         }
       } else {
-        body = safeExtractBody(rawResponse);
+        if (isUnreadableContentType(responseContentType)) {
+          body = `[Binary/stream response not captured (${responseContentType})]`;
+        } else {
+          let rawResponse: unknown;
+          try {
+            rawResponse = xhr.response;
+          } catch {
+            rawResponse = undefined;
+          }
+          body = safeExtractBody(rawResponse);
+        }
         if (status >= 400) {
           error = `HTTP Error ${status}`;
         }
@@ -748,7 +761,17 @@ const installXhrPatch = (state: GlobalInspectorState): void => {
     let sentTime = 0;
     try {
       const store = useNetworkStore.getState();
-      if (meta && getGlobalState().isEnabled && store.isEnabled && !isIgnoredUrl(meta.url)) {
+      const isEventStream = Object.entries(meta?.headers ?? {}).some(
+        ([key, val]) =>
+          key.toLowerCase() === 'accept' && val.toLowerCase().includes('text/event-stream'),
+      );
+      if (
+        meta &&
+        !isEventStream &&
+        getGlobalState().isEnabled &&
+        store.isEnabled &&
+        !isIgnoredUrl(meta.url)
+      ) {
         sentTime = Date.now();
         id = store.addRequest({
           url: meta.url,

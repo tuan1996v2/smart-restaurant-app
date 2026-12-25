@@ -86,6 +86,7 @@ export const createKitchenStyles = (theme: AppTheme) =>
     },
     orderHeader: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       justifyContent: 'space-between',
       alignItems: 'center',
       gap: s(8),

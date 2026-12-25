@@ -114,6 +114,8 @@ const CashierScreen: React.FC = () => {
   const [vietQrData, setVietQrData] = useState<VietQrResponse | null>(null);
   const [isQrLoading, setIsQrLoading] = useState(false);
   const [qrError, setQrError] = useState<string | null>(null);
+  const ordersGenRef = useRef(0);
+  const paymentsGenRef = useRef(0);
 
   const fetchOpenOrders = useCallback(
     async (nextPage: number, modeType: 'initial' | 'refresh' | 'more' | 'silent') => {
@@ -121,14 +123,21 @@ const CashierScreen: React.FC = () => {
         if (isFetchingMoreOrdersRef.current) return;
         isFetchingMoreOrdersRef.current = true;
         setOrdersState(prev => (prev.loadingMore ? prev : { ...prev, loadingMore: true }));
-      } else if (modeType === 'initial') {
-        setOrdersState(prev => (prev.loading ? prev : { ...prev, loading: true }));
-      } else if (modeType === 'refresh') {
-        setOrdersState(prev => (prev.refreshing ? prev : { ...prev, refreshing: true }));
+      } else {
+        ordersGenRef.current += 1;
+        isFetchingMoreOrdersRef.current = false;
+        if (modeType === 'initial') {
+          setOrdersState(prev => (prev.loading ? prev : { ...prev, loading: true }));
+        } else if (modeType === 'refresh') {
+          setOrdersState(prev => (prev.refreshing ? prev : { ...prev, refreshing: true }));
+        }
       }
+
+      const gen = ordersGenRef.current;
 
       try {
         const res = await cashierApi.getOpenOrders(nextPage, PAGE_SIZE);
+        if (gen !== ordersGenRef.current) return;
         hasLoadedOrdersRef.current = true;
         setOrdersState(prev => {
           const nextItems = nextPage === 0 ? res.content : mergeUniqueById(prev.items, res.content);
@@ -153,6 +162,7 @@ const CashierScreen: React.FC = () => {
           };
         });
       } catch (error) {
+        if (gen !== ordersGenRef.current) return;
         toast.error(normalizeApiError(error).message);
         setOrdersState(prev =>
           prev.loading || prev.refreshing || prev.loadingMore
@@ -160,7 +170,7 @@ const CashierScreen: React.FC = () => {
             : prev,
         );
       } finally {
-        if (modeType === 'more') {
+        if (modeType === 'more' && gen === ordersGenRef.current) {
           isFetchingMoreOrdersRef.current = false;
         }
       }
@@ -174,11 +184,17 @@ const CashierScreen: React.FC = () => {
         if (isFetchingMorePaymentsRef.current) return;
         isFetchingMorePaymentsRef.current = true;
         setPaymentsState(prev => (prev.loadingMore ? prev : { ...prev, loadingMore: true }));
-      } else if (modeType === 'initial') {
-        setPaymentsState(prev => (prev.loading ? prev : { ...prev, loading: true }));
-      } else if (modeType === 'refresh') {
-        setPaymentsState(prev => (prev.refreshing ? prev : { ...prev, refreshing: true }));
+      } else {
+        paymentsGenRef.current += 1;
+        isFetchingMorePaymentsRef.current = false;
+        if (modeType === 'initial') {
+          setPaymentsState(prev => (prev.loading ? prev : { ...prev, loading: true }));
+        } else if (modeType === 'refresh') {
+          setPaymentsState(prev => (prev.refreshing ? prev : { ...prev, refreshing: true }));
+        }
       }
+
+      const gen = paymentsGenRef.current;
 
       try {
         const res = await cashierApi.searchPayments({
@@ -186,6 +202,7 @@ const CashierScreen: React.FC = () => {
           page: nextPage,
           size: PAGE_SIZE,
         });
+        if (gen !== paymentsGenRef.current) return;
         hasLoadedPaymentsRef.current = true;
         setPaymentsState(prev => {
           const nextItems = nextPage === 0 ? res.content : mergeUniqueById(prev.items, res.content);
@@ -210,6 +227,7 @@ const CashierScreen: React.FC = () => {
           };
         });
       } catch (error) {
+        if (gen !== paymentsGenRef.current) return;
         toast.error(normalizeApiError(error).message);
         setPaymentsState(prev =>
           prev.loading || prev.refreshing || prev.loadingMore
@@ -217,7 +235,7 @@ const CashierScreen: React.FC = () => {
             : prev,
         );
       } finally {
-        if (modeType === 'more') {
+        if (modeType === 'more' && gen === paymentsGenRef.current) {
           isFetchingMorePaymentsRef.current = false;
         }
       }
@@ -262,23 +280,32 @@ const CashierScreen: React.FC = () => {
     return { subtotal, vatPct, vatAmount, discount, finalAmount };
   }, [checkoutOrder?.totalAmount, discountInput, vatInput]);
 
+  const qrRequestSeqRef = useRef(0);
+
   const loadCheckoutQr = useCallback(async (orderId: number, vatPct: number, discount: number) => {
+    const seq = ++qrRequestSeqRef.current;
     setIsQrLoading(true);
     setQrError(null);
     try {
       const res = await cashierApi.getVietQr(orderId, vatPct, discount);
+      if (seq !== qrRequestSeqRef.current) return;
       setVietQrData(res);
     } catch (error) {
+      if (seq !== qrRequestSeqRef.current) return;
       setQrError(normalizeApiError(error).message);
     } finally {
-      setIsQrLoading(false);
+      if (seq === qrRequestSeqRef.current) {
+        setIsQrLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     if (!checkoutOrder || selectedMethod !== 'BANK_TRANSFER') {
+      qrRequestSeqRef.current += 1;
       setVietQrData(null);
       setQrError(null);
+      setIsQrLoading(false);
       return;
     }
 
@@ -286,7 +313,10 @@ const CashierScreen: React.FC = () => {
       loadCheckoutQr(checkoutOrder.id, checkoutPreview.vatPct, checkoutPreview.discount);
     }, 250);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      qrRequestSeqRef.current += 1;
+    };
   }, [
     checkoutOrder,
     checkoutPreview.discount,
@@ -338,7 +368,11 @@ const CashierScreen: React.FC = () => {
   }, []);
 
   const closeCheckoutSheet = useCallback(() => {
+    qrRequestSeqRef.current += 1;
     setCheckoutOrder(null);
+    setVietQrData(null);
+    setQrError(null);
+    setIsQrLoading(false);
   }, []);
 
   const handleConfirmCheckout = useCallback(async () => {

@@ -10,6 +10,7 @@ import { realtimeBus, type RealtimeMessage } from './realtimeBus';
 export const useRealtimeReload = (
   events: readonly RealtimeEventName[],
   onEvent: (message: RealtimeMessage) => void,
+  debounceMs = 250,
 ) => {
   const onEventRef = useRef(onEvent);
   const eventsRef = useRef(events);
@@ -17,22 +18,53 @@ export const useRealtimeReload = (
   eventsRef.current = events;
 
   const isFocusedRef = useRef(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestMessageRef = useRef<RealtimeMessage | null>(null);
+
+  const clearPendingTimer = useCallback(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    latestMessageRef.current = null;
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
       isFocusedRef.current = true;
       return () => {
         isFocusedRef.current = false;
+        clearPendingTimer();
       };
-    }, []),
+    }, [clearPendingTimer]),
   );
 
   useEffect(() => {
     const unsubscribe = realtimeBus.subscribe(message => {
       if (!isFocusedRef.current) return;
       if (!eventsRef.current.includes(message.event)) return;
-      onEventRef.current(message);
+
+      if (debounceMs <= 0) {
+        onEventRef.current(message);
+        return;
+      }
+
+      latestMessageRef.current = message;
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+      timerRef.current = setTimeout(() => {
+        timerRef.current = null;
+        const latest = latestMessageRef.current;
+        latestMessageRef.current = null;
+        if (isFocusedRef.current && latest) {
+          onEventRef.current(latest);
+        }
+      }, debounceMs);
     });
-    return unsubscribe;
-  }, []);
+    return () => {
+      unsubscribe();
+      clearPendingTimer();
+    };
+  }, [clearPendingTimer, debounceMs]);
 };

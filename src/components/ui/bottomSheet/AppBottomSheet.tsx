@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -100,6 +100,8 @@ const AppBottomSheet: React.FC<AppBottomSheetProps> = memo(
     const translateY = useSharedValue(maxSheetHeight);
     const startY = useSharedValue(0);
     const backdropOpacity = useSharedValue(0);
+    const wasVisibleRef = useRef(false);
+    const activeSnapIndexRef = useRef(safeInitialIdx);
 
     const finishClose = useCallback(() => {
       setIsMounted(false);
@@ -111,12 +113,20 @@ const AppBottomSheet: React.FC<AppBottomSheetProps> = memo(
 
     useEffect(() => {
       if (visible) {
-        setIsMounted(true);
-        translateY.value = maxSheetHeight;
-        backdropOpacity.value = 0;
-        translateY.value = withSpring(initialTranslateY, SPRING_CONFIG);
-        backdropOpacity.value = withTiming(0.48, { duration: 220 });
-      } else if (isMounted) {
+        if (!wasVisibleRef.current) {
+          wasVisibleRef.current = true;
+          activeSnapIndexRef.current = safeInitialIdx;
+          setIsMounted(true);
+          translateY.value = maxSheetHeight;
+          backdropOpacity.value = 0;
+          translateY.value = withSpring(initialTranslateY, SPRING_CONFIG);
+          backdropOpacity.value = withTiming(0.48, { duration: 220 });
+        } else {
+          const targetY = snapTranslateYs[activeSnapIndexRef.current] ?? initialTranslateY;
+          translateY.value = withSpring(targetY, SPRING_CONFIG);
+        }
+      } else if (wasVisibleRef.current || isMounted) {
+        wasVisibleRef.current = false;
         backdropOpacity.value = withTiming(0, { duration: 180 });
         translateY.value = withTiming(maxSheetHeight, { duration: 200 }, finished => {
           if (finished) {
@@ -129,6 +139,8 @@ const AppBottomSheet: React.FC<AppBottomSheetProps> = memo(
       isMounted,
       maxSheetHeight,
       initialTranslateY,
+      safeInitialIdx,
+      snapTranslateYs,
       translateY,
       backdropOpacity,
       finishClose,

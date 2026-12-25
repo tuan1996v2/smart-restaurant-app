@@ -48,11 +48,13 @@ export const createRevenueReportStyles = (theme: AppTheme) =>
     },
     dateInputsRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'flex-end',
       gap: s(8),
     },
     dateInputWrap: {
       flex: 1,
+      minWidth: s(120),
       marginBottom: 0,
     },
     applyBtn: {
@@ -64,6 +66,7 @@ export const createRevenueReportStyles = (theme: AppTheme) =>
     },
     kpiCard: {
       flex: 1,
+      minWidth: 0,
       backgroundColor: theme.card,
       borderRadius: Radius.lg,
       padding: ScreenLayout.cardPadding,
