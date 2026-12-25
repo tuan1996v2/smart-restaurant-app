@@ -149,3 +149,19 @@ Tổng hợp các lỗi thực tế đã gặp trong quá trình phát triển �
    - **Bắt buộc:** iPad ngang phải phủ 2 cột cân đối không khoảng trống thừa; ô nhập vừa kích thước thực tế; chữ và vùng bấm lớn rõ nhìn từ xa; mọi text/row cạnh badge/button phải có `minWidth: 0`, `flexShrink: 1`, `flexWrap: 'wrap'` hoặc `adjustsFontSizeToFit` để không tràn ở iPad đứng và iPhone.
 5. **Cập Nhật Skill Không Được Cắt Bỏ Nguyên Tắc Cốt Lõi:**
    - Khi tinh chỉnh skill chỉ được bổ sung/điều chỉnh đúng phạm vi yêu cầu, **cấm** xóa nhầm quy chuẩn hiệu năng (120 FPS, tiết kiệm RAM, Imperative Handle), danh mục Core UI Kit hay quy tắc sử dụng `karpathy-guidelines` / `using-superpowers`.
+6. **Chống Race Condition, Memory Leak SSE & Bão API (`useFocusEffect` / Async):**
+   - Mọi tìm kiếm/filter có ô nhập (`MenuScreen`, `TableSelectionScreen`, `MenuManagementScreen`) phải tách `filtersRef` khỏi `useFocusEffect` để không bypass debounce `250ms` và luôn có `requestGenRef` / `qrRequestSeqRef` hủy response cũ ghi đè (kèm reset `isFetchingMoreRef` khi `nextPage === 0`).
+   - **Không bỏ `useFocusEffect` ở màn Guest hoặc màn không có SSE** (`HomeScreen`, `TableDetailScreen`, `OrderDetailScreen`, `FloorManagementScreen`, `DeviceLogsScreen`, `InventoryScreen`) — thay vào đó dùng equality bailout (`prev => isSame... ? prev : next`) từ `@/features/guest/utils/snapshotEquality` để đạt `0` re-render khi dữ liệu không đổi.
+   - `sseClient` phải giữ cơ chế xoay XHR ở `256 KB`, watchdog `60s`, ngắt khi `AppState === 'background'`, và `useRealtimeReload` debounce `250ms`. `RequestsInspector` luôn bỏ qua `Accept: text/event-stream`.
+   - `apiClient`: luôn đặt `originalRequest._retry = true` **trước** khi đẩy vào `failedQueue` (`401` refresh) và guard `wasBound` trước khi reset về `DeviceBindScreen`.
+7. **Ổn Định `AppBottomSheet`, Wrapper Input & Xoay Màn Hình (`useStyles`):**
+   - **BẮT BUỘC hoist `snapPoints` của `AppBottomSheet` ra hằng số module** (cấm truyền literal `snapPoints={[...]}` inline khiến `Gesture.Pan()` bị dựng lại mỗi lần gõ phím).
+   - Component bọc `TextInput` (`AppTextInput`, `AppInputSearch`) phải đặt `{...rest}` **trước** `style={[styles.input, ..., style]}` để caller không ghi đè mất style gốc.
+   - `Responsive.ts`: `isTablet` phải guard `height >= 560` khi dùng `width >= 720` để không nhận nhầm điện thoại xoay ngang; `useStyles` invalidate theo `${width}x${height}` (chỉ giữ 1 entry mới nhất mỗi mode).
+   - `AppSwitch` / Reanimated: tuyệt đối không gọi `withTiming`/`withSpring` trong `useAnimatedStyle` và không lồng 2 `<Pressable accessibilityRole="switch">`.
+8. **Tài Liệu Tham Chiếu Nhanh (Tiết Kiệm Token Khi Phát Triển Tính Năng Mới):**
+   - **Kiến trúc & luồng Realtime tương tác (Archify):** `docs/architecture/smart-restaurant-architecture.html`, `docs/architecture/order-realtime-sequence.html`.
+   - **Báo cáo Audit mới nhất (Compliance / i18n / Dead Code / SVG Icons):** `docs/audits/2026-12-25-quality-compliance-audit.md`.
+   - **Helper dùng chung bắt buộc tái sử dụng:** `@/features/guest/utils/snapshotEquality` (`FLASHLIST_STABLE_CONFIG`, `mergeUniqueById`, `isSame*Snapshot`), `@/features/kitchen/utils/kitchenSorting`.
+   - **Baseline test hiện tại:** `yarn verify` (`15/15 test suites · 61/61 tests`). Khi thêm logic/API mới, bổ sung test vào `__tests__/`.
+   - **Cảnh báo tồn đọng trước khi release Store:** xem `ios/template/PrivacyInfo.xcprivacy` (`NSPrivacyCollectedDataTypes` đang trống), gỡ quyền thừa trong `Info.plist` & `AndroidManifest.xml`, và tránh dùng 14 icon cũ chưa bọc `SvgStrokeIcon` trong `src/assets/icon/`.

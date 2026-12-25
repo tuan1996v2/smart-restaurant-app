@@ -357,14 +357,6 @@ jest.mock('expo-clipboard', () => ({
   hasStringAsync: jest.fn().mockResolvedValue(false),
 }));
 
-jest.mock('react-native-reanimated-carousel', () => {
-  const { View } = require('react-native');
-  return {
-    Carousel: View,
-    Pagination: { Basic: View },
-  };
-});
-
 jest.mock('@shopify/flash-list', () => {
   const { FlatList } = require('react-native');
   return { FlashList: FlatList };

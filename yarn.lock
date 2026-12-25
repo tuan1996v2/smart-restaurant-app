@@ -8636,11 +8636,6 @@ react-native-nitro-modules@^0.37.2:
   dependencies:
     nitro-core "0.37.2"
 
-react-native-reanimated-carousel@^5.2.2:
-  version "5.2.2"
-  resolved "https://registry.yarnpkg.com/react-native-reanimated-carousel/-/react-native-reanimated-carousel-5.2.2.tgz#96289cfeac88fc726e6b030b11b07d1dab662f25"
-  integrity sha512-1Cxj3Opg0aBekmkdHwvNqngT1GHB6kaTeiWTRwWZ48m4BBSc5JT1slVm0WfXZLvquRPX0TnTnRWsQUhJEY5w6A==
-
 react-native-reanimated@4.8.0:
   version "4.8.0"
   resolved "https://registry.yarnpkg.com/react-native-reanimated/-/react-native-reanimated-4.8.0.tgz#ebffcb6e9c73d0d006846198161d12259f4dadfd"

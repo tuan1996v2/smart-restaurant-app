@@ -20,6 +20,15 @@
 ![Luồng nghiệp vụ Smart Restaurant App](docs/diagrams/smart-restaurant-flows.svg)
 _Sơ đồ tổng quan hai luồng song song: Khách tại bàn (`X-Device-Token` trên iPad Kiosk) và Nhân viên/Bếp/Thu ngân/Quản trị (`JWT Bearer` + đồng bộ Realtime SSE)._
 
+### 🏗️ Sơ đồ kiến trúc hệ thống & Luồng Realtime SSE (Interactive HTML)
+
+| Kiến trúc tổng thể hệ thống | Chuỗi xử lý Order → SSE → KDS → VietQR |
+| :---: | :---: |
+| ![Kiến trúc Smart Restaurant App](docs/diagrams/smart-restaurant-architecture.svg) | ![Luồng Order và Realtime SSE](docs/diagrams/order-realtime-sequence.svg) |
+| [Mở bản tương tác HTML (zoom, dark/light, nguồn code)](docs/architecture/smart-restaurant-architecture.html) | [Mở bản tương tác HTML (zoom, dark/light, nguồn code)](docs/architecture/order-realtime-sequence.html) |
+
+> **Báo cáo Audit chi tiết (Store Compliance, i18n, Dead Code, SVG Icons):** xem [docs/audits/2026-12-25-quality-compliance-audit.md](docs/audits/2026-12-25-quality-compliance-audit.md).
+
 ### 1. Luồng Khách tại bàn — iPad Kiosk 1-1 (Không cần đăng nhập tài khoản)
 - **Gắn iPad 1-1 theo bàn (`DeviceBindScreen`):** Nhân viên dùng mã bàn rút gọn (`101`, `201`, `S01`, `V01`) + **mã nhân viên 6 số (`staffCode`)** để kích hoạt (`POST /api/tables/bind-device`). Hỗ trợ Quản lý/Chủ xác nhận thay thế (`force: true`) khi bàn đã gắn máy khác (`409 Conflict`).
 - **Xác thực `X-Device-Token` & tự đẩy khi bị thu hồi:** Mọi request từ iPad tại bàn tự động đính header `X-Device-Token`; khi Quản lý thu hồi thiết bị hoặc token không hợp lệ (`401`), app tự xóa `deviceToken` + bàn cũ và điều hướng về `DeviceBindScreen`.
@@ -31,8 +40,10 @@ _Sơ đồ tổng quan hai luồng song song: Khách tại bàn (`X-Device-Token
 - **Tài khoản & Bảo mật (`auth/`):** Đăng nhập (`POST /api/auth/login`) có nút test nhanh theo vai trò & lưu sinh trắc học vào MMKV mã hóa AES, đăng ký tài khoản có OTP 6 số (`POST /api/auth/register`), xem/cập nhật hồ sơ & mã NV 6 số (`GET/PUT /api/users/me`), đổi mật khẩu (`PATCH /api/users/me/password`).
 - **Phục vụ (`TableSelectionScreen`, `TableDetailScreen`):** Lọc bàn theo tầng/khu vực (`GET /api/floors`) & trạng thái (`Trống`, `Đang có khách`, `Gọi tính tiền`, `Đã đặt trước`, `Đang khóa`); đổi trạng thái bàn, gọi thêm món cho bàn, **chuyển bàn** (`POST /api/tables/{fromTableId}/transfer`), thêm/sửa/xóa/khóa bàn (`ADMIN`, `MANAGER`).
 - **Bếp (`KitchenScreen`):** 3 chế độ **Gom theo món** (`BATCHES` — gom nhiều bàn cùng món để chế biến/bưng hàng loạt), **Theo thời gian** (`QUEUE`), và **Theo bàn/đơn** (`ORDERS`); tự sắp xếp ưu tiên món cần thao tác (`PENDING → COOKING → READY → SERVED`).
-- **Thu ngân (`CashierScreen`):** Thanh toán đơn mở (`POST /api/payments/checkout` — Tiền mặt, Chuyển khoản QR, Thẻ, VAT %, giảm giá) và tra cứu lịch sử giao dịch (`GET /api/payments/search`).
-- **Quản trị (`ADMIN`, `MANAGER`):** Báo cáo doanh thu (`RevenueReportScreen`), Quản lý nhân viên + phân quyền + cấp lại mã NV 6 số (`StaffManagementScreen`), Quản lý tầng/khu vực (`FloorManagementScreen`), Thu hồi iPad bàn & Nhật ký gắn/gỡ iPad (`DeviceLogsScreen`).
+- **Thu ngân (`CashierScreen`):** Thanh toán đơn mở (`POST /api/payments/checkout` — Tiền mặt, Chuyển khoản VietQR có preview động theo VAT/giảm giá, Thẻ), hủy đơn có kiểm soát `409` và tra cứu lịch sử giao dịch (`GET /api/payments/search`).
+- **Kho nguyên liệu (`InventoryScreen`):** Xem toàn bộ nguyên liệu, cảnh báo sắp hết hàng (`GET /api/inventory/low-stock`), điều chỉnh nhập/xuất kho (`POST /api/inventory/{id}/adjust`) và CRUD nguyên liệu.
+- **Realtime SSE (`features/realtime/`):** `RealtimeBridge` mở luồng `/api/realtime/subscribe` theo role (`KITCHEN`, `CASHIER`, `ALL`), tự xoay buffer `256 KB`, watchdog `60s`, ngắt khi xuống `background`, và `useRealtimeReload` gộp reload `250ms`.
+- **Quản trị (`ADMIN`, `MANAGER`):** Báo cáo doanh thu & biểu đồ theo ngày + Top 10 món bán chạy (`RevenueReportScreen`), Quản lý thực đơn & danh mục (`MenuManagementScreen`), Quản lý nhân viên + phân quyền + cấp lại mã NV 6 số (`StaffManagementScreen`), Quản lý tầng/khu vực (`FloorManagementScreen`), Thu hồi iPad bàn & Nhật ký gắn/gỡ iPad (`DeviceLogsScreen`).
 
 ---
 
@@ -42,12 +53,12 @@ _Sơ đồ tổng quan hai luồng song song: Khách tại bàn (`X-Device-Token
 
 | 🏠 Trang chủ iPad Kiosk (`HomeScreen`) | 🍜 Thực đơn kính mờ (`MenuScreen`) |
 | :---: | :---: |
-| <img src="docs/screenshots/01_ipad_home_kiosk.png" width="440" alt="iPad Home Kiosk" /> | <img src="docs/screenshots/02_ipad_menu.png" width="440" alt="iPad Menu" /> |
+| <img src="docs/screenshots/01_ipad_home_kiosk.webp" width="440" alt="iPad Home Kiosk" /> | <img src="docs/screenshots/02_ipad_menu.webp" width="440" alt="iPad Menu" /> |
 | _Poster mã bàn `101` cỡ lớn phân biệt iPad từ xa, badge `Gọi tính tiền`, danh sách món đang phục vụ + tổng tiền thời gian thực._ | _Lưới thực đơn 3 cột ảnh nền glassmorphism, chip lọc danh mục, banner bàn đang gắn và cột Giỏ hàng cố định bên phải._ |
 
 | 🧾 Chi tiết đơn hàng (`OrderDetailScreen`) | 📱 Gắn iPad vào bàn 1-1 (`DeviceBindScreen`) |
 | :---: | :---: |
-| <img src="docs/screenshots/03_ipad_order_detail.png" width="440" alt="iPad Order Detail" /> | <img src="docs/screenshots/04_ipad_device_bind.png" width="440" alt="iPad Device Bind" /> |
+| <img src="docs/screenshots/03_ipad_order_detail.webp" width="440" alt="iPad Order Detail" /> | <img src="docs/screenshots/04_ipad_device_bind.webp" width="440" alt="iPad Device Bind" /> |
 | _Danh sách món 2 cột có ảnh, ghi chú từng món, tìm nhanh + lọc `Tất cả / Chưa lên / Đã lên`, banner trạng thái thanh toán & nút Gọi thêm món._ | _Nhập mã bàn 3 ký tự (`101`, `V01`...) + mã nhân viên 6 số để gắn cố định thiết bị (`deviceId`, `deviceName`) và nhận `X-Device-Token`._ |
 
 ---
@@ -56,12 +67,12 @@ _Sơ đồ tổng quan hai luồng song song: Khách tại bàn (`X-Device-Token
 
 | 🏠 Bảng điều khiển Nhân viên (`HomeScreen`) | 🪑 Danh sách bàn & Phục vụ (`TableSelectionScreen`) |
 | :---: | :---: |
-| <img src="docs/screenshots/05_iphone_home_staff.png" width="270" alt="iPhone Home Staff" /> | <img src="docs/screenshots/06_iphone_table_list.png" width="270" alt="iPhone Table List" /> |
+| <img src="docs/screenshots/05_iphone_home_staff.webp" width="270" alt="iPhone Home Staff" /> | <img src="docs/screenshots/06_iphone_table_list.webp" width="270" alt="iPhone Table List" /> |
 | _Hiển thị tên nhân viên, role (`ADMIN`), chip `Mã NV: 100000`, và lưới lối tắt điều hành theo quyền._ | _Card bàn 2 cột chiều cao đồng đều, thay thế badge `Đang có khách` bằng `Gọi tính tiền` (đỏ), dòng iPad đang gắn và lọc theo tầng/trạng thái._ |
 
 | 📋 Chi tiết bàn ăn (`TableDetailScreen`) | 👨‍🍳 Màn hình Bếp (`KitchenScreen`) | 💳 Thu ngân (`CashierScreen`) |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/07_iphone_table_detail.png" width="250" alt="iPhone Table Detail" /> | <img src="docs/screenshots/08_iphone_kitchen.png" width="250" alt="iPhone Kitchen" /> | <img src="docs/screenshots/10_iphone_cashier.png" width="250" alt="iPhone Cashier" /> |
+| <img src="docs/screenshots/07_iphone_table_detail.webp" width="250" alt="iPhone Table Detail" /> | <img src="docs/screenshots/08_iphone_kitchen.webp" width="250" alt="iPhone Kitchen" /> | <img src="docs/screenshots/10_iphone_cashier.webp" width="250" alt="iPhone Cashier" /> |
 | _Gọi thêm món, Chuyển bàn, Thanh toán, đổi trạng thái bàn, thông tin iPad đang gắn và danh sách món theo tiến độ._ | _3 tab `Gom theo món / Theo thời gian / Theo bàn`, đếm thời gian chờ, nút nấu/bưng gộp cả lô hoặc từng bàn._ | _Tab `Chờ thanh toán` (badge `Gọi tính tiền` nổi bật) & `Lịch sử thanh toán`, mở BottomSheet tính VAT/giảm giá._ |
 
 ---
@@ -70,12 +81,12 @@ _Sơ đồ tổng quan hai luồng song song: Khách tại bàn (`X-Device-Token
 
 | 📊 Báo cáo doanh thu (`RevenueReportScreen`) | 👥 Quản lý nhân viên (`StaffManagementScreen`) | 🏢 Quản lý Tầng / Khu vực (`FloorManagementScreen`) |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/12_iphone_revenue_report.png" width="250" alt="Revenue Report" /> | <img src="docs/screenshots/14_iphone_staff.png" width="250" alt="Staff Management" /> | <img src="docs/screenshots/16_iphone_floors.png" width="250" alt="Floor Management" /> |
+| <img src="docs/screenshots/12_iphone_revenue_report.webp" width="250" alt="Revenue Report" /> | <img src="docs/screenshots/14_iphone_staff.webp" width="250" alt="Staff Management" /> | <img src="docs/screenshots/16_iphone_floors.webp" width="250" alt="Floor Management" /> |
 | _Tổng doanh thu, tổng số đơn và tỷ trọng từng phương thức (`Tiền mặt`, `Chuyển khoản QR`, `Thẻ`)._ | _Tìm kiếm, lọc role, tạo mới, đổi quyền, sửa hồ sơ, cấp lại mã NV 6 số và xóa mềm tài khoản._ | _CRUD tầng/khu vực, thứ tự hiển thị và thống kê số lượng bàn trên mỗi tầng._ |
 
 | 👤 Hồ sơ cá nhân (`ProfileScreen`) | 📜 Lịch sử gắn/gỡ iPad (`DeviceLogsScreen`) |
 | :---: | :---: |
-| <img src="docs/screenshots/17_iphone_profile.png" width="270" alt="Profile Screen" /> | <img src="docs/screenshots/18_iphone_device_logs.png" width="270" alt="Device Logs" /> |
+| <img src="docs/screenshots/17_iphone_profile.webp" width="270" alt="Profile Screen" /> | <img src="docs/screenshots/18_iphone_device_logs.webp" width="270" alt="Device Logs" /> |
 | _Xem & sao chép `Mã nhân viên (6 số)`, cập nhật họ tên/SĐT, đổi mật khẩu và đăng xuất._ | _Truy vết `Gắn thiết bị mới`, `Thay thế thiết bị đang gắn`, `Thu hồi` kèm tên & mã NV thực hiện._ |
 
 ---
@@ -84,12 +95,12 @@ _Sơ đồ tổng quan hai luồng song song: Khách tại bàn (`X-Device-Token
 
 | 🔐 Đăng nhập nhân viên (`LoginScreen`) | 📝 Đăng ký nhân viên OTP (`RegisterScreen`) |
 | :---: | :---: |
-| <img src="docs/screenshots/09_ipad_login.png" width="440" alt="Login Screen" /> | <img src="docs/screenshots/13_ipad_register.png" width="440" alt="Register Screen" /> |
+| <img src="docs/screenshots/09_ipad_login.webp" width="440" alt="Login Screen" /> | <img src="docs/screenshots/13_ipad_register.webp" width="440" alt="Register Screen" /> |
 | _Đăng nhập JWT, hỗ trợ Face ID / Vân tay sau khi bật sinh trắc học và chip tài khoản test nhanh (Dev)._ | _Luồng 2 bước tạo tài khoản nhân viên mới mặc định role `STAFF` và nhập mã xác nhận OTP 6 số._ |
 
 | ⚙️ Cài Đặt & Bảo Mật (`SettingsScreen`) | 🛰️ Nhật Ký Hoạt Động & Lỗi (`FlightRecorderScreen`) |
 | :---: | :---: |
-| <img src="docs/screenshots/11_ipad_settings.png" width="440" alt="Settings Screen" /> | <img src="docs/screenshots/15_ipad_diagnostics.png" width="440" alt="Flight Recorder Screen" /> |
+| <img src="docs/screenshots/11_ipad_settings.webp" width="440" alt="Settings Screen" /> | <img src="docs/screenshots/15_ipad_diagnostics.webp" width="440" alt="Flight Recorder Screen" /> |
 | _Đổi Light/Dark/Auto, Tiếng Việt/English, bật/tắt Face ID, xem bàn iPad đang gắn và công tắc DevTools (`FpsHUD`, `RequestsInspector`)._ | _Hộp đen MMKV lưu 100 breadcrumbs gần nhất (API, Navigation, Lỗi, Thao tác) hỗ trợ `Copy gửi Dev` 1 chạm._ |
 
 ---
@@ -100,21 +111,27 @@ _Sơ đồ tổng quan hai luồng song song: Khách tại bàn (`X-Device-Token
 smart-restaurant-app/
 ├── .agents/skills/                 # Skill hướng dẫn hiệu năng RN, Firebase & App Store Compliance
 ├── .vscode/tasks.json              # Task chạy nhanh Metro & build song song iPhone + iPad Simulator
-├── docs/screenshots/               # Bộ 18 ảnh chụp thực tế iPad & iPhone
+├── docs/
+│   ├── architecture/               # Sơ đồ tương tác HTML (Archify) + provenance receipts
+│   ├── audits/                     # Báo cáo Audit i18n, Dead Code, SVG Icons & Store Compliance
+│   ├── diagrams/                   # Sơ đồ SVG tĩnh hiển thị trên README
+│   └── screenshots/                # Bộ 18 ảnh chụp thực tế iPad & iPhone
 ├── scripts/                        # env switcher, version bump, screen/feature generator, compliance
 ├── ReactotronConfig.ts             # Cấu hình Reactotron tự hiển thị tên thiết bị + HĐH (iPad #XXXX...)
 ├── src/
 │   ├── api/                        # apiClient.ts (Bearer, 401 Refresh Queue, X-Device-Token), endpoints.ts, types.ts
-│   ├── assets/icon/                # Hệ thống SVG Icon (react-native-svg)
+│   ├── assets/icon/                # Hệ thống SVG Icon (react-native-svg + SvgStrokeIcon)
 │   ├── components/
 │   │   ├── portals/                # AppProvider, AppGateOverlay, FpsHUD, OfflineBanner, GlobalLoading, Alert/Toast
 │   │   └── ui/                     # Design System: AppScreen, AppHeader, AppText, AppButton, AppPress, AppImage, AppBottomSheet, EmptyState...
 │   ├── features/
 │   │   ├── auth/                   # Login, Register (OTP), Profile (staffCode), ChangePassword, biometrics
-│   │   ├── guest/                  # Menu, Cart, OrderDetail, TableSelection, TableDetail, DeviceBind, BoundTableBanner, snapshotEquality
+│   │   ├── guest/                  # Menu, Cart, OrderDetail (VietQR/cancel), TableSelection, TableDetail, DeviceBind, snapshotEquality
 │   │   ├── kitchen/                # KitchenScreen (Batches / Time Queue / Open Orders) + kitchenSorting
-│   │   ├── cashier/                # CashierScreen (Checkout VAT/Discount + Payment History)
-│   │   └── admin/                  # RevenueReport, StaffManagement, FloorManagement, DeviceLogs
+│   │   ├── cashier/                # CashierScreen (Checkout VietQR + VAT/Discount + Payment History)
+│   │   ├── inventory/              # InventoryScreen (All / Low-stock / Adjust In-Out / CRUD)
+│   │   ├── admin/                  # MenuManagement, RevenueReport (Daily Chart + Top 10), StaffManagement, FloorManagement, DeviceLogs
+│   │   └── realtime/               # sseClient (256KB rotate + 60s watchdog), realtimeBus, RealtimeBridge, useRealtimeReload (250ms coalesce)
 │   ├── libs/                       # error-boundary, observability (Flight Recorder + Crashlytics), permissions, requests-inspector
 │   ├── navigation/                 # AppNavigation (React Navigation v8 Static API), linking, NavigationService
 │   ├── screens/                    # HomeScreen (Kiosk + Staff panes), SettingsScreen, FlightRecorderScreen, WebViewScreen
@@ -157,7 +174,7 @@ yarn android
 
 ### 3. Kiểm tra chất lượng mã nguồn
 ```bash
-yarn verify       # Chạy đầy đủ tsc --noEmit + eslint --max-warnings 0 + jest --watchAll=false
+yarn verify       # Chạy đầy đủ tsc --noEmit + eslint --max-warnings 0 + jest --watchAll=false (15/15 suites · 61 tests)
 yarn compliance   # Kiểm tra tiêu chuẩn trước khi submit App Store / Google Play
 ```
 
