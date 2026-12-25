@@ -12,6 +12,8 @@ import { useThemeStore } from '@/store/useThemeStore';
 import type { IngredientResponse } from '@/api/types';
 import { createInventoryStyles } from '../screens/InventoryScreen.styles';
 
+const ADJUST_STOCK_SNAP_POINTS = [0.64, 0.8];
+
 interface AdjustStockSheetProps {
   visible: boolean;
   ingredient: IngredientResponse | null;
@@ -61,7 +63,7 @@ const AdjustStockSheet: React.FC<AdjustStockSheetProps> = ({
       onClose={onClose}
       title={t('inventory.adjust_sheet_title')}
       subtitle={ingredient?.name}
-      snapPoints={[0.64, 0.8]}>
+      snapPoints={ADJUST_STOCK_SNAP_POINTS}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"

@@ -8,6 +8,8 @@ import { toast } from '@/components/ui/alert/useAlertStore';
 import type { IngredientRequest, IngredientResponse } from '@/api/types';
 import { createInventoryStyles } from '../screens/InventoryScreen.styles';
 
+const INGREDIENT_FORM_SNAP_POINTS = [0.78, 0.92];
+
 interface IngredientFormSheetProps {
   visible: boolean;
   editingIngredient: IngredientResponse | null;
@@ -91,7 +93,7 @@ const IngredientFormSheet: React.FC<IngredientFormSheetProps> = ({
       visible={visible}
       onClose={onClose}
       title={editingIngredient ? t('inventory.edit_title') : t('inventory.add_title')}
-      snapPoints={[0.78, 0.92]}>
+      snapPoints={INGREDIENT_FORM_SNAP_POINTS}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"

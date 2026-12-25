@@ -12,6 +12,8 @@ import NavigationService from '@/navigation/NavigationService';
 import type { TableResponse } from '@/api/types';
 import { createTableDetailStyles } from '../../screens/TableDetailScreen.styles';
 
+const TABLE_ADMIN_SNAP_POINTS = [0.68];
+
 interface TableAdminSheetProps {
   visible: boolean;
   table: TableResponse | null;
@@ -43,7 +45,7 @@ const TableAdminSheet: React.FC<TableAdminSheetProps> = ({
       onClose={onClose}
       title={t('table_detail.admin_tools_cta')}
       subtitle={t('table_detail.admin_tools_desc')}
-      snapPoints={[0.68]}>
+      snapPoints={TABLE_ADMIN_SNAP_POINTS}>
       <View style={styles.sheetContent}>
         <AppPress
           disableAnimation

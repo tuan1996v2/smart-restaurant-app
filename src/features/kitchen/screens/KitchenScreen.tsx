@@ -522,6 +522,11 @@ const KitchenScreen: React.FC = () => {
     }
   }, []);
 
+  const ordersExtraData = useMemo(
+    () => ({ detailsMap, expandedOrderIds, loadingDetailId, updatingItemId }),
+    [detailsMap, expandedOrderIds, loadingDetailId, updatingItemId],
+  );
+
   const renderBatchItem = useCallback(
     ({ item }: { item: KitchenBatchResponse }) => {
       const batchKey = `${item.menuItemId}:${item.kitchenStatus}`;
@@ -767,7 +772,7 @@ const KitchenScreen: React.FC = () => {
             data={sortedOrders}
             numColumns={numColumns}
             key={`orders-${numColumns}`}
-            extraData={{ detailsMap, expandedOrderIds, loadingDetailId, updatingItemId }}
+            extraData={ordersExtraData}
             keyExtractor={item => String(item.id)}
             renderItem={renderOrderItem}
             getItemType={getOrderItemType}

@@ -177,21 +177,23 @@ const InventoryScreen: React.FC = () => {
     [loadInventory, t],
   );
 
+  const handleEditIngredient = useCallback((entry: IngredientResponse) => {
+    setEditingItem(entry);
+    setShowFormSheet(true);
+  }, []);
+
   const renderItem = useCallback(
     ({ item }: { item: IngredientResponse }) => (
       <IngredientCard
         item={item}
         canManageCrud={canManageCrud}
         onAdjust={setAdjustingItem}
-        onEdit={entry => {
-          setEditingItem(entry);
-          setShowFormSheet(true);
-        }}
+        onEdit={handleEditIngredient}
         onDelete={handleDeleteIngredient}
         styles={styles}
       />
     ),
-    [canManageCrud, handleDeleteIngredient, styles],
+    [canManageCrud, handleDeleteIngredient, handleEditIngredient, styles],
   );
 
   const keyExtractor = useCallback((item: IngredientResponse) => String(item.id), []);

@@ -14,6 +14,8 @@ import type { TableResponse } from '@/api/types';
 import { guestApi } from '../../api/guestApi';
 import { createTableDetailStyles } from '../../screens/TableDetailScreen.styles';
 
+const REVOKE_DEVICE_SNAP_POINTS = [0.58];
+
 interface RevokeDeviceSheetProps {
   visible: boolean;
   table: TableResponse | null;
@@ -61,7 +63,7 @@ const RevokeDeviceSheet: React.FC<RevokeDeviceSheetProps> = ({
       visible={visible}
       onClose={onClose}
       title={t('table_detail.revoke_device_cta')}
-      snapPoints={[0.58]}>
+      snapPoints={REVOKE_DEVICE_SNAP_POINTS}>
       <View style={styles.sheetContent}>
         <AppText variant="bodySm" color="secondary">
           {t('table_detail.revoke_device_desc', {

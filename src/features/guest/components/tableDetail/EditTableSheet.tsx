@@ -13,6 +13,9 @@ import type { FloorResponse, TableResponse } from '@/api/types';
 import { guestApi } from '../../api/guestApi';
 import { createTableDetailStyles } from '../../screens/TableDetailScreen.styles';
 
+const EDIT_TABLE_SNAP_LANDSCAPE = [0.86];
+const EDIT_TABLE_SNAP_PORTRAIT = [0.72];
+
 interface EditTableSheetProps {
   visible: boolean;
   table: TableResponse | null;
@@ -77,7 +80,7 @@ const EditTableSheet: React.FC<EditTableSheetProps> = ({
       visible={visible}
       onClose={onClose}
       title={t('table_detail.edit_table_title')}
-      snapPoints={[isTabletLandscape ? 0.86 : 0.72]}>
+      snapPoints={isTabletLandscape ? EDIT_TABLE_SNAP_LANDSCAPE : EDIT_TABLE_SNAP_PORTRAIT}>
       <View style={styles.sheetContent}>
         <View style={styles.sheetDualRow}>
           <AppTextInput

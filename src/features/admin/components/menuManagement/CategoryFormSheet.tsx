@@ -10,6 +10,8 @@ import { toast } from '@/components/ui/alert/useAlertStore';
 import type { CategoryRequest, CategoryResponse } from '@/api/types';
 import { createMenuManageStyles } from '../../screens/MenuManagementScreen.styles';
 
+const CATEGORY_SHEET_SNAP_POINTS = [0.56, 0.72];
+
 interface CategoryFormSheetProps {
   visible: boolean;
   editingCategory: CategoryResponse | null;
@@ -62,7 +64,7 @@ const CategoryFormSheet: React.FC<CategoryFormSheetProps> = ({
       title={
         editingCategory ? t('menu_manage.edit_category_title') : t('menu_manage.add_category_title')
       }
-      snapPoints={[0.56, 0.72]}>
+      snapPoints={CATEGORY_SHEET_SNAP_POINTS}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"

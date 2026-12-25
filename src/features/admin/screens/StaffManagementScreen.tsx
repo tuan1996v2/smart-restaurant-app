@@ -25,6 +25,8 @@ import { FLASHLIST_STABLE_CONFIG, mergeUniqueById } from '@/features/guest/utils
 import { createStaffManagementStyles } from './StaffManagementScreen.styles';
 
 const PAGE_SIZE = 20;
+const ROLE_SHEET_SNAP_POINTS = [0.55];
+const CREATE_STAFF_SNAP_POINTS = [0.82];
 
 let cachedRoles: RoleResponse[] = [];
 
@@ -484,7 +486,7 @@ const StaffManagementScreen: React.FC = () => {
           onClose={() => setEditingUser(null)}
           title={t('admin.change_role_title')}
           subtitle={editingUser ? `${editingUser.fullName} (@${editingUser.username})` : undefined}
-          snapPoints={[0.55]}>
+          snapPoints={ROLE_SHEET_SNAP_POINTS}>
           <View style={styles.sheetContent}>
             <View style={styles.roleChipsWrap}>
               {roles.map(role => (
@@ -507,7 +509,7 @@ const StaffManagementScreen: React.FC = () => {
           onClose={() => setEditingProfileUser(null)}
           title={t('admin.edit_profile_title')}
           subtitle={editingProfileUser ? `@${editingProfileUser.username}` : undefined}
-          snapPoints={[0.55]}>
+          snapPoints={ROLE_SHEET_SNAP_POINTS}>
           <View style={styles.sheetContent}>
             <AppTextInput
               label={t('auth.fullname_label')}
@@ -531,7 +533,7 @@ const StaffManagementScreen: React.FC = () => {
           visible={showCreateSheet}
           onClose={() => setShowCreateSheet(false)}
           title={t('admin.create_staff_title')}
-          snapPoints={[0.82]}>
+          snapPoints={CREATE_STAFF_SNAP_POINTS}>
           <View style={styles.sheetContent}>
             <AppTextInput
               label={t('auth.username_label')}

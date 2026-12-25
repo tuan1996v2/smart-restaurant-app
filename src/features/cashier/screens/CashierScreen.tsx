@@ -31,6 +31,8 @@ import {
 import { cashierApi } from '../api/cashierApi';
 import { createCashierStyles } from './CashierScreen.styles';
 
+const CHECKOUT_SNAP_POINTS = [0.78, 0.92];
+
 type CashierTab = 'pending' | 'history';
 
 type PagedListState<T> = {
@@ -691,7 +693,7 @@ const CashierScreen: React.FC = () => {
           onClose={closeCheckoutSheet}
           title={t('cashier.checkout_sheet_title')}
           subtitle={checkoutOrder?.orderCode}
-          snapPoints={[0.78, 0.92]}>
+          snapPoints={CHECKOUT_SNAP_POINTS}>
           <ScrollView
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"

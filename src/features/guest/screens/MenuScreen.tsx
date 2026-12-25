@@ -82,6 +82,8 @@ const MenuScreen: React.FC<Props> = ({ route }) => {
     isLoadingMore: false,
   }));
   const isFetchingMoreRef = useRef(false);
+  const requestGenRef = useRef(0);
+  const isFirstFilterEffectRef = useRef(true);
 
   useRenderLog('MenuScreen');
 
@@ -95,7 +97,12 @@ const MenuScreen: React.FC<Props> = ({ route }) => {
         if (isFetchingMoreRef.current) return;
         isFetchingMoreRef.current = true;
         setMenuData(prev => ({ ...prev, isLoadingMore: true }));
+      } else {
+        requestGenRef.current += 1;
+        isFetchingMoreRef.current = false;
       }
+
+      const gen = requestGenRef.current;
       const trimmedKeyword = keyword.trim();
       const isDefaultQuery =
         nextPage === 0 && trimmedKeyword === '' && selectedCategoryId === undefined;
@@ -121,6 +128,7 @@ const MenuScreen: React.FC<Props> = ({ route }) => {
         });
 
         const [fetchedCategories, result] = await Promise.all([categoriesPromise, menuPromise]);
+        if (gen !== requestGenRef.current) return;
 
         if (fetchedCategories) {
           cachedCategories = fetchedCategories;
@@ -159,6 +167,7 @@ const MenuScreen: React.FC<Props> = ({ route }) => {
           };
         });
       } catch (error) {
+        if (gen !== requestGenRef.current) return;
         toast.error(normalizeApiError(error).message);
         setMenuData(prev =>
           prev.isLoading || prev.isRefreshing || prev.isLoadingMore
@@ -166,7 +175,7 @@ const MenuScreen: React.FC<Props> = ({ route }) => {
             : prev,
         );
       } finally {
-        if (modeType === 'more') {
+        if (modeType === 'more' && gen === requestGenRef.current) {
           isFetchingMoreRef.current = false;
         }
       }
@@ -176,9 +185,17 @@ const MenuScreen: React.FC<Props> = ({ route }) => {
 
   useEffect(() => {
     const needCategories = cachedCategories.length === 0;
-    const isDefaultMount = keyword.trim() === '' && selectedCategoryId === undefined;
-    const modeType = isDefaultMount && cachedDefaultMenu ? 'silent' : 'initial';
-    fetchMenu(0, modeType, needCategories);
+    if (isFirstFilterEffectRef.current) {
+      isFirstFilterEffectRef.current = false;
+      const isDefaultMount = keyword.trim() === '' && selectedCategoryId === undefined;
+      const modeType = isDefaultMount && cachedDefaultMenu ? 'silent' : 'initial';
+      fetchMenu(0, modeType, needCategories);
+      return;
+    }
+    const timer = setTimeout(() => {
+      fetchMenu(0, 'initial', needCategories);
+    }, 250);
+    return () => clearTimeout(timer);
   }, [fetchMenu, keyword, selectedCategoryId]);
 
   const handleRefresh = useCallback(() => {

@@ -15,6 +15,8 @@ import type {
 } from '@/api/types';
 import { createMenuManageStyles } from '../../screens/MenuManagementScreen.styles';
 
+const MENU_FORM_SNAP_POINTS = [0.8, 0.94];
+
 interface MenuFormSheetProps {
   visible: boolean;
   editingItem: MenuItemResponse | null;
@@ -96,7 +98,7 @@ const MenuFormSheet: React.FC<MenuFormSheetProps> = ({
       visible={visible}
       onClose={onClose}
       title={editingItem ? t('menu_manage.edit_item_title') : t('menu_manage.add_item_title')}
-      snapPoints={[0.8, 0.94]}>
+      snapPoints={MENU_FORM_SNAP_POINTS}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"

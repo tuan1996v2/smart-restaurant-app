@@ -282,6 +282,11 @@ const MenuManagementScreen: React.FC = () => {
     [loadData, t],
   );
 
+  const handleEditItem = useCallback((entry: MenuItemResponse) => {
+    setEditingItem(entry);
+    setShowItemSheet(true);
+  }, []);
+
   const renderMenuItem = useCallback(
     ({ item }: { item: MenuItemResponse }) => (
       <MenuManageItemRow
@@ -289,15 +294,19 @@ const MenuManagementScreen: React.FC = () => {
         isUpdatingStatus={updatingStatusId === item.id}
         canManageCrud={canManageCrud}
         onToggleStatus={handleToggleItemStatus}
-        onEdit={entry => {
-          setEditingItem(entry);
-          setShowItemSheet(true);
-        }}
+        onEdit={handleEditItem}
         onDelete={handleDeleteItem}
         styles={styles}
       />
     ),
-    [canManageCrud, handleDeleteItem, handleToggleItemStatus, styles, updatingStatusId],
+    [
+      canManageCrud,
+      handleDeleteItem,
+      handleEditItem,
+      handleToggleItemStatus,
+      styles,
+      updatingStatusId,
+    ],
   );
 
   const renderCategoryItem = useCallback(

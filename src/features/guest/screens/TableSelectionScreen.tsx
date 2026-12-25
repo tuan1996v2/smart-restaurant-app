@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useFocusEffect } from '@react-navigation/native';
@@ -57,6 +57,8 @@ const TableSelectionScreen: React.FC = () => {
   const { t } = useTranslation();
   const hasLoadedRef = useRef(Boolean(cachedDefaultTables));
   const isFetchingMoreRef = useRef(false);
+  const isFirstFilterEffectRef = useRef(true);
+  const requestGenRef = useRef(0);
   const styles = useStyles(createTableSelectionStyles);
   const mode = useThemeStore(state => state.mode);
   const theme = ThemeTokens[mode];
@@ -90,9 +92,15 @@ const TableSelectionScreen: React.FC = () => {
   }, [floors]);
 
   const isDefaultFilter = !keyword.trim() && selectedArea === ALL_AREA_KEY && !selectedStatus;
+  const filtersRef = useRef({ keyword, selectedArea, selectedStatus, isDefaultFilter });
+  filtersRef.current = { keyword, selectedArea, selectedStatus, isDefaultFilter };
 
   const fetchScreenData = useCallback(
-    async (nextPage: number, modeType: 'initial' | 'refresh' | 'more' | 'silent') => {
+    async (
+      nextPage: number,
+      modeType: 'initial' | 'refresh' | 'more' | 'silent',
+      forceFloors = false,
+    ) => {
       if (!isAuthenticated) {
         setIsLoading(false);
         return;
@@ -101,31 +109,46 @@ const TableSelectionScreen: React.FC = () => {
         if (isFetchingMoreRef.current) return;
         isFetchingMoreRef.current = true;
         setIsLoadingMore(true);
-      } else if (modeType === 'initial') {
-        setIsLoading(true);
-      } else if (modeType === 'refresh') {
-        setIsRefreshing(true);
+      } else {
+        requestGenRef.current += 1;
+        isFetchingMoreRef.current = false;
+        if (modeType === 'initial') {
+          setIsLoading(true);
+        } else if (modeType === 'refresh') {
+          setIsRefreshing(true);
+        }
       }
 
+      const gen = requestGenRef.current;
+      const {
+        keyword: curKeyword,
+        selectedArea: curArea,
+        selectedStatus: curStatus,
+        isDefaultFilter: curIsDefault,
+      } = filtersRef.current;
+
       try {
-        const shouldFetchFloors = nextPage === 0;
+        const shouldFetchFloors =
+          nextPage === 0 && (forceFloors || cachedFloors.length === 0 || modeType === 'refresh');
         const [floorList, tableResult] = await Promise.all([
           shouldFetchFloors ? guestApi.getFloors().catch(() => null) : Promise.resolve(null),
           guestApi.searchTables({
-            keyword: keyword.trim() || undefined,
-            area: selectedArea === ALL_AREA_KEY ? undefined : selectedArea,
-            status: selectedStatus,
+            keyword: curKeyword.trim() || undefined,
+            area: curArea === ALL_AREA_KEY ? undefined : curArea,
+            status: curStatus,
             page: nextPage,
             size: PAGE_SIZE,
           }),
         ]);
+
+        if (gen !== requestGenRef.current) return;
 
         if (floorList) {
           cachedFloors = floorList;
           setFloors(prev => (isSameFloorsList(prev, floorList) ? prev : floorList));
         }
 
-        if (nextPage === 0 && isDefaultFilter) {
+        if (nextPage === 0 && curIsDefault) {
           cachedDefaultTables = {
             content: tableResult.content,
             page: tableResult.page,
@@ -144,24 +167,39 @@ const TableSelectionScreen: React.FC = () => {
         setIsLast(tableResult.last);
         hasLoadedRef.current = true;
       } catch (error) {
-        toast.error(normalizeApiError(error).message);
-      } finally {
-        if (modeType === 'more') {
-          isFetchingMoreRef.current = false;
+        if (gen === requestGenRef.current) {
+          toast.error(normalizeApiError(error).message);
         }
-        setIsLoading(false);
-        setIsRefreshing(false);
-        setIsLoadingMore(false);
+      } finally {
+        if (modeType === 'more' && gen === requestGenRef.current) {
+          isFetchingMoreRef.current = false;
+          setIsLoadingMore(false);
+        } else if (gen === requestGenRef.current) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+          setIsLoadingMore(false);
+        }
       }
     },
-    [isAuthenticated, isDefaultFilter, keyword, selectedArea, selectedStatus],
+    [isAuthenticated],
   );
 
   useFocusEffect(
     useCallback(() => {
-      fetchScreenData(0, hasLoadedRef.current ? 'silent' : 'initial');
+      fetchScreenData(0, hasLoadedRef.current ? 'silent' : 'initial', true);
     }, [fetchScreenData]),
   );
+
+  useEffect(() => {
+    if (isFirstFilterEffectRef.current) {
+      isFirstFilterEffectRef.current = false;
+      return;
+    }
+    const timer = setTimeout(() => {
+      fetchScreenData(0, 'silent', false);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [fetchScreenData, keyword, selectedArea, selectedStatus]);
 
   useRealtimeReload(
     [

@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { BUILD_VERSION, ENV } from '@/env';
 import { publicStorage } from '@/storage/mmkv';
 import type { Breadcrumb, CrashSummary, ObservabilityReporter, SessionRecord } from './types';
@@ -6,8 +6,32 @@ import type { Breadcrumb, CrashSummary, ObservabilityReporter, SessionRecord } f
 const CURRENT_SESSION_KEY = 'obs.session.current';
 const LAST_SESSION_KEY = 'obs.session.last';
 export const MAX_BREADCRUMBS = 100;
+const PERSIST_DEBOUNCE_MS = 300;
 
 let cachedCurrentSession: SessionRecord | null = null;
+let persistTimer: ReturnType<typeof setTimeout> | null = null;
+let hasPendingPersist = false;
+
+const clearPersistTimer = (): void => {
+  if (persistTimer) {
+    clearTimeout(persistTimer);
+    persistTimer = null;
+  }
+};
+
+const flushPendingSession = (): void => {
+  clearPersistTimer();
+  if (hasPendingPersist && cachedCurrentSession) {
+    hasPendingPersist = false;
+    publicStorage.setObject(CURRENT_SESSION_KEY, cachedCurrentSession);
+  }
+};
+
+AppState?.addEventListener?.('change', nextState => {
+  if (nextState !== 'active') {
+    flushPendingSession();
+  }
+});
 
 const createNewSession = (): SessionRecord => ({
   sessionId: `ses_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -20,8 +44,19 @@ const createNewSession = (): SessionRecord => ({
 });
 
 const persistCurrentSession = (session: SessionRecord): void => {
+  clearPersistTimer();
+  hasPendingPersist = false;
   cachedCurrentSession = session;
   publicStorage.setObject(CURRENT_SESSION_KEY, session);
+};
+
+const schedulePersistCurrentSession = (session: SessionRecord): void => {
+  cachedCurrentSession = session;
+  hasPendingPersist = true;
+  if (persistTimer) return;
+  persistTimer = setTimeout(() => {
+    flushPendingSession();
+  }, PERSIST_DEBOUNCE_MS);
 };
 
 const ensureCurrentSession = (): SessionRecord => {
@@ -39,7 +74,9 @@ const ensureCurrentSession = (): SessionRecord => {
 };
 
 export const startFlightRecorderSession = (): SessionRecord => {
-  const previous = publicStorage.getObject<SessionRecord>(CURRENT_SESSION_KEY);
+  flushPendingSession();
+  const previous =
+    cachedCurrentSession ?? publicStorage.getObject<SessionRecord>(CURRENT_SESSION_KEY);
   if (previous) {
     const archived: SessionRecord = {
       ...previous,
@@ -56,7 +93,7 @@ export const startFlightRecorderSession = (): SessionRecord => {
 export const appendBreadcrumb = (crumb: Breadcrumb): void => {
   const current = ensureCurrentSession();
   const nextBreadcrumbs = [...current.breadcrumbs, crumb].slice(-MAX_BREADCRUMBS);
-  persistCurrentSession({
+  schedulePersistCurrentSession({
     ...current,
     breadcrumbs: nextBreadcrumbs,
   });
@@ -92,12 +129,16 @@ export const getLastSession = (): SessionRecord | null =>
   publicStorage.getObject<SessionRecord>(LAST_SESSION_KEY);
 
 export const clearFlightRecorder = (): void => {
+  clearPersistTimer();
+  hasPendingPersist = false;
   publicStorage.remove(LAST_SESSION_KEY);
   const fresh = createNewSession();
   persistCurrentSession(fresh);
 };
 
 export const resetFlightRecorderForTests = (): void => {
+  clearPersistTimer();
+  hasPendingPersist = false;
   cachedCurrentSession = null;
   publicStorage.remove(CURRENT_SESSION_KEY);
   publicStorage.remove(LAST_SESSION_KEY);

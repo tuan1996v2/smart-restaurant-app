@@ -13,6 +13,9 @@ import type { FloorResponse } from '@/api/types';
 import { guestApi } from '../../api/guestApi';
 import { createTableSelectionStyles } from '../../screens/TableSelectionScreen.styles';
 
+const TABLE_SHEET_SNAP_LANDSCAPE = [0.86];
+const TABLE_SHEET_SNAP_PORTRAIT = [0.72];
+
 interface CreateTableSheetProps {
   visible: boolean;
   floors: FloorResponse[];
@@ -74,7 +77,7 @@ const CreateTableSheet: React.FC<CreateTableSheetProps> = ({
       visible={visible}
       onClose={onClose}
       title={t('table_detail.add_table_title')}
-      snapPoints={[isTabletLandscape ? 0.86 : 0.72]}>
+      snapPoints={isTabletLandscape ? TABLE_SHEET_SNAP_LANDSCAPE : TABLE_SHEET_SNAP_PORTRAIT}>
       <View style={styles.sheetContent}>
         <View style={styles.sheetDualRow}>
           <AppTextInput

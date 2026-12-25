@@ -11,6 +11,8 @@ import { guestApi } from '../../api/guestApi';
 import VietQrPreviewBox from './VietQrPreviewBox';
 import { createVietQrStyles } from './VietQrPreviewBox.styles';
 
+const VIET_QR_SNAP_POINTS = [0.72, 0.88];
+
 interface VietQrSheetProps {
   visible: boolean;
   orderId: number | null;
@@ -55,7 +57,7 @@ const VietQrSheet: React.FC<VietQrSheetProps> = ({ visible, orderId, orderCode, 
       onClose={onClose}
       title={t('vietqr.sheet_title')}
       subtitle={orderCode || undefined}
-      snapPoints={[0.72, 0.88]}>
+      snapPoints={VIET_QR_SNAP_POINTS}>
       <View style={styles.sheetBody}>
         <AppText variant="bodySm" color="secondary">
           {t('vietqr.sheet_subtitle')}
